@@ -56,6 +56,18 @@
   /* Seulement sur un site : ouvert d'un double-clic, le jeu n'en a pas besoin. */
   if (enLigne && !dansUnCadre) {
     const lien = document.createElement('link'); lien.rel = 'manifest'; lien.href = 'manifest.webmanifest'; document.head.append(lien);
-    if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+    /* La réserve pour jouer sans internet se remplit en plusieurs fois si la connexion est lente : on relance tant qu'elle n'est pas complète. */
+    if (navigator.serviceWorker) {
+      const vus = new WeakSet(); let essais = 0;
+      const suivre = (reg) => {
+        const s = reg.installing; if (!s || vus.has(s)) return; vus.add(s);
+        s.addEventListener('statechange', () => { if (s.state === 'redundant' && ++essais <= 12) setTimeout(garder, 5000 * essais); });
+      };
+      const garder = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        reg.onupdatefound = () => suivre(reg); suivre(reg);
+        if (essais && reg.active && !reg.installing) return reg.update();
+      }).catch(() => {});
+      garder();
+    }
   }
 })();

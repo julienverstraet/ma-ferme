@@ -22,7 +22,7 @@ Les consignes et les devinettes peuvent être écoutées, avec la voix français
 
 - **En ligne** : <https://julienverstraet.github.io/ma-ferme/>
 - **Sur un ordinateur** : télécharger le dossier complet, puis ouvrir `index.html` d'un double-clic. Il n'y a rien à installer.
-- **Sur iPhone ou iPad** : ouvrir l'adresse en ligne dans Safari, puis choisir « Partager » et « Sur l'écran d'accueil ». Le jeu s'ouvre alors en plein écran, et il fonctionne sans connexion une fois chargé.
+- **Sur iPhone ou iPad** : ouvrir l'adresse en ligne dans Safari, puis choisir « Partager » et « Sur l'écran d'accueil ». Le jeu s'ouvre alors en plein écran, et il fonctionne sans connexion une fois chargé : la première fois, laisser le jeu ouvert quelques minutes en Wi-Fi (environ 50 Mo).
 
 Le jeu se joue à l'horizontale, au doigt ou à la souris.
 
