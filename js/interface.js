@@ -35,6 +35,14 @@
     mois: 'M5 11a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM5 14h24M11 4v6M23 4v6M11 20h2M17 20h2M11 25h2M17 25h2',
     lune: 'M27 21A12 12 0 1 1 14 6a10 10 0 0 0 13 15z',
     goutte: 'M17 4c6 8 9 11 9 16a9 9 0 0 1-18 0c0-5 3-8 9-16z',
+    chocolat: 'M9 4h16v13H9zM17 4v13M9 10.500h16M6 17h22v12H6zM6 17l3.600 3 3.700-3 3.700 3 3.700-3 3.700 3 3.600-3',
+    ciseaux: 'M12 22 26 5M22 22 8 5M5.500 25.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M21.500 25.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0',
+    fer: 'M9 29c-3-5-4-9-4-13a12 12 0 0 1 24 0c0 4-1 8-4 13h-5c3-5 4-9 4-13a7 7 0 0 0-14 0c0 4 1 8 4 13z',
+    biscuit: 'M5 17a12 12 0 1 0 24 0 12 12 0 1 0-24 0M12 13h.1M20 11h.1M17 18h.1M11 21h.1M22 21h.1',
+    patte: 'M17 17c-4 0-8 5-8 8 0 4 4 4 8 3 4 1 8 1 8-3 0-3-4-8-8-8zM4 15a2.500 3 0 1 0 5 0 2.500 3 0 1 0-5 0M10.500 8.500a2.500 3 0 1 0 5 0 2.500 3 0 1 0-5 0M18.500 8.500a2.500 3 0 1 0 5 0 2.500 3 0 1 0-5 0M25 15a2.500 3 0 1 0 5 0 2.500 3 0 1 0-5 0',
+    poisson: 'M4 17c5-8 14-8 20-1l6-5v12l-6-5c-6 7-15 7-20-1zM10 15.500h.1',
+    verre: 'M9 5h16l-2 24H11zM10 14h14',
+    ver: 'M4 23c2-9 7-9 9-3s6 6 8-1 5-8 9-7M27 9.500v.1',
     cailloux: 'M4 27c0-5 3-8 7-8s7 3 7 8zM17 27c0-4 2-7 6-7s7 3 7 7zM11 17c0-4 2-7 6-7s6 3 6 7',
     perchoir: 'M3 24h28M8 24v7M26 24v7M12 24v-4c-3-1-4-4-4-7l5 2c2-4 5-6 9-6l3 2-3 1c0 5-2 8-6 8v4',
     route: 'M12 4 5 30M22 4l7 26M17 5v4M17 14v4M17 23v5',
@@ -85,6 +93,12 @@
     s.append(p);
     return s;
   }
+
+  /* Appui long : ni menu de l'appareil, ni image soulevée, ni texte surligné. Le prénom et les noms gardent leur menu, pour coller un mot.
+     Une prise se saisit dès que le doigt se pose : elle n'attend aucun clic, on peut donc retirer à la tablette tout le geste. */
+  const ecrit = (ev) => ev.target.closest && ev.target.closest('input, textarea');
+  for (const type of ['contextmenu', 'dragstart', 'selectstart']) document.addEventListener(type, (ev) => { if (!ecrit(ev)) ev.preventDefault(); });
+  document.addEventListener('touchstart', (ev) => { if (ev.cancelable && ev.target.closest && ev.target.closest('.prise, .frotter')) ev.preventDefault(); }, { passive: false });
 
   const image = (src, alt = '', classe = '') => h(classe ? 'img.' + classe : 'img', { src, alt, draggable: 'false' });
   const icone = (nom) => image(`images/icones/${nom}.png`);

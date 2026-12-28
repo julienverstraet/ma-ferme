@@ -6,6 +6,7 @@ Jeu calme pour un enfant de 6 ans qui lit déjà. Répondre à Julien en frança
 ## Organisation
 - Un seul assistant par module à la fois. Avant de commencer, inscrire son nom dans « En cours » du journal.
 - À la fin, compléter le journal : ce qui est fait, ce qui reste, les pièges rencontrés.
+- Avant de remplacer des fichiers, en garder une copie datée dans `outils/versions/` (jamais envoyée en ligne). Garder les deux dernières, mettre les plus anciennes à la Corbeille.
 - Une décision de Julien s'inscrit dans « Décisions » du journal. Si elle modifie le jeu, corriger aussi le plan.
 - Julien a validé le plan et les planches le 27 décembre 2026. Suivre les étapes du plan dans l'ordre, une version jouable à chaque fois.
 
@@ -32,9 +33,12 @@ Jeu calme pour un enfant de 6 ans qui lit déjà. Répondre à Julien en frança
 - Un nouvel atelier d'un autre genre : un fichier `js/<atelier>.js` qui rend `ecran(jeu)` et `resume(état)`, sa série dans `SERIES`, son nom dans `ATELIERS` de `js/sauvegarde.js` et de `js/jeu.js`.
 - Extensions : la cour et sa fourche (`js/fourche.js` calcule, `js/cour.js` dessine, engin 3D dans `js/chargeur-donnees.js`), les constructions sur quadrillage (`js/reseau.js` calcule, `js/construire.js` dessine, pièces 3D dans `js/construire-donnees.js`), la météo (`js/meteo.js`, ordre du temps dans `CIELS` de `js/sauvegarde.js`). Les fichiers `*-donnees.js` sont écrits par Blender : ne pas les modifier à la main.
 - Autres extensions : remorque (`js/remorque.js`, règles dans `js/reseau.js`), chien (`js/troupeau.js` calcule, `js/chien.js` dessine), enquêtes (`js/enquetes.js`), album (`js/album.js`), aménagement (`js/terrain.js` calcule, `js/amenager.js` dessine, images dans `js/amenagement-morceaux.js`), panneaux et trajet automatique dans `js/route.js`.
-- Petits (`js/petits.js`), noms (`js/noms.js`) : un animal se nomme à la première rencontre, jamais à l'accueil. Naissance, croissance et passage chez les grands : fonctions pures de `js/sauvegarde.js`. Pas de chiot ni de chaton. Chat et niche : `compagnon()` dans `js/petits.js`.
+- Petits (`js/petits.js`), noms (`js/noms.js`) : un animal se nomme à la première rencontre, jamais à l'accueil. Naissance, croissance et passage chez les grands : fonctions pures de `js/sauvegarde.js`. Pas de chiot ni de chaton. Chat et niche : `compagnon()` dans `js/petits.js`. Leur repas : `js/repas.js`, images `images/petits/repas-*` écrites par `preparer_repas.py`.
 - Animaux articulés des ateliers : images et os dans `js/betes-grandes.js` et `js/betes-petits.js`, écrits par `preparer_grands.py` et `preparer_petits.py` ; ne pas les modifier à la main.
 - Cartes illustrées : `images/cartes/<id>.webp`, 420 × 280, nommées par l'identifiant stable de la mission, de la famille ou du lieu. Un nouvel identifiant demande son image.
+- Places des objets autour des animaux : `js/placements.js`, chargé après les morceaux ; il corrige les positions sans toucher aux fichiers écrits par les scripts. Cadre de chaque atelier : `CADRES` dans `js/atelier.js`, à compléter pour un nouvel atelier.
+- Animaux qui se déplacent : `js/chemins.js` (fonctions pures, testées) donne un trajet qui contourne les objets. Lui donner ce qui est posé à cet instant, jamais une liste fixe.
+- Prendre dans un récipient puis verser dans un autre : `puise` dans une étape de `js/parcours.js`, outils `puisoir()` de `js/atelier.js`.
 - Une étape de type `attendre` dans `js/parcours.js` affiche « Voir la suite » : le temps passe seulement quand l'enfant le demande.
 - Saisons : `changerSaison(ferme)` et `apresTravail(parcelle, saison)` dans `js/sauvegarde.js` décident de tout ce qui change ; ce sont des fonctions pures, testées. Un travail en retard attend, il ne se perd jamais. Calendrier des semis : `SEMIS` dans `js/potager.js`. Les images d'une saison s'appellent `<décor>-<saison>.webp` ; celles de l'été n'ont pas de suffixe.
 - La main : `main.faire([étapes])` fait un geste (aucun ne se perd si l'enfant touche vite), `main.montrer([étapes])` mime le geste attendu après un moment réglé par le niveau d'aide, `main.apres(fn)` attend la fin du geste, `main.suivre()` la fait suivre le doigt. Poses : `ouverte`, `poing`, `pince`, `doigt`. Tout nouveau geste du jeu passe par elle.
@@ -47,7 +51,7 @@ Jeu calme pour un enfant de 6 ans qui lit déjà. Répondre à Julien en frança
 - Décors et icônes : modifier le script de `outils/blender/` et recalculer, ne pas retoucher l'image.
 - Vérifier avant de rendre : `node --test`, puis un essai en 1440 × 810 (PC), 1024 × 768 (iPad) et 844 × 390 (iPhone).
 
-Autres images : `images/poulailler/` (poules animées et morceaux posés sur le décor), `images/potager/` (une image par plante et par étape), `images/champs/` (le champ dans chaque état, remorque et bottes), `images/etable/` (chaque objet découpé avec son ombre), `images/pre/` (objets, canards), `images/hiver/` (boue des engins, bols vides, poignées de graines), `images/mains/` (quatre poses pour chacun des quatre fermiers), `images/icones/`, `images/avatars/` (fond transparent), `images/portraits/` (têtes des animaux), `images/decors/` (1600 × 900, dont les quatre saisons). Écrans validés : `docs/planches/`.
+Autres images : `images/poulailler/` (poules animées et morceaux posés sur le décor), `images/potager/` (une image par plante et par étape), `images/champs/` (le champ dans chaque état, remorque et bottes), `images/etable/` (chaque objet découpé avec son ombre), `images/pre/` (objets, canards), `images/hiver/` (boue des engins, bols vides, poignées de graines), `images/mains/` (quatre poses pour chacun des quatre fermiers), `images/icones/`, `images/avatars/` (fond transparent), `images/portraits/` (têtes des animaux), `images/decors/4x3/` (1600 × 1200, dont les quatre saisons). Écrans validés : `docs/planches/`.
 
 ## Publier
 `outils/publier.ps1` copie tout le projet (jeu, `docs/`, `tests/`, `outils/`, `README.md`, `LICENSE`, `AGENTS.md`) vers le dépôt public `ma-ferme`, sauf ce que liste `.gitignore`, puis l'envoie. Tout ce qui est écrit dans ce dossier peut donc être lu par n'importe qui : aucune adresse, aucun mot de passe, aucun lien privé. Ne publier que si Julien le demande. Avant, relancer `python3 outils/fichiers.py` : il écrit `fichiers.js`, la liste que le jeu installé garde hors connexion.
@@ -88,6 +92,17 @@ python outils/blender/jeu_chien3d.py . ; python outils/blender/icones_chien.py d
 python outils/blender/jeu_amenagement.py rendus_objets_poses 1600 48 ; python3 outils/blender/preparer_amenagement.py rendus_objets_poses .   # environ 10 minutes
 python outils/blender/icones.py dossier_icones
 python outils/blender/avatars.py dossier_avatars
+python outils/blender/jeu_poulailler.py rendus_poules 1600 56 poules plume marche0,marche1,baisse1,tourne   # seulement une poule et quelques poses
+python3 outils/blender/preparer_poules.py rendus_poules .        # bandes de marche des poules et du poussin
+python outils/blender/jeu_chat_marche.py rendus_chat              # environ 2 minutes, puis preparer_petits.py
+python outils/blender/jeu_outils_pleins.py .                      # petite pelle et louche, vides et pleines
+python3 outils/blender/preparer_barrieres.py .                    # barrières devant le veau et le poulain, étable sans tabouret
+python3 outils/blender/preparer_repas.py docs/animaux-realistes .       # le chat et le chien, tête dans la gamelle ; mesures affichées à recopier dans js/repas.js
+python3 outils/blender/preparer_devinettes.py docs/animaux-realistes .  # loup, cane et caneton des devinettes
+python3 outils/blender/preparer_tenus.py .                        # après preparer_lieux.py : objets portés entiers, œufs des oies posés
+python outils/blender/jeu_etable2.py rendus 1600 40 outils-poulailler c-pelle      # une seule découpe (créer un fichier vide pour celles à ne pas refaire), puis :
+python3 outils/blender/reprendre_objets.py rendus . poulailler objets-poulailler c-pelle=pelle   # la remplace dans le jeu, avec sa place et son contour
+python outils/blender/jeu_poulailler.py rendus 1600 56 fond       # le décor du poulailler, sans panier
 ```
 Animaux dans `animaux.py`, tracteur et moissonneuse dans `engins.py`, le reste dans `ferme_lib.py`.
 Scènes : ferme, traite, poulailler, potager, labour, moisson. Saisons : printemps, ete, automne, hiver.

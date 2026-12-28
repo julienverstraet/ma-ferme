@@ -17,6 +17,7 @@
      porter   : l'outil ramasse chaque cible, puis se vide dans « vers » cueillir : la main prend chaque cible et la range dans « vers » (ou places[i])
      toucher  : la main seule, n fois au même endroit                    tourner : une manivelle, n tours
      frotter  : on passe l'outil partout                                 glisser : on pousse une image jusqu'à sa place
+     puise { outil, contenu, dans, angle, sortie } : avant de verser, la pelle ou la louche plonge dans « dans » et en ressort pleine ; voir.puise(id) compte ce qui est déjà pris.
      geste 'biberon' : le bout de l'objet va à la bouche. jouet { piece, x } : l'image touchée roule jusqu'à x, et l'animal la renvoie.
      attendre : le temps passe, avec un bouton « Voir la suite » ; la saison du jeu ne change pas
    Positions en fraction du décor 4:3. Images et repères : js/lieux-morceaux.js. */
@@ -24,7 +25,7 @@
   'use strict';
   const { h, trace, image, icone, bouton, ecouter } = window.Interface;
   const A = window.Atelier, S = window.Sauvegarde, { calme, entre, borner, place } = A;
-  const { vers } = window.Marionnettes;
+  const { articuler, doux } = window.Marionnettes;
   const DEFS = {}, IMG = 'images/lieux/';
   const definir = (id, def) => { DEFS[id] = { id, ...def }; };
   const valeur = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
@@ -67,7 +68,7 @@
   /* --- Avant de commencer : quoi fabriquer, et avec quoi --- */
   const portions = (f, besoin) => h('span.portions', {}, Object.entries(besoin).map(([k, n]) => h('span.portion' + (S.stock(f, k) >= n ? '' : '.manque'), {}, window.Reserve.dessin(k), h('b', {}, `${n}`))));
   function accueil(def, jeu, ferme) {
-    const f = jeu.ferme, scene = def.scene(f), decor = h('div.decor', {}, image(fond(def, f), def.alt), (ferme && def.vide ? def.vide : []).map((n) => morceau(scene, n, 'visible')));
+    const f = jeu.ferme, scene = def.scene(f), decor = h('div.decor', {}, image(fond(def, f), def.alt), (ferme && def.vide ? def.vide : []).map((n) => morceau(scene, n, 'visible', pieces(def, f)[n])));
     const e = h('section.ecran.scene.atelier.lieu-ferme', {}, decor, h('header.haut', {}, jeu.retour));
     if (ferme) { const mot = A.repos(jeu, def.id, e, jeu.avecNoms(ferme)); e.quitter = () => mot.quitter(); return e; }
     const L = def.choix(f), question = valeur(def.question, f) || 'Que veux-tu préparer ?';
@@ -88,6 +89,12 @@
     return e;
   }
 
+  /* Chaque saison a ses objets découpés : une ombre faite dans l'herbe se verrait sur la neige. Les animaux sont les mêmes toute l'année. */
+  function pieces(def, f) {
+    const L = window.LieuxMorceaux, scene = def.scene(f), saison = def.decor && def.decor(f), M = { ...L[scene].pieces };
+    if (saison && saison.startsWith(scene + '-') && L[saison]) for (const [n, q] of Object.entries(L[saison].pieces)) if (M[n] && !/^(bete|boue)/.test(n)) M[n] = { ...q, d: q.d || saison };
+    return M;
+  }
   function morceau(scene, n, classe = '', q = window.LieuxMorceaux[scene].pieces[n]) {
     if (!q) throw new Error(`Image inconnue : ${scene}/${n}`);
     const im = image(q.src || `${IMG}${q.d || scene}/${n}.webp`, '', 'morceau'); if (classe) im.classList.add(classe);
@@ -96,7 +103,7 @@
 
   /* --- L'atelier --- */
   function atelier(def, jeu, rec) {
-    const f = jeu.ferme, p = f.lieux[def.id], scene = def.scene(f), { points: P } = window.LieuxMorceaux[scene], M = { ...window.LieuxMorceaux[scene].pieces };
+    const f = jeu.ferme, p = f.lieux[def.id], scene = def.scene(f), { points: P } = window.LieuxMorceaux[scene], M = pieces(def, f);
     const ajouts = def.ajouts ? def.ajouts(f, rec.id) : {};
     for (const [n, q] of Object.entries(ajouts)) { const l = q.l, k = q.l * q.k * 4 / 3; M[n] = { pos: [q.x - l / 2, q.y - k / 2, l, k], bord: ovale(q.x, q.y, l * .55, k * .55), tenu: { l, k: q.k }, src: q.src }; }
     const travaux = def.travaux(f, rec.id), etapes = travaux.flatMap((t) => t.etapes.map((e) => Object.assign(e, { travail: t.id }))), T = Object.fromEntries(travaux.map((t) => [t.id, t])), E = Object.fromEntries(etapes.map((e) => [e.id, e]));
@@ -109,8 +116,10 @@
     const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms), dire = (x) => valeur(x, { n: (id) => compte(lire(p, E[id])), f });
     /* vu : ce que l'écran montre. La partie change tout de suite, l'image quand la main arrive. */
     const vu = Object.fromEntries(etapes.map((e) => [e.id, lire(p, e)]));
-    const voir = { n: (id) => (vu[id] ? compte(vu[id]) : 0), fait: (id, i) => Boolean(vu[id]) && vu[id][i] === '1', fini: (id) => Boolean(vu[id]) && !vu[id].includes('0'), get tourne() { return tourne ? tourne.id : null; }, tour: () => tours };
-    let tours = 0;
+    const voir = { n: (id) => (vu[id] ? compte(vu[id]) : 0), fait: (id, i) => Boolean(vu[id]) && vu[id][i] === '1', fini: (id) => Boolean(vu[id]) && !vu[id].includes('0'), puise: (id) => Math.max(puises[id] || 0, voir.n(id)), get tourne() { return tourne ? tourne.id : null; }, tour: () => tours };
+    const puises = {}; let tours = 0;
+    /* La pelle pleine doit être déjà chargée quand la main l'échange contre la vide. */
+    const avance = etapes.filter((s) => s.puise).flatMap((s) => ['vide', s.puise.contenu].map((c) => image(A.puisoir(s.puise.outil, c).src)));
 
     /* --- Décor --- */
     const consigne = A.consigne(), barre = travaux.length > 1 ? A.barre(travaux.map((t) => [t.id, t.nom, t.icone]), choisir) : null;
@@ -141,6 +150,7 @@
     const prises = A.prises({ decor, main, objets: liste, pris(cle) {
       const nom = logique(cle); window.Sons.jouer(O[nom].son || 'prendre');
       const t = travaux.map((q) => q.id).find((q) => { const s = courante(q); return s && libre(q) && s.objet === nom; });
+      const s = t && courante(t); if (s && s.puise) prises.changer({ pose: 'poing', objet: A.puisoir(s.puise.outil, 'vide') });
       clearTimeout(minuteur); avis = ''; if (t) travail = t; afficher();
     } });
 
@@ -151,9 +161,25 @@
       const bord = d.bord ? A.bordPoints(d.bord) : piece && !d.r ? M[piece].bord : ovale(pt[0], pt[1], ...(d.r || [.05, .05]));
       return { nom: d.nom || c, pt, bord };
     };
-    const noms = [...new Set(etapes.flatMap((s) => (['frotter', 'tourner', 'glisser', 'attendre'].includes(s.type) ? [] : [...s.cibles, ...(s.vers ? [s.vers] : [])])))];
+    const noms = [...new Set(etapes.flatMap((s) => (['frotter', 'tourner', 'glisser', 'attendre'].includes(s.type) ? [] : [...s.cibles, ...(s.vers ? [s.vers] : []), ...(s.puise ? [s.puise.dans] : [])])))];
+    let lancer = null;
+    const jouets = new Set(etapes.filter(s => s.jouet).map(s => s.jouet.piece));
     for (const c of noms) {
-      const q = infos(c); q.zone = h('button.zone', { type: 'button', 'aria-label': q.nom, style: { zIndex: 903 }, onclick: () => toucher(c) });
+      const q = infos(c); q.zone = h('button.zone', { type: 'button', 'aria-label': jeu.avecNoms(q.nom), style: { zIndex: 903 }, onclick: () => toucher(c) });
+      if (jouets.has(c)) {
+        let origine;
+        q.zone.onpointerdown = ev => {
+          origine = [ev.clientX,ev.clientY]; lancer = null;
+          q.zone.setPointerCapture(ev.pointerId);
+        };
+        q.zone.onpointerup = ev => {
+          if (!origine) return;
+          const dx = (ev.clientX-origine[0])/decor.clientWidth, dy = (ev.clientY-origine[1])/decor.clientHeight;
+          origine = null;
+          if (Math.hypot(dx,dy)>.03) lancer = { portee: borner(dx*.35,-.18,.128), hauteur: borner(.13-dy*.48,.06,.36) };
+        };
+        q.zone.onpointercancel = () => { origine = lancer = null; };
+      }
       A.silhouette(q.zone, q.bord, .02); decor.append(q.zone); lueurs.tracer('c-' + c, q.bord); cible[c] = q;
     }
     for (const [cle, o] of Object.entries(liste)) lueurs.tracer('o-' + cle, o.bord);
@@ -169,7 +195,7 @@
       travail = id; afficher();
     }
     /* L'étape que sert cette cible : celle du travail choisi, sinon celle d'un autre travail possible. */
-    const pour = (c) => [travail, ...travaux.map((t) => t.id)].map((id) => ({ id, s: courante(id) })).find(({ s }) => s && s.cibles && ((s.cibles.includes(c) && !(s.cibles.length > 1 && lire(p, s)[s.cibles.indexOf(c)] === '1')) || s.vers === c));
+    const pour = (c) => [travail, ...travaux.map((t) => t.id)].map((id) => ({ id, s: courante(id) })).find(({ s }) => s && s.cibles && ((s.cibles.includes(c) && !(s.cibles.length > 1 && lire(p, s)[s.cibles.indexOf(c)] === '1')) || s.vers === c || (s.puise && s.puise.dans === c)));
     function phrase() {
       const t = T[travail], s = courante(travail);
       if (!s) return dire(t.fini);
@@ -180,7 +206,17 @@
 
     /* --- Gestes de la main --- */
     const autour = { x: 0, y: 0 };
+    /* La pelle plonge, ressort pleine, passe au-dessus du récipient, puis se penche : ça coule de son bord. */
+    function puiser(s, [x, y], pris1, fait1) {
+      const q = s.puise, [bx, by] = P[q.dans], vide = A.puisoir(q.outil, 'vide'), plein1 = A.puisoir(q.outil, q.contenu), angle = q.angle || 34, sortie = q.sortie || .045, haut = s.haut || .05, bout = true;
+      return [
+        { x: bx - .015, y: by - .075, bout, tourne: angle * .7, objet: vide, duree: 520 }, { x: bx, y: by + .012, bout, tourne: angle, duree: 300, fait: () => window.Sons.jouer('paille', .5) },
+        { x: bx + sortie * .5, y: by + .008, bout, tourne: angle * .3, duree: 260, fait: pris1 }, { x: bx + sortie, y: by - .03, bout, tourne: -6, objet: plein1, duree: 260 }, { x: bx + sortie, y: by - .13, bout, tourne: -8, duree: 320 },
+        { x: x - .02, y: y - haut - .03, bout, tourne: -8, duree: 620 }, { x, y: y - haut, bout, tourne: 34, duree: 380, fait: () => couler(s.grain, x + .004, y - haut + .008, y, s.duree || 800) },
+        { x, y: y - haut, bout, tourne: 58, duree: (s.duree || 800) * .5 }, { x, y: y - haut, bout, tourne: 62, objet: vide, duree: (s.duree || 800) * .5, fait: fait1 }, { x: x - .03, y: y - haut - .03, bout, tourne: 6, duree: 260 }];
+    }
     function geste(s, [x, y], fait1) {
+      if (s.puise) return puiser(s, [x, y], () => { puises[s.id] = compte(lire(p, s)); afficherImages(); }, fait1);
       const g = s.geste || (s.type === 'poser' ? 'poser' : s.type === 'toucher' ? 'appuyer' : 'passer'), sorte = s.grain;
       const [dx, dy] = s.ecart || [0, 0]; x += dx; y += dy;
       if (g === 'verser') {
@@ -215,21 +251,97 @@
       if (occupe) return;
       const q = pour(c); if (!q) return;
       const { id, s } = q; if (!avoir(id, s)) return;
-      const val = lire(p, s), pt = cible[c].pt;
+      const val = lire(p, s); if (s.puise && c === s.puise.dans) c = s.cibles.length > 1 ? s.cibles[val.indexOf('0')] : s.cibles[0];
+      const pt = cible[c].pt;
       if (s.type === 'porter') { if (c === s.vers) vider(s); else ramasser(s, s.cibles.indexOf(c)); return; }
       if (s.type === 'cueillir') { if (c === s.vers) { main.vite(); return; } cueillir(s, s.cibles.indexOf(c)); return; }
       let i = s.cibles.length > 1 ? s.cibles.indexOf(c) : s.objet && prises.tenu.includes('#') ? Number(prises.tenu.split('#')[1]) : val.indexOf('0');
       if (val[i] === '1') i = val.indexOf('0');
       p.e[s.id] = cocher(val, i);
-      const etapesMain = geste(s, pt, () => { vu[s.id] = cocher(vu[s.id], i); window.Sons.jouer(s.son || (s.type === 'toucher' ? 'poser' : 'paille')); if (s.type === 'outil' && faite(p, s) && !vu[s.id].includes('0')) finOutil(s); afficherImages(); if (s.jouet) jouer(s.jouet); reagir(s); });
+      const envoi = s.jouet && { ...s.jouet, lancer };
+      if (envoi) lancer = null;
+      const etapesMain = geste(s, pt, () => { vu[s.id] = cocher(vu[s.id], i); window.Sons.jouer(s.son || (s.type === 'toucher' ? 'poser' : 'paille')); if (s.type === 'outil' && faite(p, s) && !vu[s.id].includes('0')) finOutil(s); afficherImages(); if (envoi) jouer(envoi); reagir(s); });
       if (s.type === 'poser') { prises.vider(); if (O[s.objet].revient) revenir(s.objet); }
       main.faire(etapesMain);
       noter();
     }
-    /* Un jouet roule jusqu'à l'animal, qui le renvoie d'un petit bond. */
-    function jouer({ piece, x }) {
-      const im = images[piece], a = animaux[0], d = (x - M[piece].pos[0] - M[piece].pos[2] / 2) / M[piece].pos[2] * 100; if (a) { a.attention = 2; plusTard(() => { a.saut = .55; crier(a, .5); }, 620); }
-      if (!calme()) im.animate([{ transform: 'none' }, { transform: `translateX(${d}%)`, offset: .42 }, { transform: `translateX(${d}%)`, offset: .5 }, { transform: 'none' }], { duration: 1500, easing: 'ease-in-out' });
+    // Un échange à la fois, même si les trois touches arrivent coup sur coup.
+    // La patte, le regard et le jouet suivent la même horloge.
+    const envois = [];
+    let echange = null;
+    const ombreBalle = def.id==='niche' && h('span.couche', {style:{
+      pointerEvents:'none', zIndex:1, width:'9%', height:'3.4%', borderRadius:'50%',
+      background:'radial-gradient(ellipse, #35221270, transparent 70%)', display:'none'
+    }});
+    if (ombreBalle) decor.append(ombreBalle);
+    function jouer({ piece, x, lancer }) {
+      envois.push({ piece, x, lancer, t: 0, rang: voir.n('jouer') });
+      lueurs.eteindre();
+    }
+    function renvoyer(a, dt) {
+      if (!echange) echange = envois.shift();
+      const j = echange, chat = def.id === 'chat', chien = def.id === 'niche', compagnon = chat || chien;
+      const im = images[j.piece], [x, y, l, h] = M[j.piece].pos;
+      const reduit = calme(), duree = reduit ? .32 : (chat ? 2.15 : chien ? 2.75 : 1.65);
+      j.t += dt;
+      const u = Math.min(1,j.t/duree);
+      const { portee, hauteur } = j.lancer || { portee: [0,-.139,.091,-.177][j.rang] ?? -.12, hauteur: .14+j.rang*.048 };
+      const r = window.Marionnettes.poursuite(u,chat,portee,hauteur,j.rang);
+      const depart = chat ? P.pelote[0] : x+l/2, sol = chat ? P.pelote[1] : y+h/2;
+      a.attention = .6;
+      if (!j.touche && u >= .46) { j.touche = true; crier(a,.45); }
+      let dx, dy;
+      if (compagnon && !reduit) {
+        a.joue = r.pli;
+        if (u>.51 && u<.8) a.tQ = Math.min(a.tQ,.42);
+        const geste = (xy,vx,vy) => {
+          const avant = doux((vx-.39)/.27), haut = 1-doux((vy-.28)/.56);
+          const patte = doux((vy-.52)/.36)*avant;
+          const course = r.envol + .38*Math.abs(r.patte);
+          xy[0] += course*(.015*haut-.019*(1-avant));
+          xy[1] += course*(.055*haut-.032*(1-avant)*doux((.96-vy)/.24));
+          const bassin = (1-avant)*doux((vy-.28)/.38);
+          xy[1] -= .026*bassin*r.envol;
+          xy[0] += .022*r.patte*(2*avant-1)*(1-haut) - .035*patte*r.frappe;
+          xy[1] += haut*((chat ? .056 : .065)*r.pli+.006*r.pret*Math.sin(66*u)*(1-avant)) - .024*patte*r.envol;
+        };
+        a.corps.geste = geste;
+        if (a.sale) a.sale.geste = geste;
+        window.Marionnettes.bouger(a.corps,a.sale,r.dx,r.dy);
+        const cible = (chat ? .49 : .56) + portee;
+        dx = (cible-depart)*r.roule*(1-r.renvoi);
+        dy = ((chat ? .705 : .706)-sol)*r.roule*(1-r.renvoi)-r.bond;
+        if (chien) {
+          const bouche = window.Marionnettes.deformer(a.liste,null,.567,.465);
+          geste(bouche,.836,.35);
+          const tient = doux((u-.34)/.12)*(1-doux((u-.81)/.10));
+          dx += (bouche[0]+r.dx-depart-dx)*tient;
+          dy += (bouche[1]+r.dy+.042-sol-dy)*tient;
+        } else {
+          const roule = doux((u-.53)/.15)-doux((u-.69)/.17);
+          dx += .047*roule;
+        }
+      } else {
+        const trajet = reduit ? 0 : r.roule*(1-doux((u-.48)/.52));
+        dx = (j.x-depart)*trajet; dy = 0;
+        if (!reduit) {
+          const saut = Math.sin(Math.PI*doux((u-.31)/.4));
+          a.corps.geste = (xy,vx,vy) => { xy[0] -= .014*r.frappe*doux((vy-.6)/.3); };
+          if (a.sale) a.sale.geste = a.corps.geste;
+          window.Marionnettes.bouger(a.corps,a.sale,-.028*saut,-.041*saut);
+        }
+      }
+      if (chien && !reduit) {
+        im.style.clipPath = 'ellipse(26.5% 26% at 50% 50%)';
+        Object.assign(ombreBalle.style,{display:'block',left:(depart+dx-.045)*100+'%',top:(sol+.032)*100+'%',opacity:String(Math.max(.23,1+dy*2))});
+      }
+      im.style.transformOrigin = ((depart-x)/l*100)+'% '+((sol-y)/h*100)+'%';
+      im.style.transform = 'translate('+dx/l*100+'%,'+dy/h*100+'%) rotate('+(chat ? 32 : 430)*dx+'deg)';
+      if (u < 1) return;
+      im.style.transform = ''; im.style.clipPath=''; if (ombreBalle) ombreBalle.style.display='none'; window.Marionnettes.bouger(a.corps,a.sale,0,0); a.corps.geste = null; a.joue = 0;
+      if (a.sale) a.sale.geste = null;
+      echange = null;
+      if (!envois.length && !main.occupee) annoncer();
     }
     /* Un récipient vidé retourne à sa place. */
     function revenir(nom) { const im = images[O[nom].piece]; if (im) plusTard(() => im.classList.add('visible'), 1800); }
@@ -277,7 +389,7 @@
       const a = animaux.find((q) => q.piece === s.sur), src = `${IMG}${scene}/${s.boue}.webp`, total = S.FROTTE[0] * S.FROTTE[1];
       const b = A.frotter({ decor, main, libelle: jeu.avecNoms(s.nom), src, pos: M[s.boue].pos, cases: M[s.boue].cases, colonnes: S.FROTTE[0], fait: S.deplier(p.f[s.id], total), rayon: s.rayon || .042,
         outil: tenir(O[s.objet], O[s.objet].piece), tenu: () => !occupe && logique(prises.tenu) === s.objet, permis: () => !occupe && courante(s.travail) === s && avoir(s.travail, s), pret: () => { if (a) a.sale.change(); },
-        trait: (x, y, long) => { if (a) a.sale.change(); window.Sons.tenir('brosse', .5); poussiere(x, y, long); }, garder: () => { if (!faite(p, s)) { p.f[s.id] = S.plier(b.fait); jeu.enregistrer(); } },
+        trait: (x, y, long) => { if (a) { a.sale.change(); a.mimiques.brosser(x,y); } window.Sons.tenir('brosse', .5); poussiere(x, y, long); }, garder: () => { if (!faite(p, s)) { p.f[s.id] = S.plier(b.fait); jeu.enregistrer(); } },
         fini: () => { p.e[s.id] = '1'; vu[s.id] = '1'; delete p.f[s.id]; if (a) a.disparait = true; prises.ranger(); reagir(s); noter(); } });
       if (a) a.boue = b; else decor.append(b.toile);
       frottes[s.id] = b; decor.append(b.zone);
@@ -296,7 +408,7 @@
         if (s.son) window.Sons.jouer(s.son, .5); if (i % TOUR === TOUR - 1) jeu.enregistrer(); if (faite(p, s)) { lacher(); reagir(s); noter(); } else afficherImages();
       };
       const lacher = () => { if (doigt === null) return; doigt = null; tourne = null; main.lacher(); jeu.enregistrer(); afficher(); };
-      const zone = h('button.zone.terrain-roue', { type: 'button', 'aria-label': s.nom || 'La manivelle : tourner', style: { zIndex: 906 },
+      const zone = h('button.zone.terrain-roue', { type: 'button', 'aria-label': s.nom ? jeu.avecNoms(s.nom) : 'La manivelle : tourner', style: { zIndex: 906 },
         onpointerdown: (ev) => {
           if (ev.button || !ev.isPrimary || occupe || main.occupee) return; if (!pret(s)) return;
           doigt = ev.pointerId; avant = ou(ev); reste = 0; tourne = s; try { zone.setPointerCapture(doigt); } catch { /* pointeur déjà relâché */ }
@@ -326,7 +438,7 @@
       const poser = (v) => { d = v; for (const n of [s.piece, ...(s.avec || [])]) images[n].style.transform = `translateX(${v / M[n].pos[2] * 100}%)`; zone.style.transform = `translateX(${v / largeur * 100}%)`; lueurs.decaler('g-' + s.id, v, 0); };
       const fini = () => { doigt = null; p.e[s.id] = vu[s.id] = '1'; const a = d, t0 = performance.now(); const pas = (t) => { const k = calme() ? 1 : Math.min(1, (t - t0) / 350); poser(a * (1 - k)); if (k < 1 && vivant) requestAnimationFrame(pas); }; requestAnimationFrame(pas); window.Sons.jouer('poser'); main.lacher(); reagir(s); noter(); };
       const milieu = () => { const [x, y, l, k] = M[s.piece].pos; return [x + l * .35 + d, y + k * .45]; };
-      const zone = h('button.zone.terrain-roue', { type: 'button', 'aria-label': s.nom, style: { zIndex: 904 },
+      const zone = h('button.zone.terrain-roue', { type: 'button', 'aria-label': jeu.avecNoms(s.nom), style: { zIndex: 904 },
         onpointerdown: (ev) => { if (ev.button || occupe || main.occupee || faite(p, s) || !pret(s)) return; doigt = ev.pointerId; x0 = ev.clientX - d * decor.clientWidth; try { zone.setPointerCapture(doigt); } catch { /* pointeur déjà relâché */ } },
         onpointermove: (ev) => { if (ev.pointerId !== doigt) return; const v = borner((ev.clientX - x0) / decor.clientWidth, 0, s.de * 1.1); poser(v); window.Sons.tenir('moteur', .22, .9); const [x, y] = milieu(); main.suivre({ x, y, pose: 'ouverte', objet: null }); if (v < .012) fini(); },
         onpointerup: (ev) => { if (ev.pointerId === doigt) { doigt = null; main.lacher(); } }, onpointercancel: () => { doigt = null; main.lacher(); },
@@ -369,6 +481,7 @@
     }
     /* Consigne, contours et suite : seulement quand la main a fini son geste. */
     function annoncer() {
+      if (echange || envois.length) return;
       const s = courante(travail), tenu = logique(prises.tenu), actif = !occupe && s, pretes = actif && (!s.objet || tenu === s.objet);
       for (const cle of Object.keys(liste)) lueurs.montrer('o-' + cle, actif && s.objet === logique(cle) && tenu !== s.objet && (!cle.includes('#') || !pris(logique(cle), Number(cle.split('#')[1]))));
       const val = actif && lire(p, s);
@@ -391,6 +504,7 @@
       if (s.type === 'frotter') { const [x, y, l, k] = M[s.boue].pos; return [[.3, .3], [.7, .3], [.35, .45], [.7, .5]].map(([u, v]) => ({ x: x + u * l, y: y + v * k, bout: true, duree: 550 })); }
       if (charge) { const [x, y] = cible[s.vers].pt; return [{ x: x + .02, y: y - .06, bout: true, duree: 700 }, { x, y: y - .02, bout: true, tourne: -20, duree: 300 }]; }
       const c = servent(s)[0], [x, y] = cible[c].pt, bout = s.type === 'porter' || (s.type === 'outil' && s.geste !== 'arroser' && s.geste !== 'verser' && s.geste !== 'semer');
+      if (s.puise) return puiser(s, [x, y]).map(({ fait: _, ...pas }) => pas);
       if (s.type === 'cueillir') { const [bx, by] = cible[s.vers].pt; return [{ x, y, pose: 'pince', objet: null, duree: 600 }, { x: bx, y: by - .03, duree: 800 }]; }
       return [{ x: x + (s.geste === 'arroser' ? -.09 : 0), y: y - (s.objet && !bout ? .11 : .02), bout, ...(s.objet ? {} : { pose: s.geste === 'caresser' || s.geste === 'appuyer' ? 'ouverte' : 'poing', objet: null }), duree: 800 }, { x: x + (s.geste === 'arroser' ? -.09 : .01), y: y - (s.objet && !bout ? .10 : 0), bout, tourne: s.objet && !bout ? 18 : 0, duree: 350 }];
     }
@@ -423,28 +537,87 @@
       a.liste = Object.values(a.os).filter(Boolean); const c = P['corps' + i] || [q.pos[0] + q.pos[2] * .45, q.pos[1] + q.pos[3] * .45];
       a.souffle = { x: c[0], y: c[1], rx: q.pos[2] * .28, ry: q.pos[3] * .2, a: 0 };
       a.corps = theatre.ajouter({ source: `${IMG}${scene}/${a.image || a.piece}.webp`, pos: q.pos, os: a.liste, souffle: a.souffle, grille: [40, 32] });
+      a.mimiques = window.Marionnettes.animer(decor,a.corps,def.id,a.n);
+      if (def.id==='petits') {
+        const [u,v] = {veau:[.805,.175],agneau:[.753,.189],poulain:[.81,.22],chevreau:[.738,.145],lapereau:[.76,.44],poussin:[.82,.16],oison:[.77,.093]}[scene.split('-')[1]];
+        a.corps.yeux = [[(.1+u)/1.2,(.16+v)/1.23,.032,.029]];
+      }
       if (a.boue) a.sale = theatre.ajouter({ source: a.boue.toile, pos: a.boue.pos || M[etapes.find((s) => s.type === 'frotter' && s.sur === a.piece).boue].pos, os: a.liste, souffle: a.souffle, grille: [40, 32] });
       Object.assign(a, { attention: 0, bouchee: entre(.5, 2), mange1: 0, cO: entre(1, 3), tO: 9, cQ: entre(1, 3), tQ: 9, phase: entre(0, 6) });
       const t = P['tete1' + i] || P['nez' + i] || c, zone = h('button.zone.corps', { type: 'button', 'aria-label': jeu.avecNoms(`Caresser ${a.nom}`), style: { ...place([t[0] - .06, t[1] - .08, .12, .16]), zIndex: 1 }, onclick: () => {
-        if (main.occupee || charge) return; a.attention = 3; crier(a, .6);
+        if (main.occupee || charge) return; a.attention = 3; a.mimiques.toucher(); a.repos = a.sommeil = 0; crier(a, .6);
         if (!prises.tenu) main.faire([{ x: t[0] - .03, y: t[1] - .03, pose: 'ouverte', objet: null, duree: 320 }, { x: t[0] + .01, y: t[1], tourne: -8, duree: 300 }, { x: t[0] - .03, y: t[1] - .03, duree: 300 }]);
       } }); decor.append(zone);
+      a.zoneTete = zone; a.pointTete = t;
+      if (def.id==='chat' || def.id==='niche') a.table = window.Repas.creer(decor, def.id, a.image.replace('bete-',''), a, fond(def,f), images);
     }
     const crier = (a, v) => { if (a.cri) window.Sons.jouer(a.cri[0], v, a.cri[1] || 1); };
-    const reagir = (s) => { if (s.content && faite(p, s)) for (const a of animaux) { a.attention = 2.6; crier(a, .55); } };
+    const reagir = (s) => {
+      if (s.geste==='biberon') {
+        const vide = decor.querySelector('.biberon-vide');
+        if (vide) vide.style.clipPath = 'inset(36% 6% '+(64-20*voir.n('repas'))+'% 6% round 8%)';
+      }
+      if (s.geste==='caresser' || s.geste==='biberon') for (const a of animaux) {
+        a.mimiques.toucher(); a.attention = 1.3;
+        if (s.geste==='biberon') a.teteLait = 1;
+      }
+      if ((s.grain==='eau' || s.geste==='arroser') && animaux.length) {
+        onde = 1.5;
+        if (faite(p,s)) animaux[0].soif = 4;
+      }
+      if (def.id==='petits' && s.id==='repas' && faite(p,s)) animaux[0].repos = 6;
+      if (s.content && !s.jouet && faite(p,s) && animaux.length) {
+        const [x,y] = animaux[0].os.cou?.q || [.5,.5];
+        window.Marionnettes.rapprocher(decor,x,y);
+      }
+      if (s.content && faite(p, s)) for (const a of animaux) { a.attention = a.table && s.id==='repas' ? .7 : 2.6; if (!s.jouet) a.mimiques.toucher(); crier(a, .55); } };
     function vivre(a, dt, t) {
       const { cou, tete, oreille, queue } = a.os, v = a.vie || {}; t += a.phase; a.souffle.a = calme() ? 0 : (v.souffle || .004) * Math.sin(t * 1.6);
       a.attention = Math.max(0, a.attention - dt); a.bouchee -= dt;
-      if (a.saut > 0) { a.saut = Math.max(0, a.saut - dt); const dy = calme() ? 0 : -.05 * Math.abs(Math.sin(a.saut / .55 * Math.PI)); a.corps.dy = dy; if (a.sale) a.sale.dy = dy; }
+      if (a === animaux[0] && (echange || envois.length)) renvoyer(a, dt);
       const nourri = a.repas && a.repas(voir);
       if (nourri && !a.attention && a.bouchee <= 0) { a.mange1 = a.mange1 ? 0 : 1; a.bouchee = a.mange1 ? entre(3, 5) : entre(4, 8); }
       if (!nourri || a.attention) a.mange1 = 0;
-      const m = a.mange1, tire = m ? Math.max(0, Math.sin(t * 2.8)) * .06 : 0, vif = calme() ? 0 : 1, sens = v.sens || 1;
-      if (cou) cou.a = vers(cou.a, sens * (m ? (v.baisse ?? .45) - tire : a.attention ? -(v.leve ?? .08) : vif * .035 * Math.sin(t * .5)), 2.6, dt);
-      if (tete) tete.a = vers(tete.a, sens * (m ? (v.nez ?? .15) + tire * 1.5 : a.attention ? -.06 + vif * .03 * Math.sin(t * 3) : vif * .05 * Math.sin(t * .37 + 1)), 3.2, dt);
-      if (!vif) return;
-      a.cO -= dt; if (a.cO < 0) { a.cO = entre(2, 6); a.tO = 0; } a.tO += dt; if (oreille) oreille.a = a.tO < .7 ? .4 * Math.sin(a.tO * 18) * (1 - a.tO / .7) : 0;
-      a.cQ -= dt; if (a.cQ < 0) { a.cQ = entre(3, 8); a.tQ = 0; } a.tQ += dt; if (queue) queue.a = .03 * Math.sin(t * 1.1) + (a.tQ < 2 ? Math.sin(Math.PI * a.tQ / 2) * (v.queue ?? .28) * Math.sin(a.tQ * 5.2) : 0);
+      if (a.table) a.mange1 = 0;      // le chat et le chien mangent dans leur gamelle, pas assis
+      const m = a.mange1, vif = calme() ? 0 : 1, sens = v.sens || 1, baisse = v.baisse ?? .45;
+      const contact = cou && baisse > 0 ? doux((cou.a * sens / baisse - .55) / .3) : 1;
+      a.teteLait = Math.max(0,(a.teteLait||0)-dt);
+      const mimiques = a.mimiques;
+      mimiques.pas(dt,!vif,!a.attention && !m && !prises.tenu && !echange,a.sale,(a.teteLait || m*contact)*Math.sin(t*10));
+      if (a.repos) {
+        a.repos = echange || ((main.occupee || prises.tenu) && a.repos<4) ? 0 : Math.max(0,a.repos-dt);
+        a.sommeil = vif*doux((5-a.repos)/1.4)*doux(a.repos/.7);
+        a.corps.ferme = Math.max(a.corps.ferme,a.sommeil);
+        a.souffle.a *= .6;
+      }
+      const compagnon = Boolean(a.table), table = a.table;
+      let auBol = false;
+      if (compagnon) {
+        // Il mange ou boit seulement quand l'enfant a les mains libres, et revient s'asseoir pour la brosse, les caresses et le jeu.
+        const libre = vif && !a.attention && !prises.tenu && !echange && !envois.length && !main.occupee;
+        const faim = nourri && (a.reste||0)<1 && !['jouer','caresser','brosser'].includes(travail);
+        // Interrompu pendant qu'il boit : il a assez bu. La caresse et le jeu l'attendent assis.
+        if ((!libre && table.parti && (table.vers || table.lieu)==='bol') || travail==='caresser' || travail==='jouer') a.soif = 0;
+        if (echange) table.arreter();
+        else auBol = table.jouer(dt, !libre ? 'coussin' : a.soif>0 ? 'bol' : faim ? 'gamelle' : 'coussin', libre ? 1 : 1.7) && table.penche===1;
+        if (auBol && table.lieu==='bol') { a.soif = Math.max(0,a.soif-dt); if (onde<=0) onde = 1; }
+        const [x,y] = table.tete(a.pointTete);
+        a.zoneTete.style.translate = (100*x/.12)+'% '+(100*y/.16)+'%';
+      }
+      if (a===animaux[0] && vif && (compagnon ? auBol && table.lieu==='gamelle' : m && contact>.7)) {
+        const repas = images['croq'+voir.n('repas')] || images['foin'+voir.n('foin')] || images['grain'+voir.n('grain')];
+        if (repas && (!a.reste || a.reste<1)) {
+          a.reste = Math.min(1,(a.reste||0)+dt*(compagnon ? .09 : .068));
+          repas.style.transformOrigin = '50% 59%';
+          repas.style.scale = '1 '+(1-.48*a.reste);
+        }
+      }
+      const tire = m && vif ? Math.min(.03, baisse * .12) * contact * (1 + Math.sin(t * 2.8)) : 0;
+      if (cou) articuler(cou, a.sommeil ? .21*a.sommeil : a.joue ? .26 * a.joue : sens * (m ? baisse - tire : a.attention ? -(v.leve ?? .08) : vif * .035 * Math.sin(t * .5) + mimiques.nez), a.joue ? 13 : 6, dt);
+      if (tete) articuler(tete, a.joue ? .27 * a.joue : sens * (m ? (v.nez ?? .15) + tire * 1.5 : a.attention ? -.06 + vif * .03 * Math.sin(t * 3) : vif * .05 * Math.sin(t * .37 + 1)), a.joue ? 15 : 8, dt);
+      if (!vif) { if (oreille) oreille.a = 0; if (queue) queue.a = 0; return; }
+      a.cO -= dt; if (a.cO < 0) { a.cO = entre(2, 6); a.tO = 0; } a.tO += dt; if (oreille) oreille.a = .25 * window.Marionnettes.oreille(a.tO);
+      a.cQ -= dt; if (a.cQ < 0) { a.cQ = entre(3, 8); a.tQ = 0; } a.tQ += dt; if (queue) queue.a = (def.id==='niche' ? .19 : .05)*Math.sin(11*t)*(mimiques.plaisir+mimiques.elan) + .03 * Math.sin(t * 1.1) + (a.tQ < 2 ? Math.sin(Math.PI * a.tQ / 2) * (v.queue ?? .28) * Math.sin(a.tQ * 5.2) : 0);
     }
 
     /* --- Ce qui coule, tombe ou vole --- */
@@ -456,12 +629,21 @@
     function poussiere(x, y, long) { if (calme() || long < .002) return; for (let i = 0; i < 2 && grains.length < 90; i++) grains.push({ x: x + entre(-.03, .03), y: y + entre(-.02, .03), vx: entre(-.05, .05), vy: entre(-.04, .02), g: .1, t: entre(.5, .9), l: entre(.0012, .0032), c: 'rgba(120,88,55,.6)' }); }
     const observateur = new ResizeObserver(() => { W = decor.clientWidth; H = decor.clientHeight; res = Math.min(2, devicePixelRatio || 1); effets.width = W * res; effets.height = H * res; });
     observateur.observe(decor);
+    let onde = 0;
     function dessiner(dt) {
       temps += dt; bouge = Math.max(0, bouge - dt);
       const s = courante(travail); if (s && s.type === 'tourner' && bouge > 0) { if (s.bruit) window.Sons.tenir(s.bruit, .3, 1); if (s.coule && voir.n(s.id) >= (s.apres || 0)) for (const [q, a, b] of [s.coule]) if (!chutes.some((c) => c.suite)) chutes.push({ quoi: q, x: P[a][0], y0: P[a][1], y1: P[b] ? P[b][1] : P[a][1] + .07, t: 0, duree: .3, suite: true }); }
       if (def.vol) def.vol({ grains, temps, dt, P, voir, W, H });
-      const actif = chutes.length || grains.length || def.vol; if (!actif && propre) return; propre = !actif;
+      const actif = onde>0 || chutes.length || grains.length || def.vol; if (!actif && propre) return; propre = !actif;
       const c = effets.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, effets.width, effets.height); c.setTransform(res, 0, 0, res, 0, 0);
+      if (onde>0) {
+        onde -= dt;
+        const q = M.eau || M.propre;
+        if (q && !calme()) {
+          const [x,y,l,h] = q.pos;
+          window.Marionnettes.ondes(c,W,H,x+l*.5,y+h*.45,l*.23,onde);
+        }
+      }
       for (let i = chutes.length; i--;) {
         const q = chutes[i]; q.t += dt; if (q.suite && bouge > 0) q.t = Math.min(q.t, .15); if (q.t > q.duree) { chutes.splice(i, 1); continue; }
         const T1 = TEINTES[q.quoi] || TEINTES.terre;
@@ -479,17 +661,17 @@
     let dernier = 0;
     function boucle(t) {
       if (!vivant) return; const dt = Math.min(.05, (t - (dernier || t)) / 1000); dernier = t;
-      if (animaux.length) { for (const a of animaux) { vivre(a, dt, t / 1000); if (a.disparait && a.sale) { a.sale.opacite = Math.max(0, a.sale.opacite - dt * 1.7); if (!a.sale.opacite) a.sale.visible = false; } } theatre.dessiner(); }
+      if (animaux.length) { for (const a of animaux) { vivre(a, dt, temps + dt); if (a.disparait && a.sale) { a.sale.opacite = Math.max(0, a.sale.opacite - dt * 1.7); if (!a.sale.opacite) a.sale.visible = false; } } theatre.dessiner(); }
       dessiner(dt); trame = requestAnimationFrame(boucle);
     }
     trame = requestAnimationFrame(boucle);
 
     e.quitter = () => { vivant = false; cancelAnimationFrame(trame); clearTimeout(minuteur); observateur.disconnect(); if (theatre) theatre.quitter(); main.quitter(); if (mot) mot.quitter(); };
-    e.essai = { p, etapes, travaux, courante: () => courante(travail), cible, prises, main };      // pour les essais automatiques
+    e.essai = { avance, p, etapes, travaux, courante: () => courante(travail), cible, prises, main };      // pour les essais automatiques
     afficher();
     if (repos) { plusTard(() => { if (Object.hasOwn(f.dues, def.id)) decouverte(); else saluer(); }, 300); }
     return e;
   }
 
-  window.Parcours = { definir, DEFS, ecran, resume, recette, taille };
+  window.Parcours = { definir, DEFS, ecran, resume, recette, taille, pieces };
 })();

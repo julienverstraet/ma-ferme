@@ -49,10 +49,11 @@
     gain: { lait: 2 }, paniers: 1, invite: '{chevre} t’attend', repos: 'Propre et bien nourrie', derriere: ['seau0', 'seau1', 'seau2', 'seau3'],
     travaux: () => [fumier(), litiere, foin, eau(), { ...brosser('{chevre}'), fini: '{chevre} a le poil tout doux !' },
       { id: 'traire', nom: 'Traire', icone: 'seau', avant: 'brosser', trop: 'On brosse {chevre} avant de la traire. Ainsi, le lait reste propre.', fini: 'Le seau est plein de lait !', etapes: [
+        { id: 'seau', type: 'poser', objet: 'seau', cibles: ['sous'], son: 'poser', prendre: 'Prends le seau vide.', dire: 'Pose le seau sous {chevre}.' },
         { id: 'traire', type: 'toucher', geste: 'traire', cibles: ['pis'], n: 9, chute: .10, son: 'lait', dire: 'Touche les pis de {chevre} pour faire couler le lait.' }] }],
-    objets: () => OBJETS,
-    cibles: () => ({ ...sales(), recipient: { nom: 'La brouette', piece: 'brouette0', pt: 'brouette' }, mangeoire: { nom: 'La mangeoire', r: [.125, .085] }, bassine: { nom: 'La bassine', r: [.09, .06] }, pis: { nom: 'Les pis de {chevre}', r: [.032, .045] } }),
-    voir: (v) => [...salete(v), ...etalee(v), 'brouette' + v.n('fumier'), ...niveau('foin', v.n('foin')), v.n('eau') ? 'eau' : '', 'seau' + Math.floor(v.n('traire') / 3)],
+    objets: () => ({ ...OBJETS, seau: { nom: 'Le seau vide', piece: 'seau-attend' } }),
+    cibles: () => ({ ...sales(), recipient: { nom: 'La brouette', piece: 'brouette0', pt: 'brouette' }, mangeoire: { nom: 'La mangeoire', r: [.125, .085] }, bassine: { nom: 'La bassine', r: [.09, .06] }, sous: { nom: 'Sous {chevre}', pt: 'seau', r: [.045, .045] }, pis: { nom: 'Les pis de {chevre}', r: [.032, .045] } }),
+    voir: (v) => [...salete(v), ...etalee(v), 'brouette' + v.n('fumier'), ...niveau('foin', v.n('foin')), v.n('eau') ? 'eau' : '', v.fini('seau') ? 'seau' + Math.floor(v.n('traire') / 3) : 'seau-attend'],
     animaux: () => [{ piece: 'bete', nom: '{chevre}', cri: ['mouton', 1.3], repas: (v) => v.n('foin') > 0, ...os('chevre'), vie: { baisse: .58, nez: .18, leve: .08, queue: .3 } }],
     fin: '{chevre} a bien mangé, et elle a donné du lait.',
   });

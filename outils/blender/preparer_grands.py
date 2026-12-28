@@ -127,13 +127,13 @@ for nom, (decor, x0, y0, l, liste) in SCENES.items():
         a = rogne(src); a = a[:, ::-1] if gauche else a; e = k / a.shape[0]; q, c = cadre(cv2.resize(a, None, fx=e, fy=e, interpolation=cv2.INTER_CUBIC if e > 1 else cv2.INTER_AREA))
         for im in (ombre(q, dict(c=c)), Image.fromarray(q)): t = Image.new('RGBA', fond.size); t.paste(im, (int(x - c[0] - c[2] / 2), int(sol_ - c[1] - c[3]))); fond.alpha_composite(t)
     fond.convert('RGB').resize((420, 280), Image.LANCZOS).save(f'{F}/images/cartes/{nom}.webp', quality=84, method=5)
-# --- Le poussin : debout, deux pas, et il picore ---
+# --- Le poussin : debout, et il picore (sa marche : preparer_poules.py) ---
 a = rogne('poses/poussin'); h, l = a.shape[:2]; T = 192; e = .62 * T / h; Q = np.zeros((T, T, 4), np.uint8); r = cv2.resize(a, (round(l * e), round(h * e)), interpolation=cv2.INTER_AREA); hh, ll = r.shape[:2]; x0, y0 = round(.47 * T - ll * .52), round(.850 * T) - hh; Q[y0:y0 + hh, x0:x0 + ll] = r
 Y, X = np.mgrid[0:T, 0:T].astype(np.float32); hanche = y0 + hh * .74; mil = x0 + ll * .50; pattes = Q.copy(); pattes[:int(hanche), :, 3] = 0; corps = Q.copy(); corps[int(hanche + hh * .055):, :, 3] = 0
 sol = np.zeros((T, T, 4), np.uint8); m = np.zeros((T, T), np.uint8); cv2.ellipse(m, (int(.47 * T), int(.838 * T)), (int(ll * .42), int(hh * .06)), 0, 0, 360, 150, -1); sol[..., :3] = (22, 15, 8); sol[..., 3] = cv2.GaussianBlur(m, (0, 0), 3.5)
 def pas(d): return cv2.remap(pattes, X - np.where(X < mil, d, -d).astype(np.float32) * np.clip((Y - hanche) / (hh * .26), 0, 1) * ll * .10, Y, cv2.INTER_LINEAR)
 def baisse(angle): return np.asarray(Image.fromarray(corps).rotate(-angle, center=(x0 + ll * .46, hanche - hh * .10), resample=Image.BICUBIC, translate=(0, round(hh * .05)) if angle else (0, 0)))
-for n, d, an in (('debout', 0, 0), ('pas1', 1, 2), ('pas2', -1.2, -2), ('picore', 0, 58)):
+for n, d, an in (('debout', 0, 0), ('picore', 0, 58)):
     o = Image.fromarray(sol); o.alpha_composite(Image.fromarray(pas(d))); o.alpha_composite(Image.fromarray(baisse(an))); o.save(f'{F}/images/poulailler/poussin-{n}.webp', quality=88, method=5)
 # --- Les anciens animaux quittent leurs fichiers ; les saisons et le printemps reprennent les mêmes images ---
 def alleger(fichier):

@@ -20,7 +20,22 @@
     uniform mat4 M; uniform vec4 cam; uniform vec2 axe; uniform vec3 soleil; uniform float ombre;
     varying vec3 N, C, V; varying float G, A;
     void main() {
-      vec3 q = (M * vec4(p * .001, 1.)).xyz;
+      vec3 local = p * .001;
+      #ifdef TROUPEAU
+      // allure.x : 0 décor, 1 mouton, 2 patte avant du chien, 3 arrière.
+      if (allure.x > .5) {
+        bool laine = allure.x < 1.5;
+        bool avant = laine ? local.x > 0. : allure.x < 2.5;
+        vec2 pas = laine && local.x * local.y < 0. ? pieds.zw : pieds.xy;
+        float h = laine ? local.z : local.z + .36;
+        float poids = 1. - smoothstep(.055, .34, h);
+        float pli = 4. * poids * (1. - poids);
+        local.x += poids * pas.x + (avant ? .62 : -.62) * pli * pas.y;
+        local.z += poids * (pas.y - allure.y);
+        if (laine) local.z += allure.z * smoothstep(.32, .67, local.x) * smoothstep(.3, .45, h);
+      }
+      #endif
+      vec3 q = (M * vec4(local, 1.)).xyz;
       if (ombre > .5) q = vec3(q.xy - soleil.xy / soleil.z * max(q.z, 0.), .02);
       N = mat3(M[0].xyz, M[1].xyz, M[2].xyz) * n; C = c.rgb; A = c.a; G = g;
       float vy = q.y - cam.y, vz = cam.z - q.z, d = vy * axe.x + vz * axe.y;
@@ -45,16 +60,18 @@
     }`;
 
   /* cam : { x, y, z, vise, focale } de js/champs.js. Rend null si l'appareil n'a pas WebGL. */
-  function creer(toile, cam) {
+  function creer(toile, cam, troupeau = false) {
     const gl = toile.getContext('webgl', { alpha: true, antialias: true, stencil: true, premultipliedAlpha: true });
     if (!gl) return null;
     const D = window.EnginsDonnees, prets = {};
     const compiler = (type, texte) => { const s = gl.createShader(type); gl.shaderSource(s, texte); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
     let prog, U, perdu = false;
     function preparer() {
-      prog = gl.createProgram(); gl.attachShader(prog, compiler(gl.VERTEX_SHADER, SOMMET)); gl.attachShader(prog, compiler(gl.FRAGMENT_SHADER, FRAGMENT));
+      const sommet = troupeau ? '#define TROUPEAU\nuniform vec3 allure; uniform vec4 pieds;\n' + SOMMET : SOMMET;
+      prog = gl.createProgram(); gl.attachShader(prog, compiler(gl.VERTEX_SHADER, sommet)); gl.attachShader(prog, compiler(gl.FRAGMENT_SHADER, FRAGMENT));
       ['p', 'n', 'g', 'c'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog)); gl.useProgram(prog);
       U = Object.fromEntries(['M', 'cam', 'axe', 'soleil', 'ombre', 'bleu', 'clair'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      if (troupeau) { U.allure = gl.getUniformLocation(prog, 'allure'); U.pieds = gl.getUniformLocation(prog, 'pieds'); }
       const l = Math.hypot(cam.vise - cam.y, cam.z); gl.uniform4f(U.cam, cam.x, cam.y, cam.z, cam.focale); gl.uniform2f(U.axe, (cam.vise - cam.y) / l, cam.z / l); gl.uniform3fv(U.soleil, SOLEIL);
       for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
       gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -78,6 +95,10 @@
     }
     function tracer(o, genre) {
       const q = piece(o.engin, o.piece)[genre]; if (!q) return;
+      if (troupeau) {
+        gl.uniform3f(U.allure, o.allure || 0, o.haut || 0, o.broute || 0);
+        if (o.allure) gl.uniform4f(U.pieds, o.pas[0], o.pas[1], o.autre ? o.autre[0] : 0, o.autre ? o.autre[1] : 0);
+      }
       gl.bindBuffer(gl.ARRAY_BUFFER, q.s); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.i);
       gl.vertexAttribPointer(0, 3, gl.SHORT, false, 14, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 14, 6); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, true, 14, 9); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 14, 10);
       gl.uniformMatrix4fv(U.M, false, o.M); gl.uniform1f(U.bleu, o.bleu ? 1 : 0); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0);

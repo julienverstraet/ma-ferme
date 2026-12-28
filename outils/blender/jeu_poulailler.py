@@ -1,5 +1,6 @@
-"""Images du poulailler jouable : le décor vide, les morceaux qui changent (nids, œufs, panier, eau) et les poules animées.
-Usage : python jeu_poulailler.py <Farm/images/poulailler> [largeur] [échantillons] [decor|poules]
+"""Images du poulailler jouable : le décor vide, les morceaux qui changent (nids, œufs, eau) et les poules animées.
+Usage : python jeu_poulailler.py <dossier de sortie> [largeur] [échantillons] [decor|fond|poules] [robes] [poses]
+Les images de la marche et du bec qui descend passent ensuite par preparer_poules.py.
 Écrit aussi positions.json : place de chaque morceau, en fraction du décor 4:3."""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +21,8 @@ def decor():
             for o in L:
                 for q in [o, *o.children]: q.hide_render = n not in noms
     vieux = ('vieux0', 'vieux1', 'vieux2')
-    voir(*vieux, 'sale'); render(f'{OUT}/decor.png')
+    voir(*vieux, 'sale'); render(f'{OUT}/decor.png')      # sans le panier : il vient de jeu_etable2.py, avec son ombre
+    if QUOI == 'fond': return
     def morceau(nom, boite, *noms):
         (x0, x1), (y0, y1), (z0, z1) = boite; q = [world_to_camera_view(s, s.camera, V((x, y, z))) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
         a, b, c, d = min(p.x for p in q), max(p.x for p in q), min(p.y for p in q), max(p.y for p in q); H = W * 3 // 4; a, b, c, d = round(a * W), round(b * W), round(c * H), round(d * H)
@@ -30,18 +32,20 @@ def decor():
         x = -.82 + i * .82; morceau(f'paille{i}', ((x - .39, x + .39), (.60, .60), (.50, .90)), *[f'vieux{j}' for j in range(3) if j != i], f'frais{i}', 'sale')
     for i, x in enumerate((-.95, -.69, -.13, .15, .69, .95)): morceau(f'oeuf{i}', ((x - .115, x + .115), (.68, .68), (.565, .735)), *vieux, 'sale', f'oeuf{i}')
     morceau('couveuse', ((-.39, .39), (.60, .60), (.52, 1.12)), *vieux, 'sale', 'couveuse')
-    for i in range(6): morceau(f'panier{i + 1}', ((-.72, -.12), (-.85, -.85), (.05, .30)), *vieux, 'sale', *[f'panier{j}' for j in range(i + 1)])
     for n, v in (('eau-vide', ()), ('eau-propre', ('propre',))): morceau(n, ((1.04, 1.66), (-1.0, -.44), (0, .13)), *vieux, *v)
     json.dump({k: [round(a, 5) for a in v] for k, v in P.items()}, open(f'{OUT}/positions.json', 'w'), indent=1)
 
+POSES = [('debout', {}), ('picore', dict(peck=1)), ('baisse1', dict(peck=.35)), ('baisse2', dict(peck=.7)), *[(f'marche{i}', dict(phase=i / 8)) for i in range(8)], ('tourne', dict(phase=.3))]
 def poules():
     for nom, robe in ROBES.items():
-        for pose, kw in (('debout', {}), ('pas1', dict(pas=1)), ('pas2', dict(pas=-1)), ('picore', dict(peck=True))):
+        if len(sys.argv) > 5 and nom not in sys.argv[5].split(','): continue
+        for pose, kw in POSES:
+            if len(sys.argv) > 6 and pose not in sys.argv[6].split(','): continue
             t = 512 * W // 1600; s = reset(max(24, SP // 2 + 8), t, t); light(36, 42, 5.2, .3, (1, .86, .64)); s = bpy.context.scene; s.render.film_transparent = True; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'
-            add(hen(tag=nom[0], **robe, **kw), 'p', (0, 0, 0), -.38); sol = M(); sol.box((0, 0, -.01), (3, 3, .02), mat('s', (.4, .3, .2))); sol.obj('sol').is_shadow_catcher = True
+            add(hen(tag=nom[0], **robe, **kw), 'p', (0, 0, 0), -1.45 if pose == 'tourne' else -.38); sol = M(); sol.box((0, 0, -.01), (3, 3, .02), mat('s', (.4, .3, .2))); sol.obj('sol').is_shadow_catcher = True
             camera((.02, -3.9, 1.12), (.02, 0, .245), 192); render(f'{OUT}/{nom}-{pose}.png')
-    for n, c in (('oeuf-a', {}), ('oeuf-b', dict(tag='c', col=(.82, .72, .58)))):
+    for n, c in () if len(sys.argv) > 5 else (('oeuf-a', {}), ('oeuf-b', dict(tag='c', col=(.82, .72, .58)))):
         reset(40, 128, 128); light(36, 42, 5.2, .3, (1, .86, .64)); s = bpy.context.scene; s.render.film_transparent = True; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'
         add(egg(**c), 'o').rotation_euler = (1.4, .3, .5); camera((0, -1, .25), (0, 0, 0), 520); render(f'{OUT}/{n}.png')
-if QUOI in ('tout', 'decor'): decor()
+if QUOI in ('tout', 'decor', 'fond'): decor()
 if QUOI in ('tout', 'poules'): poules()

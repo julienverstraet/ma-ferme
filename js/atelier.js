@@ -86,8 +86,16 @@
       dernier = o; tenu.replaceChildren();
       if (!o) return;
       const i = image(o.src);
-      Object.assign(i.style, { width: `calc(var(--w) * ${o.l})`, left: `calc(var(--w) * ${-o.l * o.ax})`, top: `calc(var(--w) * ${-o.l * o.ay})`, transformOrigin: `${o.ax * 100}% ${o.ay * 100}%`, transform: `rotate(${o.tourne || 0}deg)` });
+      Object.assign(i.style, { width: `calc(var(--w) * ${o.l})`, left: `calc(var(--w) * ${-o.l * o.ax})`, top: `calc(var(--w) * ${-o.l * o.ay * (o.k || 1)})`, transformOrigin: `${o.ax * 100}% ${o.ay * 100}%`, transform: `rotate(${o.tourne || 0}deg)` });
       tenu.append(i);
+      if (o.src.includes('tenu-biberon')) {
+        // Réutiliser le verre du biberon pour dessiner la partie vidée.
+        const vide = i.cloneNode();
+        vide.className = 'biberon-vide';
+        Object.assign(vide.style,{filter:'brightness(.78) saturate(.6)',opacity:'.76',
+          clipPath:'inset(36% 6% 64% 6% round 8%)',transition:calme()?'none':'clip-path .5s ease'});
+        tenu.append(vide);
+      }
     }
     const ou = (p) => `translate(${p.x * decor.clientWidth}px, ${p.y * decor.clientHeight}px) rotate(${p.tourne || 0}deg)`;
     function poser(et) {
@@ -173,6 +181,9 @@
   /* Les outils que la main tient. l : largeur, en fraction du décor. */
   const outil = (nom, k, ax, ay, bout, tourne = 0) => (l) => ({ src: `images/icones/${nom}.png`, l, k, ax, ay, bout, tourne });
   const TENUS = { brosse: outil('brosse', 1, .5, .4, [.5, .64]), tondeuse: outil('tondeuse', 1, .42, .5, [.86, .47]), rateau: outil('rateau-main', 454 / 128, .5, .33, [.5, .95], 12), pelle: outil('pelle-main', 346 / 420, .62, .40, [.09, .87]), pellePleine: outil('pelle-pleine', 346 / 420, .62, .40, [.09, .87]) };
+  /* Petite pelle et louche, tenues par le bout du manche, vides ou pleines (images de outils/blender/jeu_outils_pleins.py). bout : le bord par où ça verse. */
+  const PUISOIRS = { pelle: { l: .19, k: 142 / 482, ax: .13, ay: .45, bout: [.97, .80] }, louche: { l: .20, k: 140 / 472, ax: .14, ay: .12, bout: [.96, .55] } };
+  const puisoir = (nom, contenu) => ({ ...PUISOIRS[nom], src: `images/icones/main-${nom}-${contenu}.webp` });
 
   /* L'arrosoir, tenu par l'anse. Penché de 28°, sa pomme arrive en (x + .59 l, y + .22 l). */
   const arrosoir = (l, nom = 'arrosoir') => ({ src: `images/icones/${nom}.png`, l, ax: .3, ay: .34 });
@@ -383,7 +394,7 @@
       const el = document.elementsFromPoint(ev.clientX, ev.clientY).find((v) => v.matches('.zone, .sol') && !v.matches('.prise, .corps, .frotter') && decor.contains(v));
       if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: ev.clientX, clientY: ev.clientY }));
     });
-    decor.addEventListener('pointercancel', () => { glisse = null; doigt = null; });
+    decor.addEventListener('pointercancel', (ev) => { if (doigt === null || ev.pointerId === doigt) { glisse = null; doigt = null; } });
     const sortis = new Set();
     const montrer = (id, oui) => { const i = objets[id].image; if (i && !objets[id].reserve) i.classList.toggle('visible', oui); };
     function prendre(id) {
@@ -463,5 +474,13 @@
     return p;
   }
 
-  window.Atelier = { annonce, repere, AIDES, choix, enReserve, pile, regler, aider: (fn) => { aider.push(fn); return () => { aider = aider.filter((g) => g !== fn); }; }, ailleurs, message, repos, silhouette, TENUS, ecart, filet, mousse, lueurs, bordOvale, bordPoints, prises, calme, entre, borner, place, consigne, barre, main, arrosoir, POMME, eau, frotter };
+  /* --- Le cadrage : tout ce qu'on touche reste à l'écran, à côté des boutons ---
+     Part du décor à garder visible, du haut vers le bas. Le CSS (.cadree) en tire la taille de l'image ; le décor flou habille ce qui reste autour. */
+  const CADRES = { moulin: [.05, .93], etable: [.12, .93], pre: [.13, .95], poulailler: [.10, .93], potager: [.10, .93], verger: [.13, .97], chat: [.13, .95], niche: [.13, .95], oies: [.13, .95] };
+  function cadrer(e, id) {
+    const decor = e.querySelector(':scope > .decor'), fond = decor && decor.querySelector(':scope > img'); if (!fond || !e.matches('.panneau:not(.amenager)')) return;
+    const [haut, bas] = CADRES[id] || [.13, .93]; e.classList.add('cadree'); e.style.setProperty('--y0', haut); e.style.setProperty('--y1', bas);
+    const flou = document.createElement('img'); flou.className = 'autour'; flou.alt = ''; flou.src = fond.src; e.prepend(flou);
+  }
+  window.Atelier = { puisoir, cadrer, CADRES, annonce, repere, AIDES, choix, enReserve, pile, regler, aider: (fn) => { aider.push(fn); return () => { aider = aider.filter((g) => g !== fn); }; }, ailleurs, message, repos, silhouette, TENUS, ecart, filet, mousse, lueurs, bordOvale, bordPoints, prises, calme, entre, borner, place, consigne, barre, main, arrosoir, POMME, eau, frotter };
 })();

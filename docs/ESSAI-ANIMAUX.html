@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma ferme · Les gestes des animaux</title>
+<style>
+@font-face{font-family:Andika;src:url(../polices/andika-latin-700-normal.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#f8f4e7;color:#244b3a;font:700 18px Andika,sans-serif}
+main{width:min(980px,96%);margin:12px auto}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+h1{font-size:clamp(20px,3vw,30px);margin:0 auto 0 0}
+button,select{font:inherit;border:1px solid #c9cabc;border-radius:20px;min-height:60px;background:white;color:inherit;padding:5px 16px;cursor:pointer}
+[aria-pressed=true]{background:#205840;color:white}
+#cadre{position:relative;overflow:hidden;border-radius:24px;aspect-ratio:1.9;margin:12px 0;background:#e6d9c2}
+#scene{position:absolute;width:116%;aspect-ratio:4/3;left:-8%;top:50%;transform:translateY(-46%);background-size:cover}
+canvas,#scene img{position:absolute}footer{font-size:15px;margin-top:8px;text-align:center}
+@media(max-height:550px){main{margin:3px auto;font-size:15px}#cadre{max-height:calc(100dvh - 144px);width:auto;margin:5px auto}footer{display:none}button,select{padding:3px 8px}h1{font-size:16px}}
+</style>
+<main><header><h1>Les gestes des animaux</h1>
+<select id="animal" aria-label="Animal"><option value="vache">La vache</option><option value="poney">Le poney</option><option value="chevre">La chèvre</option></select>
+<button id="pause">Ⅱ Pause</button></header>
+<div id="cadre"><div id="scene"></div></div>
+<nav aria-label="Geste"><button data-mode="repos">☀ Au repos</button><button data-mode="foin">☘ Manger</button><button data-mode="bonjour">♡ Saluer</button></nav>
+<footer id="info">Essai indépendant · Choisis un animal et change de geste pendant le mouvement.</footer></main>
+<script src="../js/interface.js"></script><script src="../js/marionnettes.js"></script>
+<script src="../js/morceaux.js"></script><script src="../js/lieux-morceaux.js"></script>
+<script>window.Betes={}</script><script src="../js/betes-grandes.js"></script>
+<script>
+const $=id=>document.getElementById(id), scene=$('scene'), theatre=Marionnettes.creer(scene,1);
+const profils={vache:[.74,.32,1.5,.28,.044],poney:[.68,.20,1.72,.16,.057],chevre:[.84,.22,2,.29,.097]};
+const acteurs={};
+let sujet,mode,temps=0,dernier=0,arret=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function preparer(id){
+  const v=id==='vache', g=v?BetesGrandes.vache:BetesGrandes[id][''], p=g.points, os={};
+  for(const [nom,d] of Object.entries({oreille:.7,machoire:.8,tete:.5,cou:.95,queue:.9})){
+    if(g.os[nom]) os[nom]={p:p[nom+'0'],q:p[nom+'1'],l:g.os[nom],d,a:0,seul:nom==='queue'&&id!=='chevre'};
+  }
+  if(v)os.cou.epaule=true;
+  const souffle={x:p.corps[0],y:p.corps[1],rx:.15,ry:.12,a:0};
+  const corps=theatre.ajouter({source:v?'images/etable/vache.webp':'images/lieux/'+id+'/bete.webp',pos:g.pos,os:Object.values(os),souffle,grille:[44,34]});
+  return {os,souffle,corps,profil:profils[id],id};
+}
+function geste(m){
+  mode=m;
+  for(const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  if(!arret) lancer();
+}
+function choisir(){
+  const id=$('animal').value;
+  if(sujet)sujet.corps.visible=false;
+  sujet=acteurs[id]||(acteurs[id]=preparer(id));sujet.corps.visible=true;
+  theatre.toile.style.transform='translateX('+sujet.profil[4]*100+'%)';
+  scene.style.backgroundImage='url(../images/decors/4x3/'+(id==='vache'?'etable':id)+'.webp)';
+  scene.querySelector('img')?.remove();
+  const v=id==='vache', pieces=v?Morceaux.etable:LieuxMorceaux[id].pieces;
+  const cle=v?'foin3':Object.keys(pieces).filter(k=>/^foin\d*$/.test(k)).sort().pop();
+  if(cle){const [x,y,w,h]=pieces[cle].pos,i=new Image();i.src='../images/'+(v?'etable':'lieux/'+id)+'/'+cle+'.webp';Object.assign(i.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%',zIndex:2});scene.append(i)}
+  geste('repos');lancer();
+}
+const {articuler:suivre,doux:lisser}=Marionnettes;
+function jouer(dt){
+  temps+=dt;
+  const {os,souffle,profil:[bas,nez,freq,force]}=sujet,t=temps,s=Math.sin;
+  const mange=mode==='foin',regarde=mode==='bonjour',contact=lisser((os.cou.a/bas-.65)/.27);
+  const macher=contact*lisser((s(t*1.25)+.6)/.55),cycle=s(t*freq*3.35);
+  suivre(os.cou,mange?bas-.025*macher*(1+cycle):regarde?-.095:.028*s(t*.71),6,dt);
+  suivre(os.tete,mange?nez+.045*macher*cycle:regarde?-.065+.025*s(t*2.7):.035*s(t*.65+.9),8,dt);
+  if(os.machoire)suivre(os.machoire,.055*macher*cycle,19,dt);
+  const u=(t+2.7)%4.4;
+  suivre(os.oreille,u<.68?.41*s(Math.PI*u/.68)**2*s(u*15):0,22,dt);
+  const q=(t+1.6)%6.2;
+  suivre(os.queue,.025*s(t)+(q<2.6?force*s(Math.PI*q/2.6)**2*s(q*4.8):0),13,dt);
+  souffle.a=.004*s(t*freq);
+}
+let trame=0;
+function lancer(){if(!trame&&!document.hidden)trame=requestAnimationFrame(image)}
+function image(t){
+  trame=0;if(!arret)jouer(dernier?Math.min(.05,(t-dernier)/1000):0);dernier=t;
+  theatre.dessiner();if(!arret||!sujet.corps.source)lancer();
+}
+function bouton(){$('pause').textContent=arret?'▶ Lire':'Ⅱ Pause'}
+$('pause').onclick=()=>{arret=!arret;dernier=0;bouton();lancer()};
+$('animal').onchange=choisir;
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>geste(b.dataset.mode);
+document.onvisibilitychange=()=>{dernier=0;lancer()};
+new ResizeObserver(lancer).observe(scene);
+if(!theatre.toile.getContext('webgl'))$('info').textContent='WebGL indisponible sur cet appareil. Les animaux restent immobiles.';
+bouton();choisir();
+</script></html>

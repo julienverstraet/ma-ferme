@@ -16,15 +16,19 @@
   /* Les morceaux du chien, placés selon ce qu'il fait. pose : 0 debout, 1 assis ; couche : 0 à 1. */
   function morceaux(robe, c, t) {
     const vif = calme() ? 0 : 1, court = borner(c.v / T_VITE, 0, 1), a = c.assis || 0, b = c.couche || 0, P = [], poser = (nom, M) => P.push({ engin: 'chien', piece: `${nom}_${robe}`, M });
-    const saut = vif * court * Math.abs(Math.sin(c.pas)) * .05, base = suite(bouger(c.x, c.y, saut), tz(c.a), grandir(TAILLE)), z = -.23 * b - .085 * a;
+    const amplitude = vif * (c.appui || 0) * (1 - a) * (1 - b);
+    const haut = amplitude * .014 * Math.sin(c.pas * 2 * Math.PI) ** 2;
+    const base = suite(bouger(c.x, c.y, haut * TAILLE), tz(c.a), grandir(TAILLE)), z = -.23 * b - .085 * a;
     /* Assis : le corps se relève autour des hanches. */
-    const corps = suite(base, bouger(0, 0, z), bouger(...PIVOTS.ar.map((v, i) => (i === 1 ? 0 : v))), ty(-.62 * a + vif * court * .05 * Math.sin(c.pas * 2)), bouger(-PIVOTS.ar[0], 0, -PIVOTS.ar[2])); poser('corps', corps);
+    const corps = suite(base, bouger(0, 0, z), bouger(...PIVOTS.ar.map((v, i) => (i === 1 ? 0 : v))), ty(-.62 * a), bouger(-PIVOTS.ar[0], 0, -PIVOTS.ar[2])); poser('corps', corps);
     const souffle = vif * .02 * Math.sin(t * 5), nez = c.baisse || 0; poser('tete', suite(corps, bouger(...PIVOTS.tete), ty(.52 * a + .15 * b + nez * .7 + souffle), tz(vif * (c.regard || 0))));
     poser('queue', suite(corps, bouger(...PIVOTS.queue), ty(-.62 * a * -.6 + .2 * court), tz(vif * (c.content > 0 ? .55 * Math.sin(t * 15) : .10 * Math.sin(t * 2.4)))));
+    const pas = [0, .5].map(d => T.patte(c.pas + d, T.PAS_CHIEN / TAILLE, .055 + .035 * court, amplitude));
     for (const s of [-1, 1]) {
-      const pas = vif * court * .75 * Math.sin(c.pas + (s > 0 ? 0 : Math.PI)), pas2 = vif * court * .75 * Math.sin(c.pas + (s > 0 ? Math.PI : 0) + .5);
       const av = [PIVOTS.av[0], s * PIVOTS.av[1], PIVOTS.av[2]], ar = [PIVOTS.ar[0], s * PIVOTS.ar[1], PIVOTS.ar[2]];
-      poser('patte', suite(corps, bouger(...av), ty(.62 * a + pas - 1.25 * b))); poser('patte', suite(base, bouger(ar[0] + .10 * a, ar[1] + s * .02 * a, ar[2] + z - .02 * a), ty(pas2 - 1.15 * a - 1.25 * b)));
+      const piece = 'patte_' + robe;
+      P.push({ engin: 'chien', piece, M: suite(corps, bouger(...av), ty(.62 * a - 1.25 * b)), allure: 2, haut, pas: pas[s > 0 ? 0 : 1] });
+      P.push({ engin: 'chien', piece, M: suite(base, bouger(ar[0] + .10 * a, ar[1] + s * .02 * a, ar[2] + z - .02 * a), ty(-1.15 * a - 1.25 * b)), allure: 3, haut, pas: pas[s > 0 ? 1 : 0] });
     }
     return P;
   }
@@ -35,7 +39,7 @@
     let vivant = true, trame = 0, temps = 0, dernier = 0, W = 0, Ht = 0, res = 1, secours = null, phase = e.robe ? (e.lecon < LECONS.length ? 'lecon' : 'garder') : 'choix', but = null, doigt = null, auto = false, arret = false, balle = null, dit = '', avis = '', ouvert = 1, veut = 1, arrivee = null, boude = 0;
     const c = { x: -7, y: 7.6, a: -.4, v: 0, pas: 0, assis: 0, couche: 0, veutAssis: false, content: 0, regard: 0, baisse: 0, attend: 1 };
     let troupe = phase === 'garder' ? preparer() : [];
-    const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms), toile = h('canvas.couche.vehicules', { 'aria-hidden': 'true' }), effets = h('canvas.couche.effets', { 'aria-hidden': 'true' }), moteur = G.creer(toile, CAM), consigne = A.consigne();
+    const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms), toile = h('canvas.couche.vehicules', { 'aria-hidden': 'true' }), effets = h('canvas.couche.effets', { 'aria-hidden': 'true' }), moteur = G.creer(toile, CAM, true), consigne = A.consigne();
     const lire = (ev) => { const r = decor.getBoundingClientRect(), s = sol((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height); return { x: s.x, y: s.y }; };
     const zone = h('button.zone.terrain.actif', { type: 'button', 'aria-label': 'Le pré. Les flèches envoient le chien.',
       onpointerdown: (ev) => { if (ev.button || doigt !== null) return; const p = lire(ev); if (phase === 'lecon') { if (LECONS[e.lecon].ordre === 'balle') lancer(p); return; } if (phase !== 'garder') return; doigt = ev.pointerId; envoyer(p); try { zone.setPointerCapture(doigt); } catch { /* pointeur déjà relâché */ } },
@@ -103,7 +107,14 @@
     const clos = (q) => suite(bouger(X0 + q[0] * C, q[1] * C), tz(q[2] ? QUART : 0), grandir(K)), porte = clos([4, 1, 1]);
     function liste(t) {
       const P = barrieres.map((q) => ({ engin: 'construire', piece: 'barriere', M: clos(q) })); P.push({ engin: 'construire', piece: 'portail', M: porte }, { engin: 'construire', piece: 'vantail', M: suite(porte, tz(-ouvert * 1.75 * -1)) }, { engin: 'construire', piece: 'abreuvoir', M: suite(bouger(7.4, 1.5), grandir(1.2)) });
-      for (const m of troupe) { const vif = calme() ? 0 : 1, saute = m.v > .15 ? vif * Math.abs(Math.sin(m.pas)) * .10 : 0, broute = m.v < .15 ? vif * .05 * Math.sin(t * 1.3 + m.i * 2) : 0; P.push({ engin: 'construire', piece: 'mouton', M: suite(bouger(m.x, m.y, saute), tz(m.a), ty(broute + (m.v > .15 ? vif * .06 * Math.sin(m.pas * 2) : 0)), grandir(1.75)) }); }
+      for (const m of troupe) {
+        const phase = m.pas + m.i * .31, amplitude = calme() ? 0 : m.appui || 0;
+        const haut = amplitude * .012 * Math.sin(phase * 2 * Math.PI) ** 2;
+        const pas = T.patte(phase, T.PAS_MOUTON / 1.75, .066, amplitude);
+        const autre = T.patte(phase + .5, T.PAS_MOUTON / 1.75, .066, amplitude);
+        const broute = calme() ? 0 : (1 - amplitude) * .03 * (Math.sin(t * 1.3 + m.i * 2) - 1);
+        P.push({ engin: 'construire', piece: 'mouton', allure: 1, haut, pas, autre, broute, M: suite(bouger(m.x, m.y, haut * 1.75), tz(m.a), grandir(1.75)) });
+      }
       if (e.robe) P.push(...morceaux(e.robe, c, t));
       if (balle) { const v = balle.etat === 'vol' ? 3.4 * Math.sin(Math.PI * balle.t) : 0, g = balle.etat === 'gueule', u = .66 * TAILLE; P.push({ engin: 'chien', piece: 'balle', M: suite(g ? bouger(c.x + Math.cos(c.a) * u, c.y + Math.sin(c.a) * u, .48 * TAILLE) : bouger(balle.x, balle.y, v), grandir(1.9)) }); }
       return P;

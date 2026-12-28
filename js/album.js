@@ -31,7 +31,7 @@
     [...decor.children].forEach((haut, rang) => {
       if (haut === fond || haut.matches('.main, .lueurs, .zone.sol, .retenir')) return; const z = parseInt(getComputedStyle(haut).zIndex, 10) || 0;
       for (const el of haut.matches('img, canvas') ? [haut] : haut.querySelectorAll('img, canvas')) {
-        const st = getComputedStyle(el); if (!el.getClientRects().length || st.visibility === 'hidden' || +st.opacity < .06 || +getComputedStyle(haut).opacity < .06 || el.closest('.main, .outil, .nom-poule')) continue;
+        const st = getComputedStyle(el); if (!el.getClientRects().length || st.visibility === 'hidden' || (+st.opacity < .06 && !(el.matches('.debout') && haut.querySelector('.bande.visible'))) || +getComputedStyle(haut).opacity < .06 || el.closest('.main, .outil, .nom-poule')) continue;
         const M = matrice(el, decor), o = { z, rang, x: r4(M.e / W), y: r4(M.f / H), l: r4(el.offsetWidth / W), k: r4(el.offsetHeight / H), m: [M.a, M.b, M.c, M.d].map(r4) };
         if (el.tagName === 'IMG') { const s = el.getAttribute('src') || ''; if (S.IMAGE.test(s)) couches.push({ ...o, s }); continue; }
         if (!el.width || !el.offsetWidth) continue;

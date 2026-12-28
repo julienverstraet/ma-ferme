@@ -22,6 +22,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--vert); }
+body { position: fixed; inset: 0; }      /* sinon Safari peut laisser la page décalée après une rotation */
 body { color: var(--encre); font: 400 var(--t-libelle)/1.38 Andika, Verdana, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 h1, h2, p { margin: 0; }
 h1, h2, .bulle p, .consigne p { text-wrap: balance; }
@@ -31,14 +32,20 @@ button:active { transform: translateY(calc(var(--u) * 3)); }
 :focus-visible { outline: calc(var(--u) * 5) solid #0b57d0; outline-offset: calc(var(--u) * 3); }
 main:focus { outline: none; }
 main, .ecran { position: absolute; inset: 0; }
-img { -webkit-user-drag: none; }
+/* Garder le doigt appuyé, c'est tenir l'objet. Sans ces règles, la tablette ouvre son menu « Enregistrer l'image » ou soulève le décor, et le jeu semble figé. */
+*, *::before, *::after { -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; pointer-events: none; }
+
+/* En plein écran, Safari sur iPad pose sa croix en haut à gauche (60 × 47, plus ses marges) : rien d'autre dans ce coin. */
+:root { --coin: var(--g); }
+:root[data-croix] { --coin: max(var(--g), calc(env(safe-area-inset-left) + 92px)); }
 
 /* Décor 4:3, toujours plein cadre : un écran large le rogne en haut et en bas. */
 .scene { overflow: hidden; overflow: clip; background: var(--encre); }
 .decor { position: absolute; left: 50%; top: 50%; width: max(100vw, 100vh * 4 / 3); width: max(100vw, 100dvh * 4 / 3); aspect-ratio: 4 / 3; transform: translate(-50%, -50%); }
 .decor > img:first-child { display: block; width: 100%; height: 100%; }
 
-.haut { position: absolute; z-index: 2; left: var(--g); right: var(--d); top: max(calc(var(--u) * 20), env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; gap: calc(var(--u) * 14); pointer-events: none; }
+.haut { position: absolute; z-index: 2; left: var(--coin); right: var(--d); top: max(calc(var(--u) * 20), env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; gap: calc(var(--u) * 14); pointer-events: none; }
 .haut > * { pointer-events: auto; }
 .pastille { flex: none; min-height: max(var(--doigt), calc(var(--u) * 64)); padding: 0 calc(var(--u) * 24) 0 calc(var(--u) * 16); display: flex; align-items: center; gap: calc(var(--u) * 10); background: #fff; border-radius: calc(var(--u) * 20); box-shadow: var(--ombre); font-size: var(--t-reponse); font-weight: 700; white-space: nowrap; }
 .pastille img { width: calc(var(--u) * 48); height: calc(var(--u) * 48); object-fit: contain; }
@@ -74,7 +81,7 @@ svg { flex: none; width: calc(var(--u) * 34); height: calc(var(--u) * 34); fill:
 /* Écrans de choix */
 .page { overflow: auto; background: var(--vert); padding: max(calc(var(--u) * 20), env(safe-area-inset-top)) var(--d) max(calc(var(--u) * 24), env(safe-area-inset-bottom)) var(--g); display: flex; flex-direction: column; gap: calc(var(--u) * 18); }
 .page > * { flex: none; }
-.entete { position: sticky; z-index: 5; top: calc(-1 * max(calc(var(--u) * 20), env(safe-area-inset-top))); margin: calc(-1 * max(calc(var(--u) * 20), env(safe-area-inset-top))) calc(-1 * var(--d)) 0 calc(-1 * var(--g)); padding: max(calc(var(--u) * 20), env(safe-area-inset-top)) var(--d) calc(var(--u) * 10) var(--g); background: var(--vert); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(var(--u) * 14); min-height: calc(var(--u) * 64); }
+.entete { position: sticky; z-index: 5; top: calc(-1 * max(calc(var(--u) * 20), env(safe-area-inset-top))); margin: calc(-1 * max(calc(var(--u) * 20), env(safe-area-inset-top))) calc(-1 * var(--d)) 0 calc(-1 * var(--g)); padding: max(calc(var(--u) * 20), env(safe-area-inset-top)) var(--d) calc(var(--u) * 10) var(--coin); background: var(--vert); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(var(--u) * 14); min-height: calc(var(--u) * 64); }
 .entete .pastille { justify-self: start; }
 .entete .droite { grid-column: 3; justify-self: end; }
 .entete h1 { grid-column: 2; text-align: center; font-size: calc(var(--t-titre) * 1.2); line-height: 1.2; }
@@ -129,7 +136,9 @@ dialog .rangee { justify-content: flex-end; }
 
 #tourne { display: none; position: fixed; z-index: 9; inset: 0; padding: 32px; background: var(--vert); flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; font-size: 26px; font-weight: 700; }
 #tourne img { width: 160px; }
-@media (orientation: portrait) and (pointer: coarse) { #tourne { display: flex; } }
+/* data-sens est posé par js/plein-ecran.js, qui suit la rotation mieux que la règle seule. */
+@media (orientation: portrait) and (pointer: coarse) { :root:not([data-sens]) #tourne { display: flex; } }
+:root[data-sens="debout"] #tourne { display: flex; }
 
 /* Poulailler */
 .atelier .haut { justify-content: flex-start; }
@@ -144,8 +153,9 @@ dialog .rangee { justify-content: flex-end; }
 .zone { z-index: 2; }
 .zone, .sol { touch-action: none; }
 .poule { --l: var(--poule, 0px); position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
-.poule img { position: absolute; width: var(--l); height: var(--l); max-width: none; left: calc(var(--l) * -.47); top: calc(var(--l) * -.835); opacity: 0; }
-.poule img.visible { opacity: 1; }
+.poule :is(img, .bande) { position: absolute; width: var(--l); height: var(--l); max-width: none; left: calc(var(--l) * -.47); top: calc(var(--l) * -.835); opacity: 0; }
+.poule :is(img, .bande).visible { opacity: 1; }
+.poule .bande { background-size: 400% 300%; }
 .nom-poule { position: absolute; left: 0; top: calc(var(--l) * -.72); transform-origin: 50% 100%; padding: 0 calc(var(--u) * 16) calc(var(--u) * 2); background: #fff; border-radius: calc(var(--u) * 14); box-shadow: var(--ombre); font-weight: 700; white-space: nowrap; }
 .main { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 980; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .main.visible { opacity: 1; }
@@ -496,6 +506,11 @@ dialog .rangee { justify-content: flex-end; }
 .panneau { --p: calc(var(--g) + var(--u) * 126); background: #b9d58d; }
 .panneau .decor { left: calc(50% + var(--p) / 2); top: max(50%, calc(100vh - (100vw - var(--p)) * .375)); top: max(50%, calc(100dvh - (100vw - var(--p)) * .375)); width: calc(100vw - var(--p)); }
 @media (max-height: 599px), (max-width: 899px) { .panneau { --p: calc(var(--g) + 102px); } }
+/* Cadrage : de --y0 à --y1, tout le décor utile tient dans la hauteur de l'écran (voir CADRES dans js/atelier.js). */
+.cadree { --ecran: 100vh; --large: min(100vw - var(--p), var(--ecran) / (var(--y1) - var(--y0)) * 4 / 3); --jeu: calc(var(--ecran) - var(--large) * .75); overflow: hidden; }
+@supports (height: 100dvh) { .cadree { --ecran: 100dvh; } }
+.cadree > .decor { width: var(--large); left: calc(var(--p) + (100vw - var(--p) - var(--large)) / 2); top: max(var(--jeu), min(0px, (var(--ecran) - var(--large) * .75 * (var(--y0) + var(--y1))) / 2)); transform: none; overflow: hidden; overflow: clip; }
+.autour { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(16px) brightness(.92); pointer-events: none; }
 .morceau.riche.visible { opacity: .6; filter: sepia(.35) brightness(.72); }
 .trois-champs.deux { grid-template-columns: repeat(2, minmax(0, calc(var(--u) * 300))); justify-content: center; }
 .echarpe { position: absolute; z-index: 1; pointer-events: none; }
@@ -525,7 +540,8 @@ canvas.pas.pose { position: absolute; z-index: 12; }
 .loupe .vu { display: grid; place-items: center; width: calc(var(--u) * 210); height: calc(var(--u) * 210); margin-inline: auto; border-radius: 50%; border: calc(var(--u) * 9) solid #6b4a2b; background: radial-gradient(circle at 35% 30%, #e9d9b4, #c9ad7a); overflow: hidden; }
 .loupe .vu img { width: 74%; height: 74%; object-fit: contain; }
 .loupe .question { text-align: center; }
-.indices { position: absolute; z-index: 1000; left: var(--g); bottom: max(calc(var(--u) * 18), env(safe-area-inset-bottom)); display: flex; gap: calc(var(--u) * 10); }
+.indices { position: absolute; z-index: 1000; left: var(--g); top: calc(max(var(--u) * 20, env(safe-area-inset-top)) + var(--u) * 84); bottom: max(calc(var(--u) * 14), env(safe-area-inset-bottom)); width: calc(var(--p) - var(--g) - 8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 10); pointer-events: none; }
+.indices > * { pointer-events: auto; }
 .indice-garde { width: calc(var(--u) * 88); height: calc(var(--u) * 88); min-width: 60px; min-height: 60px; padding: 4px; justify-content: center; background: #ead9b2; }
 .indice-garde :is(canvas, img) { width: 100%; height: 100%; object-fit: contain; }
 .indice-garde.vide { background: rgba(255, 255, 255, .55); opacity: .8; }
@@ -661,7 +677,11 @@ canvas.pas.pose { position: absolute; z-index: 12; }
   .atelier .consigne .ecouter { width: 46px; height: 38px; border-radius: 11px; }
   .atelier .consigne .ecouter svg { width: 24px; height: 24px; }
 
-  .panneau:not(.amenager) { --p: calc(var(--g) + 86px); }
+  .panneau:not(.amenager) { --p: calc(var(--g) + 88px); }
+  /* L'image se cale contre les onglets : la marge de droite reçoit « Reposer », qui ne cache plus ni bassine ni seau. */
+  .cadree > .decor { left: calc(var(--p) + max(0px, min(100vw - var(--p) - var(--large) - 84px - var(--d) * .3, (100vw - var(--p) - var(--large)) / 2))); }
+  .atelier .reposer { width: 74px; min-height: 58px; padding: 4px 2px 5px; right: max(5px, calc(var(--d) - 14px)); bottom: max(8px, env(safe-area-inset-bottom)); flex-direction: column; justify-content: center; gap: 0; border-radius: 13px; font-size: min(calc(15px * var(--k)), 16px); line-height: 1.15; }
+  .atelier .reposer svg { width: 24px; height: 24px; }
   .atelier .outils { top: calc(max(6px, env(safe-area-inset-top)) + 48px); bottom: max(6px, env(safe-area-inset-bottom)); gap: 5px; }
   .atelier .outils .outil, .serre .outils .outil { width: 80px; height: 60px; border-width: 2px; border-radius: 14px; font-size: min(calc(15px * var(--k)), 16px); line-height: 1.2; }
   .atelier .outils .outil img, .serre .outils .outil img, .atelier .outils .autres svg { width: 32px; height: 30px; }
@@ -771,6 +791,11 @@ canvas.pas.pose { position: absolute; z-index: 12; }
 @media (max-height: 379px) { [data-texte="grand"] .mission .details > p { display: none; } }
 
 /* --- Les petits et le chat (js/petits.js) --- */
+/* Le chat et le chien penchés sur leur gamelle (js/repas.js). */
+.repas-pose { position: absolute; z-index: 3; pointer-events: none; }
+.repas-pose img { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 96%; }
+.repas-pose i { position: absolute; left: 2%; right: 14%; bottom: -3%; height: 24%; background: radial-gradient(closest-side, rgba(22, 15, 8, .42), rgba(22, 15, 8, .26) 55%, transparent); }
+.repas-bord { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 .petit-ferme { filter: drop-shadow(2px 1px 1px rgba(20, 30, 5, .4)); }
 .petit-ferme.brille { filter: drop-shadow(0 0 1px #fff3b0) drop-shadow(0 0 1.5px #ffd02e); }
 .petit-ferme.brille.vu { filter: drop-shadow(2px 1px 1px rgba(20, 30, 5, .4)); }
@@ -780,12 +805,14 @@ canvas.pas.pose { position: absolute; z-index: 12; }
 /* left, top : les pattes du chat */
 .chat-promeneur { position: absolute; width: 3.8%; aspect-ratio: 4 / 3; transform: translate(-50%, -88%); filter: drop-shadow(2px 2px 1px rgba(20, 30, 5, .4)); }
 .chat-promeneur .assis { position: absolute; left: 50%; bottom: 10%; height: 72%; width: auto; transform: translateX(-50%); }
-.chat-promeneur .pas { position: absolute; inset: 0; display: none; background-size: 800% 100%; animation: huit-pas .8s steps(8) infinite; }
+.chat-promeneur .pas { position: absolute; inset: 0; visibility: hidden; background-size: 800% 300%; animation: huit-pas .8s steps(8) infinite paused; }
 .chat-promeneur.gauche .pas { scale: -1 1; }
-.chat-promeneur.marche .pas { display: block; }
+.chat-promeneur.marche .pas { visibility: visible; animation-play-state: running; }
 .chat-promeneur.marche .assis { display: none; }
 .chat-promeneur .point { left: 50%; top: 50%; width: 100%; }
-@keyframes huit-pas { to { background-position: -800% 0; } }
+@keyframes huit-pas { to { background-position-x: -800%; } }
+.chat-promeneur.descend .pas { background-position-y: 50%; }
+.chat-promeneur.monte .pas { background-position-y: 100%; }
 .naissance { text-align: center; }
 .naissance header { justify-content: center; }
 .carte-nom { max-width: calc(var(--u) * 900); }
@@ -845,3 +872,4 @@ canvas.pas.pose { position: absolute; z-index: 12; }
   .lieux-cartes:has(> :nth-child(9)) .rubrique > .illustration { aspect-ratio: 8 / 3; }
 }
 @media (max-width: 640px) { .lieux-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-height: 599px), (max-width: 899px) { :root[data-croix] .outils-cour { top: calc(env(safe-area-inset-top) + 88px); } }

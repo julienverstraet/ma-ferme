@@ -111,7 +111,7 @@
     const riches = BACS.map((b, i) => { const im = image(`${IMG}mouille${i}.webp`); im.className = 'morceau riche'; Object.assign(im.style, place(b.eau)); return im; }), enrichir = (i) => riches[i].classList.toggle('visible', p.bacs[i].compost === true);
     const decor = h('div.decor', {}, image(`images/decors/4x3/potager${SEMIS[f.saison] && f.saison !== 'ete' ? '-' + f.saison : ''}.webp`, 'Six bacs de terre entourés de gravier, une cagette, une barrière et un cabanon.'), riches, mouille, objets.rateau, semis, recolte, objets.sachets, objets.arrosoir, toile, zones);
     const consigne = window.Atelier.consigne(), barre = window.Atelier.barre(OUTILS, choisir);
-    const e = h('section.ecran.scene.atelier', {}, decor, h('header.haut', {}, jeu.retour, consigne), barre);
+    const e = h('section.ecran.scene.atelier.panneau', {}, decor, h('header.haut', {}, jeu.retour, consigne), barre);
     const main = window.Atelier.main(decor, f.avatar, .15);
     const TAILLE = grand ? .16 : .12, RATEAU = window.Atelier.TENUS.rateau(.045), SACHETS = { src: 'images/icones/sachets.png', l: .12, ax: .5, ay: .2 }, ARROSOIR = window.Atelier.arrosoir(TAILLE, grand ? 'grand-arrosoir' : 'arrosoir'), POMME = { x: window.Atelier.POMME.x * TAILLE, y: window.Atelier.POMME.y * TAILLE * 4 / 3 };
     const auDessus = (pt) => ({ x: pt.x - POMME.x, y: pt.y - .075 - POMME.y });

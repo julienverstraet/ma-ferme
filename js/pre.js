@@ -50,7 +50,7 @@
     if (f.choix.sortie === 'pre' && f.etable.fini && S.attente(f, 'etable')) decor.append(h('div.echarpe.vache-pre', { style: place([.715, .225, .16, .2133]), role: 'img', 'aria-label': jeu.avecNoms('{marguerite} broute au fond du pré') }, image('images/icones/vache.png')));
     const troupeau = window.Marionnettes.creer(decor, 2);
     const consigne = window.Atelier.consigne(), barre = window.Atelier.barre(OUTILS, choisir), versEtable = h('button.pastille.droite', { type: 'button', onclick: () => jeu.aller('etable') }, icone('vache'), 'L’étable');
-    const e = h('section.ecran.scene.atelier', {}, decor, h('header.haut', {}, jeu.retour, consigne, versEtable), repos ? null : barre);
+    const e = h('section.ecran.scene.atelier' + (repos ? '' : '.panneau'), {}, decor, h('header.haut', {}, jeu.retour, consigne, versEtable), repos ? null : barre);
     const main = window.Atelier.main(decor, f.avatar, .17);
     const TONDEUSE = window.Atelier.TENUS.tondeuse(.12);
     let avis = '', mot = null;
@@ -59,20 +59,20 @@
     const morceau = (nom, pos = M[nom].pos, z = 640) => { const i = image(`${IMG}${nom}.webp`); i.className = 'morceau'; Object.assign(i.style, place(pos), { zIndex: z }); decor.append(i); return i; };
     const vu = { ranges: p.ramasses.filter(Boolean).length, ramasses: [...p.ramasses], auge: p.auge }, objets = {}, images = {};
     const milieu = ([x, y, l, k], a = .5, b = .5) => [x + l * a, y + k * b], permis = () => !occupe;
-    /* La toison tombe devant chaque mouton ; son image grandit avec la proximité. */
-    const TOISON = M.toison && [[.215, .60, .75], [.485, .485, .62], [.395, .775, .95]].map(([x, y, t]) => { const [, , l, k] = M.toison.pos; return [x - l * t / 2, y - k * t, l * t, k * t]; });
+    /* La toison tombe devant chaque mouton ; son image grandit avec la proximité. Celle de devant passe sur l'ombre du panier, pas dessous. */
+    const TOISON = M.toison && [[.225, .665, .72], [.470, .565, .58], [.350, .862, .90]].map(([x, y, t]) => { const [, , l, k] = M.toison.pos; return [x - l * t / 2, y - k * t, l * t, k * t]; });
     if (tonte && !dejaTondus) {
-      images.souche = morceau('souche'); images.souche.classList.add('visible');
-      const [sx, sy] = P.souche; images.tondeuse = image('images/icones/tondeuse.png'); images.tondeuse.className = 'morceau pose'; Object.assign(images.tondeuse.style, place([sx - .045, sy - .085, .09, .12]), { zIndex: 641 }); decor.append(images.tondeuse);
+      images.souche = morceau('souche', undefined, 642); images.souche.classList.add('visible');
+      const [sx, sy] = P.souche; images.tondeuse = image('images/icones/tondeuse.png'); images.tondeuse.className = 'morceau pose'; Object.assign(images.tondeuse.style, place([sx - .045, sy - .085, .09, .12]), { zIndex: 643 }); decor.append(images.tondeuse);
       objets.tondeuse = { nom: 'La tondeuse', zone: [sx - .06, sy - .10, .12, .16], image: images.tondeuse, ici: [sx, sy - .03], tenu: { pose: 'poing', objet: TONDEUSE }, permis: () => !occupe && !FAIT.tondre(p) };
       for (const n of [0, 1, 2, 3]) images['panier' + n] = morceau('panier' + n);
-      TOISON.forEach((pos, i) => { images['toison' + i] = morceau('toison', pos, 639); objets['toison' + i] = { nom: `La laine du mouton ${i + 1}`, zone: pos, image: images['toison' + i], ici: milieu(pos, .5, .4), tenu: { pose: 'poing', objet: { src: IMG + 'toison.webp', l: .11, ax: .5, ay: .3 } }, permis: () => !occupe && p.tondus[i] && !p.ramasses[i] }; });
+      TOISON.forEach((pos, i) => { images['toison' + i] = morceau('toison', pos, i === 2 ? 641 : 639); objets['toison' + i] = { nom: `La laine du mouton ${i + 1}`, zone: pos, image: images['toison' + i], ici: milieu(pos, .5, .4), tenu: { pose: 'poing', objet: { src: IMG + 'toison.webp', l: .11, ax: .5, ay: .3 } }, permis: () => !occupe && p.tondus[i] && !p.ramasses[i] }; });
     }
     if (!hiver) {
       images.auge = morceau('auge'); images.augeeau = morceau('augeeau'); images.arrosoir = morceau('arrosoir', undefined, 641); images.auge.classList.add('visible');
       objets.arrosoir = { nom: 'L’arrosoir', zone: M.arrosoir.pos, bord: M.arrosoir.bord, image: images.arrosoir, ici: milieu(M.arrosoir.pos, .62, .3), tenu: { pose: 'poing', objet: window.Atelier.arrosoir(.15) }, permis: () => !occupe && !FAIT.abreuver(p) };
     }
-    images.grain = morceau('grain'); images.grain.classList.add('visible');
+    images.grain = morceau(hiver ? 'grain-hiver' : 'grain'); images.grain.classList.add('visible');
     objets.grain = { nom: 'Le seau de grain', zone: M.grain.pos, bord: M.grain.bord, marge: .02, reserve: true, ici: milieu(M.grain.pos, .45, .3), tenu: { pose: 'poing', objet: null }, permis: () => !occupe && !FAIT.canards(p) };
     const prises = window.Atelier.prises({ decor, main, objets, pris(id) {
       window.Sons.jouer(id === 'grain' ? 'grains' : 'prendre'); clearTimeout(minuteur); avis = '';
@@ -94,15 +94,17 @@
       const nu = tonte ? AVANT + 'tondu' : L;      // en automne, la laine a repoussé : une seule image, le mouton entier
       const c = COUS[i], cou = { p: c.p, q: c.q, l: c.l, d: .8, a: 0 }, os = [cou], [x, y, l, k] = M[nu + i].pos, souffle = { x: x + l * .45, y: y + k * .4, rx: l * .33, ry: k * .28, a: 0 };
       const b = betes[i] = { i, cou, souffle, sens: c.sens, attente: entre(1, 6), broute: 0, leve: 0, phase: entre(0, 6), corps: troupeau.ajouter({ source: `${IMG}${nu}${i}.webp`, pos: [x, y, l, k], os, souffle }) };
+      b.mimiques = window.Marionnettes.animer(decor,b.corps,'pre',i);
+      b.arrive = .85+i*.16;
       const garde = !tonte || !p.tondus[i];
       const [cx, cy, cl, ck] = [x + l * .1, y + k * .08, l * .8, k * .8];
-      decor.append(h('button.zone.corps', { type: 'button', style: { ...place([cx, cy, cl, ck]), zIndex: 3 }, 'aria-label': `Mouton ${i + 1}`, onclick: () => { b.leve = 2.5; window.Sons.jouer('mouton', .6); if (tonte && !p.tondus[i]) avoir('tondre'); } }));
+      decor.append(h('button.zone.corps', { type: 'button', style: { ...place([cx, cy, cl, ck]), zIndex: 3 }, 'aria-label': `Mouton ${i + 1}`, onclick: () => { b.leve = 2.5; b.mimiques.toucher(); window.Sons.jouer('mouton', .6); if (tonte && !p.tondus[i]) avoir('tondre'); } }));
       if (!garde || !tonte) continue;
       const m = moutons[i] = window.Atelier.frotter({
         decor, main, libelle: `Tondre le mouton ${i + 1}`, src: `${IMG}${L}${i}.webp`, pos: M[L + i].pos, cases: M[L + i].cases, colonnes: S.FROTTE[0], fait: S.deplier(p.laine[i], S.FROTTE[0] * S.FROTTE[1]), rayon: .036,
         outil: { pose: 'poing', objet: TONDEUSE }, tenu: () => !occupe && prises.tenu === 'tondeuse', permis: () => avoir('tondre'), pret: () => { if (b.laine) b.laine.change(); },
         trait: (x_, y_, long) => { for (const v of betes) if (v.laine) v.laine.change(); tomber(x_, y_, long, i); }, voisins: () => moutons.filter(Boolean), garder: () => { moutons.forEach((v, n) => { if (!p.tondus[n]) p.laine[n] = S.plier(v.fait); }); jeu.enregistrer(); },
-        fini: () => { p.tondus[i] = true; p.laine[i] = ''; b.efface = true; b.leve = 2; window.Sons.jouer('mouton', .6); if (FAIT.tondre(p)) prises.ranger(); geste(); } });
+        fini: () => { p.tondus[i] = true; p.laine[i] = ''; b.secoue = .93; b.efface = true; b.leve = 2; window.Sons.jouer('mouton', .6); if (FAIT.tondre(p)) prises.ranger(); geste(); } });
       b.laine = troupeau.ajouter({ source: m.toile, pos: M[L + i].pos, os, souffle });
       m.zone.classList.add('actif'); decor.append(m.zone);
     }
@@ -110,8 +112,17 @@
       b.leve = Math.max(0, b.leve - dt); b.attente -= dt;
       const tond = outil === 'tondre' && tonte && !p.tondus[b.i] && !occupe;
       if (b.attente < 0) { b.broute = b.broute ? 0 : 1; b.attente = b.broute ? entre(4, 8) : entre(3, 9); }
-      const but = tond ? 0 : b.leve ? -.14 : b.broute ? .82 + .07 * Math.sin(t * 5 + b.phase) : .05 * Math.sin(t * .6 + b.phase);
-      b.cou.a = vers(b.cou.a, calme() ? 0 : but * b.sens, tond ? 6 : 2.2, dt); b.souffle.a = calme() || tond ? 0 : .0035 * Math.sin(t * 2 + b.phase);
+      b.mimiques.pas(dt,calme(),!tond && !b.broute,b.laine);
+      b.arrive = Math.max(0,b.arrive-dt);
+      b.secoue = Math.max(0,(b.secoue||0)-dt);
+      const arrive = calme() || prises.tenu ? 0 : window.Marionnettes.doux(b.arrive/.85);
+      const secoue = calme() ? 0 : Math.sin(24*b.secoue)*Math.sin(Math.PI*b.secoue/.93);
+      if (arrive || secoue || b.corps.dx || b.corps.dy) {
+        window.Marionnettes.bouger(b.corps,b.laine,-b.sens*.045*arrive+.005*secoue,-.009*Math.sin(arrive*2*Math.PI)**2);
+      }
+      const but = tond ? 0 : b.leve ? -.14+.10*secoue : b.broute ? .82 + .07 * Math.sin(t * 5 + b.phase) : b.mimiques.nez + .05 * Math.sin(t * .6 + b.phase);
+      window.Marionnettes.articuler(b.cou, calme() ? 0 : but * b.sens, tond ? 14 : 5, dt);
+      b.souffle.a = calme() || tond ? 0 : .0035 * Math.sin(t * 2 + b.phase);
       if (b.efface && b.laine.visible) { b.laine.opacite = Math.max(0, b.laine.opacite - dt * 1.7); if (!b.laine.opacite) b.laine.visible = false; }
     }
     /* Les animaux gagnés avec les paniers viennent aussi au pré. */
@@ -260,9 +271,11 @@
         else if (q.nom === 'caneton') { const s = mere.sens; q.but = dedans(mere.x - s * (.035 + .026 * (q.n - 2)), mere.y + (q.n % 2 ? .012 : -.01), .97); q.but.suit = true; }
         else { const a = entre(0, 6.283), d = Math.sqrt(Math.random()) * .85; q.but = { x: EAU.x + Math.cos(a) * d * EAU.rx, y: EAU.y + Math.sin(a) * d * EAU.ry }; }
       }
-      const dx = q.but.x - q.x, dy = q.but.y - q.y, d = Math.hypot(dx, dy * 1.4), pas = (q.but.grain ? .075 : q.but.suit ? .036 : .024) * dt;
+      const dx = q.but.x - q.x, dy = q.but.y - q.y, d = Math.hypot(dx, dy * 1.4), coup = calme() ? 1 : .8 + .35 * Math.max(0, Math.sin(temps * 5.5 + q.phase));
+      /* Il pousse l'eau par à-coups, prend de la vitesse peu à peu et ralentit en arrivant. */
+      q.vit = vers(q.vit || 0, Math.min(q.but.grain ? .075 : q.but.suit ? .036 : .024, .008 + d * 1.2), 3, dt); const pas = q.vit * coup * dt;
       if (d <= pas) { q.x = q.but.x; q.y = q.but.y; if (q.but.grain) q.mange = entre(.9, 1.6); else q.attente = q.but.suit ? .1 : entre(.5, 3); q.but = null; return; }
-      if (Math.abs(dx) > .004) q.sens = Math.sign(dx);
+      if (Math.abs(dx) > .012) q.sens = Math.sign(dx);
       q.x += dx / d * pas; q.y += dy / d * pas; q.nage = .4;
     }
 
@@ -313,11 +326,12 @@
       ecarter(dt);
       for (const q of canards) {
         vivre(q, dt);
-        q.cote = calme() ? q.sens : vers(q.cote ?? q.sens, q.sens, 9, dt);
+        q.cote = calme() ? q.sens : vers(q.cote ?? q.sens, q.sens, 15, dt);
         const pose = q.mange > .25 && q.poses.length > 1 ? 1 : 0, l = largeur(q.y) * q.t / .72 / .2;
         if (pose !== q.pose) { q.poses.forEach((im, i) => im.classList.toggle('visible', i === pose)); q.pose = pose; }
-        const balance = calme() ? 0 : Math.sin(temps * 2.2 + q.phase) * 1.5 + (q.mange > 0 && q.poses.length === 1 ? 14 * Math.abs(Math.sin(q.mange * 9)) : 0);
-        q.el.style.transform = `translate(${q.x * W}px, ${q.y * H}px) scale(${l * (Math.abs(q.cote) < .12 ? .12 * q.sens : q.cote)}, ${l}) rotate(${balance}deg)`;
+        const toilette = !q.nage && !q.mange && !calme() ? Math.max(0,Math.sin(temps*.63+q.phase))**18 : 0;
+        const balance = calme() ? 0 : toilette*(-9+4*Math.sin(temps*13)) + Math.sin(temps * 2.2 + q.phase) * 1.2 + (q.nage ? Math.sin(temps * 5.5 + q.phase) * 1.3 : 0) + (q.mange > 0 && q.poses.length === 1 ? 14 * Math.abs(Math.sin(q.mange * 9)) : 0);
+        q.el.style.transform = `translate(${q.x * W}px, ${q.y * H}px) scale(${l * (Math.abs(q.cote) < .4 ? .4 * (Math.sign(q.cote) || q.sens) : q.cote)}, ${l}) rotate(${balance}deg)`;
         q.el.style.zIndex = Math.round(q.y * 1000);
       }
       for (const b of betes) if (b) paitre(b, dt, temps);

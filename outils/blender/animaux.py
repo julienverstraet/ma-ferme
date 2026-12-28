@@ -174,17 +174,18 @@ class Plumes:
     def obj(s):
         me = s.b.mesh('plumes'); at = me.attributes.new('plume', 'FLOAT_VECTOR', 'POINT'); at.data.foreach_set('vector', [c for v in s.a for c in v]); return add(me, 'plumes')
 
-def hen(col=(.30, .085, .022), col2=(.50, .19, .055), tail=(.035, .02, .015), n=5200, peck=False, sit=False, tag='r', pas=0):
-    """pas : écart des pattes pour la marche (-1, 0 ou 1)."""
+def hen(col=(.30, .085, .022), col2=(.50, .19, .055), tail=(.035, .02, .015), n=5200, peck=False, sit=False, tag='r', pas=0, phase=None):
+    """pas : écart des pattes (-1, 0 ou 1). phase : moment du pas, de 0 à 1, pour la marche en huit images. peck : de 0 (debout) à 1 (le bec au sol)."""
+    peck = float(peck); mi = lambda a, b: V(a).lerp(V(b), peck)
     body = mat('poule' + tag, tuple(c * .8 for c in col), .8); k = tuple(c * .45 for c in col)
     pm = plume_mat('pl' + tag, col, tuple(min(.85, c * 1.7) for c in col), k); pn = plume_mat('pc' + tag, col2, tuple(min(.88, c * 1.5) for c in col2), col); pt = plume_mat('pq' + tag, tail, col, tuple(c * .5 for c in tail))
     dz = -.14 if sit else 0; hd = V((.175, 0, .470 + dz)); nb = V((.095, 0, .335 + dz))
-    if peck: hd = V((.305, 0, .115)); nb = V((.15, 0, .265))
+    if peck: hd = hd.lerp(V((.305, 0, .115)), peck) + V((.055 * math.sin(math.pi * peck), 0, 0)); nb = nb.lerp(V((.15, 0, .265)), peck)
     b = M(); loft(b, [(-.245, 0, .385 + dz, .012, .012, .02), (-.20, 0, .355 + dz, .05, .04, .06), (-.12, 0, .295 + dz, .098, .075, .105), (-.02, 0, .260 + dz, .122, .10, .125), (.065, 0, .262 + dz, .112, .11, .12), (.13, 0, .285 + dz, .078, .09, .09), (.165, 0, .295 + dz, .02, .03, .03)], body, 28)
-    q = nb.lerp(hd, .55) + (V((.012, 0, -.004)) if not peck else V((.01, 0, .02)))
+    q = nb.lerp(hd, .55) + mi((.012, 0, -.004), (.01, 0, .02))
     loft(b, [(.05, 0, .285 + dz, .085, .08, .08), (*nb, .068, .064, .064), (*q, .042, .042, .042), (*hd, .033, .034, .034)], body, 22); b.ball(tuple(hd), .036, body, 20, (1.12, .82, .95))
     o = fondre(b, 'poule', .0085, 4); ax = (hd - nb).normalized(); isn = lambda p: (p - nb).dot(ax) > -.012 and p.x > .03; hx = lambda p: (p - hd).length > .036
-    P = Plumes(); P.cover(o, pm, n, lambda p: .036 + .022 * max(0, min(1, (.12 - p.x) / .3)), (-1, 0, -.10 if not peck else .10), .40, .10, lambda p: hx(p) and not isn(p) and p.z > .15 + dz)
+    P = Plumes(); P.cover(o, pm, n, lambda p: .036 + .022 * max(0, min(1, (.12 - p.x) / .3)), (-1, 0, -.10 + .20 * peck), .40, .10, lambda p: hx(p) and not isn(p) and p.z > .15 + dz)
     P.cover(o, pm, 700, .032, (-.5, 0, -1), .5, .2, lambda p: p.z < .2 + dz)          # duvet du ventre
     P.cover(o, pn, int(n * .36), lambda p: .022 + .026 * min(1, (p - hd).length / .16), lambda p: -ax + V((-.15, 0, 0)), .22, .34, lambda p: hx(p) and isn(p))
     parts = [o]
@@ -199,7 +200,7 @@ def hen(col=(.30, .085, .022), col2=(.50, .19, .055), tail=(.035, .02, .015), n=
     for i in range(16):      # queue relevée, en éventail
         f = i % 8 / 7 * 2 - 1; ly = i // 8; p = V((-.20 + ly * .012, f * .022, .355 + dz - ly * .008)); e = .95 - abs(f) * .55 - ly * .25; d = V((-math.cos(e), f * .42, math.sin(e))).normalized(); nn = V((-math.sin(e) * .3, (1 if f >= 0 else -1), .2)); P.add(p, d, (nn - d * nn.dot(d)).normalized(), .17 - ly * .035 - abs(f) * .02, .17, pt, .10)
     parts.append(P.obj()); b = M(); red = mat('crete', (.50, .018, .012), .42, (.62, .045, .03), 60, .25, 120, sss=.15); bk = mat('bec', (.55, .30, .08), .4, (.70, .44, .15), 9); lg = mat('patte', (.62, .33, .07), .5, (.74, .46, .13), 90, .5, 110); dk = mat('pupille_p', (.006, .005, .004), .04, coat=1); ir = mat('iris_p', (.62, .19, .02), .15, coat=1)
-    f = (V((1, 0, -.10)) if not peck else V((.42, 0, -1))).normalized(); u = f.cross(V((0, 1, 0))); u = u if (u.z if not peck else u.x) > 0 else -u
+    f = mi((1, 0, -.10), (.42, 0, -1)).normalized(); u = f.cross(V((0, 1, 0)))
     b.tube([hd + f * .030 + u * .002, hd + f * .044 + u * .001, hd + f * .055 - u * .004, hd + f * .063 - u * .011], [.0125, .0095, .0055, .0008], bk, 14); b.tube([hd + f * .030 - u * .009, hd + f * .043 - u * .010, hd + f * .053 - u * .011], [.0085, .0055, .001], bk, 12)
     # crête d'un seul tenant, dentelée
     top = [(-.050, .034), (-.046, .052), (-.034, .050), (-.030, .070), (-.018, .056), (-.010, .079), (.002, .058), (.010, .076), (.019, .052), (.027, .061), (.034, .030)]; bas = [(.030, .018), (.010, .026), (-.014, .028), (-.034, .024)]; pr = [V((0, 0, 0)) + f * x + u * z for x, z in top + bas]; kk = len(pr)
@@ -207,13 +208,17 @@ def hen(col=(.30, .085, .022), col2=(.50, .19, .055), tail=(.035, .02, .015), n=
     for s in (-1, 1):
         y = V((0, s, 0)); b.ball(tuple(hd + f * .012 + y * .021), .021, red, 18, (1, .52, .95)); e = hd + f * .013 + u * .006 + y * .0300
         b.ball(tuple(e), .0078, ir, 18, (1, .55, 1)); b.ball(tuple(e + y * .0023), .0046, dk, 14, (1, .6, 1)); b.ball(tuple(hd - f * .014 - u * .008 + y * .0275), .008, mat('oreillon', (.72, .55, .45), .6), 12, (.8, .5, 1.3))
-        g = V((0, 0, -1)) if not peck else (V((0, 0, -1)) + f * .2).normalized(); q = hd + f * .030 - u * .018 + y * .009; b.tube(curve([q, q + g * .016 + y * .003, q + g * .032 + y * .002, q + g * .041]), [.005, .0072, .009, .0100, .0108, .0112, .011, .0106, .0098, .0085, .006, .004, .001], red, 12)
+        g = (V((0, 0, -1)) + f * .2 * peck).normalized(); q = hd + f * .030 - u * .018 + y * .009; b.tube(curve([q, q + g * .016 + y * .003, q + g * .032 + y * .002, q + g * .041]), [.005, .0072, .009, .0100, .0108, .0112, .011, .0106, .0098, .0085, .006, .004, .001], red, 12)
         if not sit:
-            dx = s * pas * .060; dz_ = .020 if s * pas > 0 else 0
-            b.tube([(-.02, s * .062, .135), (-.008 + dx * .5, s * .062, .075 + dz_ * .5), (-.018 + dx, s * .062, .014 + dz_)], [.012, .0082, .0088], lg, 12)
-            for z in range(9): b.lathe([(.0088, 0), (.0100, .0022), (.0088, .0044)], lg, 12, Matrix.Translation((-.0165 + .0011 * z + dx * (1 - z * .055), s * .062, .022 + z * .0065 + dz_ * (1 - z * .055))))
+            dx = s * pas * .060; dz_ = .020 if s * pas > 0 else 0; pli = pend = 0
+            if phase is not None:      # le pied recule posé au sol, puis se lève, se replie et revient devant
+                q = (phase + (.5 if s > 0 else 0)) % 1; v = (q - .6) / .4
+                dx = .068 * (1 - 2 * q / .6) if v < 0 else -.068 * math.cos(math.pi * v); dz_ = pli = pend = 0
+                if v >= 0: dz_ = .046 * math.sin(math.pi * v); pli = .030 * math.sin(math.pi * v); pend = .75 * math.sin(math.pi * min(1, v * 1.15))
+            b.tube([(-.02, s * .062, .135), (-.008 + dx * .5 - pli, s * .062, .075 + dz_ * .5), (-.018 + dx, s * .062, .014 + dz_)], [.012, .0082, .0088], lg, 12)
+            for z in range(9): b.lathe([(.0088, 0), (.0100, .0022), (.0088, .0044)], lg, 12, Matrix.Translation((-.0165 + .0011 * z + dx * (1 - z * .055) - pli * z * .1, s * .062, .022 + z * .0065 + dz_ * (1 - z * .055))))
             for a in (-.5, 0, .5, 3.14):
-                L = .062 if a != 3.14 else .028; c = lambda t, z: (-.018 + dx + math.cos(a) * L * t, s * .062 + math.sin(a) * L * t, z + dz_); b.tube([c(0, .012), c(.4, .011), c(.8, .007), c(1, .006), c(1.18, .001)], [.0075, .0062, .0052, .004, .0006], lg, 8)
+                L = .062 if a != 3.14 else .028; c = lambda t, z: (-.018 + dx + math.cos(a) * L * t, s * .062 + math.sin(a) * L * t, z + dz_ - max(0, math.cos(a)) * L * t * pend); b.tube([c(0, .012), c(.4, .011), c(.8, .007), c(1, .006), c(1.18, .001)], [.0075, .0062, .0052, .004, .0006], lg, 8)
     parts.append(b.obj()); return join(parts, 'poule')
 
 # ---------------------------------------------------------------- mouton

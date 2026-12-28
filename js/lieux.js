@@ -20,11 +20,11 @@
       { id: 'moudre', nom: 'Moudre', icone: 'l-moulin', avant: 'ble', trop: 'On verse d’abord le blé dans l’entonnoir.', fini: 'Les grains sont devenus de la farine !', etapes: [
         { id: 'moudre', type: 'tourner', n: 4, coule: ['farine', 'chute0', 'chute1'], apres: 4, bruit: 'brosse', nom: 'La roue du moulin : tourner', dire: 'Tourne la grande roue pour écraser les grains.' }] },
       { id: 'sac', nom: 'Remplir', icone: 'd-farine', avant: 'moudre', trop: 'On écrase d’abord les grains avec la roue.', fini: 'Le sac de farine est fermé.', etapes: [
-        { id: 'sac', type: 'outil', objet: 'pelle', geste: 'verser', grain: 'farine', cibles: ['sac'], n: 3, son: 'grains', prendre: 'Prends la petite pelle.', dire: 'Verse la farine dans le sac.' },
+        { id: 'sac', type: 'outil', objet: 'pelle', geste: 'verser', grain: 'farine', puise: { outil: 'pelle', contenu: 'farine', dans: 'bac' }, cibles: ['sac'], n: 3, son: 'grains', prendre: 'Prends la petite pelle.', dire: 'Prends de la farine et verse-la dans le sac.' },
         { id: 'fermer', type: 'toucher', cibles: ['sac'], n: 1, dire: 'Touche le sac pour le fermer.' }] }],
     objets: () => ({ sac: { nom: 'Le sac de blé', serie: ['sac0', 'sac1', 'sac2'] }, pelle: { nom: 'La petite pelle', piece: 'pelle' } }),
-    cibles: () => ({ tremie: { nom: 'L’entonnoir du moulin', r: [.1, .1] }, sac: { nom: 'Le sac de farine', piece: 'plein0', pt: 'sac' } }),
-    voir: (v) => { const m = v.n('moudre'); return [...niveau('ble', v.n('ble') - Math.floor(m / 10.7)), ...niveau('farine', Math.floor(m / 10.6) - v.n('sac')), v.tourne ? 'chute' : '', v.fini('fermer') ? 'ferme' : 'plein' + v.n('sac')]; },
+    cibles: () => ({ tremie: { nom: 'L’entonnoir du moulin', r: [.1, .1] }, sac: { nom: 'Le sac de farine', piece: 'plein0', pt: 'sac' }, bac: { nom: 'Le bac de farine', r: [.12, .07] } }),
+    voir: (v) => { const m = v.n('moudre'); return [...niveau('ble', v.n('ble') - Math.floor(m / 10.7)), ...niveau('farine', Math.floor(m / 10.6) - v.puise('sac')), v.tourne ? 'chute' : '', v.fini('fermer') ? 'ferme' : 'plein' + v.n('sac')]; },
     fin: 'Bravo, meunier ! Les grains de blé sont devenus de la farine.',
   });
 
@@ -46,7 +46,7 @@
       { id: 'remuer', nom: 'Remuer', icone: 'l-louche', avant: 'legumes', trop: 'Mets d’abord les légumes dans la marmite.', fini: 'Hum, la soupe sent bon !', etapes: [
         { id: 'remuer', type: 'outil', objet: 'louche', geste: 'remuer', cibles: ['remous'], n: 4, son: 'poser', prendre: 'Prends la cuillère en bois.', dire: 'Remue la soupe.' }] },
       { id: 'servir', nom: 'Servir', icone: 'd-soupe', avant: 'remuer', trop: 'On remue d’abord la soupe.', fini: 'La soupe est servie !', etapes: [
-        { id: 'servir', type: 'outil', objet: 'louche', geste: 'verser', grain: 'soupe', haut: .13, cibles: ['bol0', 'bol1', 'bol2'], son: 'poser', prendre: 'Reprends la cuillère.', dire: 'Sers la soupe dans les trois bols.' }] },
+        { id: 'servir', type: 'outil', objet: 'louche', geste: 'verser', grain: 'soupe', puise: { outil: 'louche', contenu: 'soupe', dans: 'remous', angle: 46 }, cibles: ['bol0', 'bol1', 'bol2'], son: 'poser', prendre: 'Prends la louche.', dire: 'Sers la soupe dans les trois bols.' }] },
     ] : [
       { id: 'pate', nom: 'Mélanger', icone: 'd-farine', fini: 'Tout est dans le bol.', etapes: [
         { id: 'farine', type: 'outil', objet: 'farine', geste: 'verser', grain: 'farine', cibles: ['bol'], n: 2, son: 'grains', prendre: 'Prends le sac de farine.', dire: 'Verse la farine dans le grand bol.' },
@@ -83,7 +83,7 @@
       { id: 'remuer', nom: 'Remuer', icone: 'l-louche', avant: 'lait', trop: 'On verse d’abord le lait et la présure.', fini: 'Le lait est devenu du caillé.', etapes: [
         { id: 'remuer', type: 'outil', objet: 'cuillere', geste: 'remuer', cibles: ['remous'], n: 4, son: 'poser', prendre: 'Prends la grande cuillère.', dire: 'Remue tout doucement.' }] },
       { id: 'mouler', nom: 'Mouler', icone: 'l-moule', avant: 'remuer', trop: 'On remue d’abord le lait.', fini: 'Les fromages ont pris leur forme.', etapes: [
-        { id: 'mouler', type: 'outil', objet: 'cuillere', geste: 'verser', grain: 'lait', haut: .13, duree: 700, cibles: ['moule0', 'moule1', 'moule2'], son: 'poser', prendre: 'Reprends la grande cuillère.', dire: 'Remplis les trois moules.' },
+        { id: 'mouler', type: 'outil', objet: 'cuillere', geste: 'verser', grain: 'lait', puise: { outil: 'louche', contenu: 'caille', dans: 'remous', angle: 46 }, duree: 700, cibles: ['moule0', 'moule1', 'moule2'], son: 'poser', prendre: 'Prends la grande louche.', dire: 'Remplis les trois moules.' },
         { id: 'saler', type: 'outil', objet: 'sel', geste: 'semer', grain: 'sel', cibles: ['moule0', 'moule1', 'moule2'], son: 'grains', prendre: 'Prends le sel.', dire: 'Mets un peu de sel sur chaque fromage.' }] },
       { id: 'ranger', nom: 'Ranger', icone: 'd-fromage', avant: 'mouler', trop: 'On remplit d’abord les moules.', fini: 'Les fromages vont mûrir sur l’étagère.', etapes: [
         { id: 'ranger', type: 'cueillir', cibles: ['moule0', 'moule1', 'moule2'], vers: 'etagere', places: ['range0', 'range1', 'range2'], image: (i) => 'fromage' + i, dire: 'Range les fromages sur l’étagère.' }] },
@@ -194,7 +194,7 @@
     invite: 'Faire pousser des plants', repos: 'Les plants grandissent', gain: { plants: 4 }, paniers: 1, cle: 'plants',
     travaux: () => [
       { id: 'terre', nom: 'Terre', icone: 'l-terreau', fini: 'Les quatre pots sont pleins.', etapes: [
-        { id: 'terre', type: 'outil', objet: 'pelle', geste: 'verser', grain: 'terre', duree: 700, cibles: vus('pot', 4), son: 'paille', prendre: 'Prends la petite pelle.', dire: 'Mets de la terre dans chaque pot.' }] },
+        { id: 'terre', type: 'outil', objet: 'pelle', geste: 'verser', grain: 'terre', puise: { outil: 'pelle', contenu: 'terre', dans: 'terreau', angle: 74, sortie: .16 }, duree: 700, cibles: vus('pot', 4), son: 'paille', prendre: 'Prends la petite pelle.', dire: 'Mets de la terre dans chaque pot.' }] },
       { id: 'semer', nom: 'Semer', icone: 'sachets', avant: 'terre', trop: 'On remplit d’abord les pots de terre.', fini: 'Une graine dort dans chaque pot.', etapes: [
         { id: 'semer', type: 'outil', objet: 'sachet', geste: 'semer', grain: 'graine', cibles: vus('pot', 4), son: 'grains', prendre: 'Prends le sachet de graines.', dire: 'Mets une graine dans chaque pot.' }] },
       { id: 'eau', nom: 'Arroser', icone: 'arrosoir', avant: 'semer', trop: 'On met d’abord les graines.', fini: 'Au chaud dans la serre, les plants ont bien poussé !', etapes: [
@@ -203,8 +203,8 @@
       { id: 'ranger', nom: 'Ranger', icone: 'd-plants', avant: 'eau', trop: 'Les plants doivent d’abord grandir.', fini: 'Les quatre plants sont dans la caisse.', etapes: [
         { id: 'ranger', type: 'cueillir', cibles: vus('pot', 4), vers: 'caisse', places: vus('case', 4), image: (i) => 'range' + i, cache: (i) => ['plant' + i, 'humide' + i], dire: 'Range les plants dans la caisse.' }] }],
     objets: () => ({ pelle: { nom: 'La petite pelle', piece: 'pelle' }, sachet: { nom: 'Le sachet de graines', piece: 'sachet' }, arrosoir: ARROSOIR }),
-    cibles: () => ({ caisse: { nom: 'La caisse', pt: 'case1', r: [.13, .06] }, ...serie('pot', 4, (i) => ({ nom: `Le pot numéro ${i + 1}`, r: [.05, .07] })) }),
-    voir: (v) => suite(4).flatMap((i) => (v.fait('ranger', i) ? ['range' + i] : [v.fait('eau', i) ? 'humide' + i : v.fait('terre', i) ? 'terre' + i : '', v.fait('eau2', i) ? 'plant' + i : v.fait('eau', i) ? 'germe' + i : v.fait('semer', i) ? 'graine' + i : ''])),
+    cibles: () => ({ terreau: { nom: 'Le sac de terreau', piece: 'terreau', pt: 'terreau' }, caisse: { nom: 'La caisse', pt: 'case1', r: [.13, .06] }, ...serie('pot', 4, (i) => ({ nom: `Le pot numéro ${i + 1}`, r: [.05, .07] })) }),
+    voir: (v) => ['terreau', ...suite(4).flatMap((i) => (v.fait('ranger', i) ? ['range' + i] : [v.fait('eau', i) ? 'humide' + i : v.fait('terre', i) ? 'terre' + i : '', v.fait('eau2', i) ? 'plant' + i : v.fait('eau', i) ? 'germe' + i : v.fait('semer', i) ? 'graine' + i : '']))],
     fin: 'Quatre beaux petits plants, prêts pour le potager !',
   });
 

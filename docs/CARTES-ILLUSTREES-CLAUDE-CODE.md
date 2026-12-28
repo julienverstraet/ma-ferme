@@ -1,14 +1,25 @@
 # Cartes illustrées de Ma ferme · note pour Claude Code
 
-28 décembre 2026 · Proposition de Codex pour Julien. Les fichiers restent dans `docs/`. Le jeu et sa liste hors connexion sont inchangés.
+Mise à jour après la version 12f. [Planche des lieux](PLANCHE-CARTES.html#ateliers) · [Audit des animations](AUDIT-ANIMAUX.md) · [Essai animé](ESSAI-ANIMAUX.html).
 
 **Ouvrir [la planche](PLANCHE-CARTES.html) d’un double-clic**, puis essayer « Vue compacte ». Toucher une carte montre le WebP à sa taille de référence. Dans le jeu, la carte doit continuer à ouvrir sa destination en un seul geste. L’agrandissement appartient uniquement à la planche.
 
 ## Priorité proposée
 
-**Les 26 missions de `js/missions.js` ont désormais chacune une illustration**. Si les quatre premières sont déjà intégrées, reprendre les 22 lignes à partir de « Une bonne soupe ». Les fichiers précédents sont inchangés. Pour comparer les cartes, aller directement aux [missions sur la planche](PLANCHE-CARTES.html#missions). Conserver le nombre de missions proposé par le jeu.
+**28 fichiers proposés dans [le dossier des lieux](cartes-illustrees/lieux/), soit 607 832 octets.** Claude a déjà intégré les images du premier lot, sauf la maison et la réserve. Les quatre nouvelles propositions pour les machines totalisent 93 294 octets. Pour les comparer, ouvrir la section « Les machines ». Garder les images du jeu jusqu’à validation.
 
-Pour les autres écrans, commencer par **Les autres lieux**. Une seule scène par famille permet de reconnaître le groupe sans déchiffrer plusieurs petites icônes. Essayer ensuite la maison. Les trois sections de la planche servent à comparer les images. Conserver les écrans séparés du jeu.
+| Fichier proposé | Carte | Raccord dans `js/jeu.js` |
+| --- | --- | --- |
+| `hangar.webp` | Le hangar | Remplace le partage avec `bon-outil` si retenu. |
+| `mecanique.webp` | L’atelier | Remplace le partage avec `roue` si retenu. |
+| `cour.webp` | La cour de la grange | Variante du tracteur à fourche. Comparer à la composition existante. |
+| `remorque.webp` | La remorque à ranger | Variante du chargement. Garder la vue de dessus pour jouer. |
+
+Pour ces quatre propositions, copier seulement les fichiers retenus vers `images/cartes/lieux/`. Pour le hangar et la mécanique, déplacer aussi les clés de `COMMUNES` vers `SEULES` afin que `dessinLieu()` les sélectionne. La cour et la remorque ont déjà leurs clés. Conserver les variantes saisonnières du potager et des champs ainsi que les robes du chien, de la niche et du chat. Dans le carnet, préserver les compteurs. Sur la ferme, garder les sept repères et la lecture en deux touches sur téléphone.
+
+La planche reprend directement les fichiers du jeu pour les quatre lieux de fabrication et de vente, les compagnons de Claude et les petits. Les deux nouvelles missions `ami-chat` et `un-petit` portent la série à 28. Le marché partage actuellement `marche.webp` avec sa mission. Les tableaux suivants décrivent les 34 illustrations du premier ensemble, déjà reprises dans le jeu.
+
+Les sections servent à comparer les images. Conserver les écrans séparés du jeu.
 
 ## Fichiers prêts à reprendre
 
@@ -67,13 +78,13 @@ Les **26 missions seules pèsent 542 082 octets**. La nouvelle série représent
 2. **Maison** — Dans `ecranMaison()`, essayer les trois premières images de la maison dans la zone `.dessin`. Conserver l’avatar personnalisé de « Mon fermier » et la vraie scène des saisons. Éviter d’ajouter une sixième grande carte si cela repousse « Mes fermes » ou « Parents » hors écran.
 3. **Missions** — Dans `js/missions.js`, fonction locale `carte(m, rang)`, placer l’image dans l’en-tête à la place de `icone(m.icone)` si la place suffit. Le chemin proposé est `images/cartes/<m.id>.webp`. Utiliser l’identifiant stable de la mission, jamais le titre, le nom personnalisé de l’animal ou le rang. Garder l’icône existante en cas d’image indisponible, sur les écrans trop courts et sur la page de réussite. En cas d’intégration partielle, limiter les requêtes aux fichiers copiés. Conserver le rang, l’écoute, les compteurs issus de `avance()`, les substitutions de `avecNoms()`, les conditions de `possible()` et le bouton d’action en bas. Le mode à une seule mission reste prioritaire.
 4. **Taille et toucher** — Image entière au ratio 3:2, libellé sur fond uni. Sur petit écran, essayer une vignette de 90 × 60 px à gauche. Si la consigne ou la commande sort de l’écran, revenir à l’icône existante. Respecter `(max-height: 599px), (max-width: 899px)` et le seuil spécifique des missions. Garder les cibles de 60 px minimum, les consignes de 24 px minimum sur tablette et l’écoute. Utiliser `h()`, un texte réel et `alt=""` quand le libellé nomme déjà la carte. Toute la surface de la carte de navigation reste tactile.
-5. **Livraison** — Copier uniquement les fichiers retenus dans `images/cartes/` lors de l’intégration. Utiliser des chemins locaux depuis `index.html`. La publication exclut `docs/`. Régénérer alors la liste avec `python3 outils/fichiers.py`, contrôler l’ouverture directe et hors connexion. Aucun changement de sauvegarde nécessaire. Attendre la demande de Julien pour publier.
+5. **Livraison** — Conserver les images utilisées par le jeu dans `images/cartes/`. Les documents peuvent être publiés avec le projet. Après intégration, régénérer la liste avec `python3 outils/fichiers.py` puis vérifier le mode hors connexion. Attendre la demande de Julien pour publier.
 
 ## Contrôles
 
-Les identifiants et les titres sont repris dans l’ordre de `Missions.LISTE`. La planche seule a été ouverte localement dans Brave aux dimensions simulées 1440 × 810, 1024 × 768, 844 × 390, 740 × 340, 568 × 320 et 390 × 844. Les 34 images se décodent et les 34 agrandissements s’ouvrent et se ferment dans les deux vues. Aucun débordement horizontal constaté. Le défilement vertical de la planche est volontaire.
+La planche comporte 76 cartes avec les variantes et réemplois. Vérification des images et de la largeur dans Brave aux dimensions simulées 1440 × 810, 1024 × 768, 844 × 390 et 568 × 320.
 
-Les 73 tests de `node --test "tests/*.test.js"` passent avant intégration. Le lancement global `node --test` relève deux échecs dans les copies sous `outils/versions/` (lieux et inventaire hors connexion). Ne pas corriger le jeu actif sur la base de ces deux résultats.
+Les 96 tests de `node --test "tests/*.test.js"` passent. Le lancement global inclut aussi trois échecs dans les copies sous `outils/versions/`.
 
 Après intégration, vérifier sur PC, iPad et iPhone que les boutons du jeu restent visibles, que le retour conserve la sélection et que la dernière ligne d’une mission reste accessible avec la barre de Safari. Les appareils physiques restent à essayer.
 

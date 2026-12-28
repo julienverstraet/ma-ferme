@@ -7,7 +7,8 @@
   const S = window.Sauvegarde;
   const IMG = 'images/poulailler/';
 
-  const M = window.Morceaux.poulailler, P = window.Morceaux.poulaillerPoints, { vers } = window.Marionnettes;
+  const M = window.Morceaux.poulailler, P = window.Morceaux.poulaillerPoints, { vers } = window.Marionnettes, C = window.Chemins;
+  const FOULEE = .34;      // distance parcourue en un pas complet, en largeurs d'image
 
   /* On nettoie d'abord, les poules mangent à la fin. */
   const OUTILS = [['nettoyer', 'Nettoyer', 'pelle'], ['oeufs', 'Œufs', 'oeufs'], ['paille', 'Paille', 'paille'], ['eau', 'Eau', 'arrosoir'], ['grain', 'Grain', 'grain']];
@@ -17,17 +18,20 @@
   const PAILLE = [[.2219, .3896, .1703, .1125], [.3984, .3896, .1688, .1125], [.5734, .3896, .1703, .1125]];
   const OEUFS = [.2594, .3141, .4313, .4906, .6031, .6578].map((x) => [x, .4333, .05, .0458]);
   const COUVEUSE = [.3984, .3271, .1688, .1688];
-  const PANIER = [.24, .62, .22, .24];
   const EAU = [.77, .69, .2, .14];
   const NIDS = [[.215, .325, .18, .185], [.4, .325, .17, .185], [.573, .325, .18, .185]];
 
-  const SOL = { x0: .2, x1: .93, y0: .665, y1: .8 };
-  const OBSTACLES = [{ x0: .22, x1: .47, y: .725 }, { x0: .76, x1: .97, y: .715 }];   // panier, gamelle : on passe derrière
+  /* L'enclos où marchent les poules, et l'empreinte de chaque objet : une poule qui y poserait les pattes serait dans l'objet, ou cachée derrière. m : la moitié de sa largeur. */
+  const SOL = { x0: .28, x1: .75, y0: .665, y1: .83 };
+  const EMPREINTES = {
+    grain: (m) => ({ x0: -1, x1: .225 + m, y0: 0, y1: .82 }), panier: (m) => ({ x0: .18 - m, x1: .405 + m, y0: .715, y1: .90 }), mur: (m) => ({ x0: .785 - m, x1: 2, y0: 0, y1: .73 }),
+    gamelle: (m) => ({ x0: .775 - m, x1: 2, y0: .70, y1: 2 }), bac: (m) => ({ x0: .475 - m, x1: .673 + m, y0: 0, y1: .70 }), crotte: ([x, y], m) => ({ x0: x - .045 - m * .6, x1: x + .045 + m * .6, y0: y - .028, y1: y + .026 }),
+  };
   const POIGNEES = 3, GRAINS = 26, MAX_GRAINS = 90;
 
   /* Image d'une poule : largeur selon la profondeur, pattes et bec dans l'image. */
   const largeur = (y, t = 1) => .85 * (.201 + .506 * (y - .625)) * t;
-  const PATTES = { x: .47, y: .835 }, BEC = { x: .39, y: .035 };
+  const BEC = { x: .39, y: .035 };
 
   const reste = (p) => p.oeufs.filter(Boolean).length;
   const FAIT = {
@@ -75,10 +79,10 @@
     const pailles = PAILLE.map((pos, i) => morceau(`paille${i}`, pos));
     const oeufs = OEUFS.map((pos, i) => morceau(`oeuf${i}`, pos));
     const couveuse = morceau('couveuse', COUVEUSE);
-    const paniers = Array.from({ length: 7 }, (_, i) => morceau(`panier${i}`, PANIER, 820));
+    const paniers = Array.from({ length: 7 }, (_, i) => morceau(`panier${i}`, M[`panier${i}`].pos, 860));
     const eaux = ['sale', 'vide', 'propre'].map((n) => morceau(`eau-${n}`, EAU, 800));
     const crottes = [0, 1, 2].map((i) => morceau('crotte' + i, M['crotte' + i].pos, 3));
-    const objets = Object.fromEntries([['pelle', 3], ['botte', 4], ['arrosoir', 700], ['grain', 700]].map(([n, z]) => [n, morceau(n, M[n].pos, z)]));
+    const objets = Object.fromEntries([['pelle', 683], ['botte', 4], ['arrosoir', 707], ['grain', 782]].map(([n, z]) => [n, morceau(n, M[n].pos, z)]));
     const bacs = [0, 1, 2, 3].map((i) => morceau('bac' + i, M['bac' + i].pos, 690));
     const bac = h('button.zone.cachee', { type: 'button', 'aria-label': 'Le petit bac : vider la pelle', style: { zIndex: 907 }, onclick: vider }); A.silhouette(bac, M.bac0.bord, .025);
     const nids = NIDS.map((pos, i) => h('button.zone', { type: 'button', style: place(pos), onclick: (ev) => toucherNid(i, ev) }));
@@ -90,7 +94,7 @@
       crottes, objets.pelle, objets.botte, pailles, oeufs, couveuse, objets.arrosoir, objets.grain, sol, toile, paniers, eaux, bacs, nids, gamelle, sales, bac);
 
     const consigne = window.Atelier.consigne(), barre = window.Atelier.barre(OUTILS, choisir);
-    const e = h('section.ecran.scene.atelier', {}, decor, h('header.haut', {}, jeu.retour, consigne), repos ? null : barre);
+    const e = h('section.ecran.scene.atelier' + (repos ? '' : '.panneau'), {}, decor, h('header.haut', {}, jeu.retour, consigne), repos ? null : barre);
     const main = window.Atelier.main(decor, f.avatar, .19);
 
     function choisir(id) {
@@ -238,7 +242,7 @@
       p.oeufs[k] = false; S.ramasser(f, 'oeuf');
       const o = { x: OEUFS[k][0] + .025, y: .455 };
       main.faire([{ ...o, pose: 'ouverte', objet: null, duree: 260 }, { ...o, pose: 'pince', objet: OEUF, duree: 140, fait: () => { vu.oeufs[k] = false; afficher(); } },
-        { x: .35, y: .73, duree: 480, fait: () => { vu.panier += 1; afficher(); } }, { pose: 'ouverte', objet: null, duree: 160 }]);
+        { x: .29, y: .73, duree: 480, fait: () => { vu.panier += 1; afficher(); } }, { pose: 'ouverte', objet: null, duree: 160 }]);
       geste();
     }
 
@@ -282,31 +286,33 @@
     /* --- Grains et poules --- */
     let grains = [], brins = [], pluie = 0;   // pluie : secondes d'eau qui restent à verser
     function lancer(x, y) {
-      const l = libre({ x: borner(x, SOL.x0 + .04, SOL.x1), y: borner(y, SOL.y0 + .01, SOL.y1) });
+      const objets = empreintes(.02), l = C.sortie({ x, y }, empreintes(.05), { ...SOL, x0: SOL.x0 + .04 });
       for (let i = 0; i < GRAINS && grains.length < MAX_GRAINS; i++) {
-        const a = entre(0, 2 * Math.PI), r = Math.sqrt(Math.random());
-        grains.push({ x: l.x + Math.cos(a) * r * .075, y: l.y + Math.sin(a) * r * .026, a: entre(0, 3), c: Math.random(), haut: calme() ? 0 : entre(.05, .11), v: 0 });
+        const a = entre(0, 2 * Math.PI), r = Math.sqrt(Math.random()), ici = C.sortie({ x: l.x + Math.cos(a) * r * .075, y: l.y + Math.sin(a) * r * .026 }, objets);
+        grains.push({ x: ici.x, y: ici.y, a: entre(0, 3), c: Math.random(), haut: calme() ? 0 : entre(.05, .11), v: 0 });
       }
       for (const q of basseCour) if (!q.saut) { q.but = null; q.attente = entre(0, .35); }
     }
 
-    function libre(pt) {
-      for (const o of OBSTACLES) if (pt.x > o.x0 && pt.x < o.x1 && pt.y > o.y) pt.y = o.y;
-      return pt;
-    }
+    /* Ce qui est vraiment posé par terre en ce moment. Le bac et les crottes viennent et partent pendant le nettoyage. */
+    const empreintes = (m) => [EMPREINTES.grain(m), EMPREINTES.panier(m), EMPREINTES.mur(m), EMPREINTES.gamelle(m), ...(bacs.some((b) => b.classList.contains('visible')) ? [EMPREINTES.bac(m)] : []), ...TAS.filter((_, i) => vu.crottes[i]).map((q) => EMPREINTES.crotte(q, m))];
+    const pour = (q) => empreintes(q.t < 1 ? .018 : .045), bord = (q) => (q.t < 1 ? { ...SOL, y1: .86 } : SOL);
 
     const basseCour = [];
     /* t : taille, 1 pour une poule. Les poussins n'ont pas de nom. */
     function arriver(id, x, y, t = 1) {
-      const poses = ['debout', 'pas1', 'pas2', 'picore'].map((n) => image(`${IMG}${id}-${n}.webp`));
-      const el = h('div.poule' + (t < 1 ? '.poussin' : ''), { 'aria-hidden': 'true' }, poses);
+      const poses = ['debout', 'picore'].map((n) => image(`${IMG}${id}-${n}.webp`, '', n)), bande = h('span.bande', { style: { backgroundImage: `url("${IMG}${id}-marche.webp")` } });
+      const el = h('div.poule' + (t < 1 ? '.poussin' : ''), { 'aria-hidden': 'true' }, bande, poses);
+      const aile = poses[0].cloneNode();
+      Object.assign(aile.style,{clipPath:'ellipse(19% 10% at 35% 44%)', transformOrigin:'49% 42%',pointerEvents:'none'});
+      el.append(aile);
       decor.append(el);
-      const q = { id, el, poses, x, y, t, sens: Math.random() < .5 ? -1 : 1, pose: -1, but: null, attente: entre(.5, 3), marche: 0, picore: 0, gratte: 0, bond: 0, saut: 0, tourne: 0, cote: 0, vie: entre(0, 9), regard: 0, attend: entre(1, 4) };
+      const q = { id, el, aile, poses, bande, ...C.sortie({ x, y }, empreintes(t < 1 ? .018 : .045), t < 1 ? { ...SOL, y1: .86 } : SOL), t, sens: Math.random() < .5 ? -1 : 1, pose: '', but: null, route: [], vit: 0, bec: 0, attente: entre(.5, 3), marche: Math.random(), picore: 0, gratte: 0, bond: 0, saut: 0, tourne: 0, cote: 0, vie: entre(0, 9), regard: 0, attend: entre(1, 4) };
       q.cote = q.sens; basseCour.push(q);
       return q;
     }
     function descendre() {
-      const q = arriver('caramel', .57, .69);
+      const q = arriver('caramel', .57, .72);
       q.saut = calme() ? 0 : .001; q.sens = 1;
     }
     /* Une poule que l'on touche se tourne vers le doigt, fait un petit bond et dit bonjour. */
@@ -321,47 +327,51 @@
       plusTard(() => { q.nom.remove(); q.nom = null; }, 2500);
     }
 
-    /* La place la plus loin des autres poules, parmi quelques essais. */
+    /* La place la plus loin des autres poules, parmi quelques essais où l'on peut aller sans traverser un objet. */
     function degage(q, essais, proposer) {
-      const autres = [...basseCour.filter((v) => v !== q).map((v) => v.but || v), ...tasVus()];
+      const autres = basseCour.filter((v) => v !== q).map((v) => v.but || v), objets = pour(q);
       let mieux = null, ecart = -1;
       for (let i = 0; i < essais; i++) {
-        const pt = proposer(), d = Math.min(1, ...autres.map((v) => Math.hypot(v.x - pt.x, (v.y - pt.y) * 2)));
-        if (d > ecart) { ecart = d; mieux = pt; }
+        const pt = proposer(objets), route = pt && C.trajet(q, pt, objets, bord(q)); if (!route) continue;
+        const d = Math.min(1, ...autres.map((v) => Math.hypot(v.x - pt.x, (v.y - pt.y) * 2)));
+        if (d > ecart) { ecart = d; mieux = { ...pt, route }; }
       }
       return mieux;
     }
 
-    /* Les poules laissent la place à la pelle : elles ne restent pas devant les tas à ramasser. */
-    const tasVus = () => (outil === 'nettoyer' ? TAS.filter((_, i) => vu.crottes[i]).map(([x, y]) => ({ x, y: y + .06 })) : []);
-    const cache = (q) => tasVus().some((t) => Math.abs(t.x - q.x) < .10 && q.y > t.y - .06 && q.y < t.y + .12);
     function decider(q) {
-      const poses = grains.filter((g) => !g.haut);
+      const poses = grains.filter((g) => !g.haut), s = bord(q);
       if (poses.length) {
-        q.but = degage(q, 6, () => {
-          const g = poses[Math.floor(Math.random() * poses.length)], l = largeur(g.y, q.t);
-          let sens = Math.random() < .5 ? 1 : -1;
-          if (g.x - sens * BEC.x * l < SOL.x0 - .04 || g.x - sens * BEC.x * l > SOL.x1 + .04) sens = -sens;
-          return { x: g.x - sens * BEC.x * l, y: g.y + BEC.y * l * 4 / 3, sens, grain: true };
+        q.but = degage(q, 10, (objets) => {
+          const g = poses[Math.floor(Math.random() * poses.length)], l = largeur(g.y, q.t), y = borner(g.y + BEC.y * l * 4 / 3, s.y0, s.y1), cote = Math.random() < .5 ? 1 : -1;
+          for (const sens of [cote, -cote]) { const pt = { x: g.x - sens * BEC.x * l, y, sens, grain: true }; if (pt.x > s.x0 && pt.x < s.x1 && C.libre(pt, objets)) return pt; }
+          return null;
         });
-      } else if (!calme()) {
-        q.but = degage(q, 5, () => libre({ x: borner(q.x + entre(-.3, .3), SOL.x0, SOL.x1), y: entre(SOL.y0, SOL.y1) }));
-      }
+      } else if (!calme()) q.but = degage(q, 14, (objets) => { const pt = { x: borner(q.x + entre(-.3, .3), s.x0, s.x1), y: entre(s.y0, s.y1) }; return C.libre(pt, objets) ? pt : null; });
+    }
+    /* Un objet vient d'être posé ou repris : le chemin prévu ne vaut peut-être plus rien. */
+    function surveiller(q) {
+      const objets = pour(q), signe = objets.map((o) => o.x0.toFixed(2) + o.y1.toFixed(2)).join(); if (signe === q.signe) return; q.signe = signe;
+      if (!C.libre(q, objets)) { const pt = C.sortie(q, objets, bord(q)); q.picore = 0; q.gratte = 0; q.but = { x: pt.x, y: pt.y, route: [pt] }; }
+      else if (q.but && !C.trajet(q, q.but, objets, bord(q))) q.but = null;
+      else if (q.but) q.but.route = C.trajet(q, q.but, objets, bord(q));
     }
 
     function vivre(q, dt) {
       if (q.saut) {
         q.saut = Math.min(1, q.saut + dt / .75);
         if (q.saut === 1) { q.saut = 0; q.attente = .6; }
-        return 1;
+        return 'marche';
       }
+      surveiller(q);
+      if (q.tour) return 'tour';
       /* Elle gratte la paille avec ses pattes, recule un peu, puis regarde ce qu'elle a trouvé. */
       if (q.gratte > 0) {
         q.gratte -= dt; const patte = q.gratte % .34 < .17;
         if (patte && !q.patte) { const l = largeur(q.y, q.t); for (let i = 0; i < 3; i++) brins.push({ x: q.x - q.sens * l * .08, y: q.y - .008, vx: -q.sens * entre(.03, .11), vy: -entre(.05, .14), a: entre(0, 3), t: entre(.35, .6) }); }
         q.patte = patte;
-        if (q.gratte <= 0) { q.x = borner(q.x - q.sens * .008, SOL.x0, SOL.x1); q.picore = entre(.9, 1.6); }
-        return patte ? 1 : 0;
+        if (q.gratte <= 0) q.picore = entre(.9, 1.6);
+        return patte ? 'gratte' : 'debout';
       }
       if (q.picore > 0) {
         q.picore -= dt;
@@ -373,25 +383,27 @@
         }
         q.bas = bas;
         if (q.picore <= 0) q.attente = grains.length ? entre(0, .4) : entre(1, 4);
-        return bas ? 3 : 0;
+        return bas ? 'picore' : 'debout';
       }
       if (q.but) {
-        const dx = q.but.x - q.x, dy = q.but.y - q.y, d = Math.hypot(dx, dy * 1.4);
-        const pas = (q.but.grain ? .2 : .08) * dt;
+        const but = q.but.route[0], dx = but.x - q.x, dy = but.y - q.y, d = Math.hypot(dx, dy * 1.4), reste = d + (q.but.route.length > 1 ? 1 : 0);
+        if (Math.abs(dx) > .012 && Math.sign(dx) !== q.sens) { q.sens = Math.sign(dx); q.vit = 0; return 'debout'; }
+        /* Elle part doucement, et ralentit avant de s'arrêter. */
+        q.vit = vers(q.vit, Math.min(q.but.grain ? .2 : .075, .025 + reste * 2.2), 7, dt); const pas = q.vit * dt * (q.t < 1 ? .8 : 1);
         if (d <= pas) {
-          q.x = q.but.x; q.y = q.but.y;
-          if (q.but.sens) q.sens = q.but.sens;
+          q.x = but.x; q.y = but.y;
+          if (q.but.route.length > 1) { q.but.route.shift(); return 'marche'; }
+          q.vit = 0; if (q.but.sens) q.sens = q.but.sens;
           const sort = Math.random(); if (q.but.grain || sort < .35) q.picore = entre(.9, 2); else if (sort < .7) q.gratte = entre(1, 1.8); else q.attente = entre(1, 4);
           q.but = null;
-          return 0;
+          return 'debout';
         }
-        if (Math.abs(dx) > .01) q.sens = Math.sign(dx);
-        q.x += dx / d * pas; q.y += dy / d * pas; q.marche += pas;
-        return [1, 0, 2, 0][Math.floor(q.marche / .017) % 4];
+        q.x += dx / d * pas; q.y += dy / d * pas; q.marche += pas / (FOULEE * largeur(q.y, q.t));      // la patte posée ne glisse pas : le pas suit la distance
+        return 'marche';
       }
       q.attente -= dt;
-      if (q.attente <= 0 || (!calme() && cache(q))) { decider(q); if (!q.but) q.attente = 1; }
-      return 0;
+      if (q.attente <= 0) { decider(q); if (!q.but) q.attente = 1; }
+      return 'debout';
     }
 
     let W = 0, H = 0;
@@ -422,6 +434,19 @@
       }
     }
 
+    /* L'image à montrer : la bande contient huit moments du pas, deux où le bec descend, et la poule de face pour le demi-tour. */
+    const BANDE = { baisse1: 8, baisse2: 9, tourne: 10 };
+    function habiller(q, pose, dt) {
+      if ((q.sens !== q.cote || q.tour) && !calme()) q.tour = (q.tour || 0) + dt / .34;
+      if (q.tour >= .5) q.cote = q.sens;
+      if (q.tour >= 1 || q.cote === q.sens && !q.tour) q.tour = 0;
+      q.bec = calme() ? (pose === 'picore' ? 1 : 0) : vers(q.bec, pose === 'picore' ? 1 : 0, 16, dt);
+      const n = q.tour ? (q.tour > .22 && q.tour < .78 ? BANDE.tourne : Math.floor(q.tour * 8) % 8) : pose === 'marche' ? Math.floor(q.marche * 8) % 8 : pose === 'gratte' ? 5 : q.bec > .15 && q.bec < .5 ? BANDE.baisse1 : q.bec >= .5 && q.bec < .9 ? BANDE.baisse2 : -1;
+      const vue = n >= 0 ? n : q.bec >= .9 ? 'picore' : 'debout'; if (vue === q.pose) return; q.pose = vue;
+      q.poses[0].classList.toggle('visible', vue === 'debout'); q.poses[1].classList.toggle('visible', vue === 'picore'); q.bande.classList.toggle('visible', n >= 0);
+      if (n >= 0) q.bande.style.backgroundPosition = `${n % 4 / 3 * 100}% ${Math.floor(n / 4) / 2 * 100}%`;
+    }
+    const petit = decor.querySelector('.petit-ferme.en-atelier');
     let avant = 0, image0 = 0;
     function boucle(t) {
       if (!vivant) return;
@@ -433,26 +458,32 @@
         /* Le saut part du nid du milieu et finit au sol. */
         const x = s ? .485 + (q.x - .485) * s : q.x, y = s ? .47 + (q.y - .47) * s * s - .05 * Math.sin(Math.PI * s) : q.y;
         const l = s ? .15 + (largeur(q.y) - .15) * s : largeur(q.y, q.t);
-        if (pose !== q.pose) { q.poses.forEach((im, i) => im.classList.toggle('visible', i === pose)); q.pose = pose; }
-        q.el.style.zIndex = Math.round(s ? 810 : q.y * 1000);
+        habiller(q, pose, dt);
+        if (q===basseCour[0]) petit?.suivre?.(x,pose==='picore',dt,calme());
+        const bat = !calme() && q.t===1 && q.pose==='debout' && !s ? Math.max(0,Math.sin(.73*q.vie))**32 : 0;
+        if (bat>.01) {
+          q.aile.style.opacity = Math.min(1,bat*5);
+          q.aile.style.rotate = (bat*(23+18*Math.sin(q.vie*24)))+'deg';
+        } else if (q.aile.style.opacity) q.aile.style.opacity = '';
+        q.el.style.zIndex = Math.round(s ? 862 : q.y * 1000);
         /* Le corps se balance à chaque pas, plonge pour picorer, tourne la tête de temps en temps et respire. */
         let haut = 0, penche = 0, gonfle = 1;
         if (!calme()) {
           q.vie += dt; q.attend -= dt; if (q.attend < 0) { q.attend = entre(.8, 3.5); q.regard = q.but || q.picore > 0 ? 0 : entre(-5, 5); }
-          const pas = q.marche / .034 * Math.PI, va = Boolean(q.but);
-          haut = va ? Math.abs(Math.sin(pas)) * .030 : 0; if (q.bond > 0) { q.bond = Math.max(0, q.bond - dt); haut = .13 * Math.sin(Math.PI * q.bond / .45); } gonfle = 1 + .010 * Math.sin(q.vie * 2.3);
-          penche = s ? -14 * Math.sin(Math.PI * s) : va ? 2.6 * Math.sin(pas * 2) + 2 : q.picore > 0 ? (pose === 3 ? 3 + 5 * Math.abs(Math.sin(q.vie * 15)) : 9) : q.regard;
-          q.tourne = vers(q.tourne, penche, va ? 22 : 9, dt); q.cote = vers(q.cote, q.sens, 13, dt);
-        } else q.cote = q.sens;
-        const cote = Math.abs(q.cote) < .12 ? .12 * q.sens : q.cote;
+          const pas = q.marche * 2 * Math.PI, va = pose === 'marche';
+          haut = va ? (1 - Math.cos(pas * 2)) * .008 : 0; if (q.bond > 0) { q.bond = Math.max(0, q.bond - dt); haut = .13 * Math.sin(Math.PI * q.bond / .45); } gonfle = 1 + .010 * Math.sin(q.vie * 2.3);
+          penche = s ? -14 * Math.sin(Math.PI * s) : va ? 1.6 * Math.sin(pas * 2) + 1 : q.picore > 0 ? (q.bec > .9 ? 3 * Math.abs(Math.sin(q.vie * 15)) : 0) : q.regard;
+          q.tourne = vers(q.tourne, penche, va ? 22 : 9, dt); 
+        } else { q.cote = q.sens; q.tour = 0; }
+        const cote = q.cote;
         q.el.style.transform = `translate(${x * W}px, ${(y - haut * l) * H}px) scale(${l / .25 * cote}, ${l / .25 * gonfle}) rotate(${q.tourne}deg)`;
         if (q.nom) q.nom.style.transform = `translate(-50%, -100%) scale(${.25 / l * q.sens}, ${.25 / l}) rotate(${-q.tourne}deg)`;
       }
     }
 
-    [['plume', .56, .7], ['reglisse', .72, .76], ['noisette', .21, .69], ['rubis', .9, .69]].forEach(([id, x, y]) => arriver(id, x, y));
-    if (!p.couveuse) arriver('caramel', .5, .775);
-    if (f.saison === 'printemps') [[.60, .76], [.65, .735], [.55, .745], [.62, .71]].forEach(([x, y]) => arriver('poussin', x, y, .45));
+    [['plume', .545, .82], ['reglisse', .475, .735], ['noisette', .335, .685], ['rubis', .69, .80]].forEach(([id, x, y]) => arriver(id, x, y));
+    if (!p.couveuse) arriver('caramel', .68, .73);
+    if (f.saison === 'printemps') [[.605, .845], [.635, .825], [.585, .815], [.655, .855]].forEach(([x, y]) => arriver('poussin', x, y, .45));
     image0 = requestAnimationFrame(boucle);
     afficher();
     if (repos) { consigne.remove(); e.classList.add('poules-seules'); mot = A.repos(jeu, 'poulailler', e, 'Les poules ont bien mangé.'); } else if (!prochain(p)) { occupe = true; afficher(); }

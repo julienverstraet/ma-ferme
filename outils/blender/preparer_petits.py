@@ -49,9 +49,9 @@ for i, (n, o) in enumerate(PETITS.items()):
 a = rogne(CHAT['src']); robes = {r: pelage(a, r) for r in ('roux', 'gris', 'noir', 'brun')}; scene('chat', a, CHAT, robes, 31)
 for r, im in robes.items(): icone(im, f'chat-{r}'); Image.fromarray(im).save(f'{F}/images/petits/chat-{r}.webp', quality=88, method=5)
 robes = {r: rogne(f'poses/chien-{r}') for r in ('noir', 'brun', 'fauve')}; h = min(v.shape[0] for v in robes.values()); l = min(v.shape[1] for v in robes.values()); robes = {r: v[:h, :l] for r, v in robes.items()}; scene('niche', robes['noir'], CHIEN, robes, 41); [icone(im, f'chien-{r}') for r, im in robes.items()]
-# Le chat qui marche : huit pas côte à côte. Le gris du rendu tire sur le bleu : on le réchauffe.
+# Le chat qui marche : huit pas côte à côte, sur trois lignes (profil, vers nous, de dos). Le gris du rendu tire sur le bleu : on le réchauffe.
 for r in ('roux', 'gris', 'noir', 'brun') if MARCHE else ():
-    m = np.asarray(Image.open(f'{MARCHE}/marche-{r}.png').convert('RGBA')).astype(np.float32); m[..., :3] *= (1.10, 1.0, .84) if r in ('gris', 'noir') else (1.04, 1, .95); Image.fromarray(m.clip(0, 255).astype(np.uint8)).resize((1280, 120), Image.LANCZOS).save(f'{F}/images/petits/marche-{r}.webp', quality=88, method=5)
+    m = np.asarray(Image.open(f'{MARCHE}/marche-{r}.png').convert('RGBA')).astype(np.float32); m[..., :3] *= (1.10, 1.0, .84) if r in ('gris', 'noir') else (1.04, 1, .95); Image.fromarray(m.clip(0, 255).astype(np.uint8)).resize((1280, 360), Image.LANCZOS).save(f'{F}/images/petits/marche-{r}.webp', quality=88, method=5)
 # Icônes des accessoires, et la boîte du chien : une patte à la place de la tête de chat.
 L = f'{F}/images/lieux'
 def objet(src, nom):

@@ -62,7 +62,7 @@ if fond:
         poser(n, n, fond, j['morceaux'], f'hiver/{n}'); g = n[5:]; x, y = j['points']['bol-' + g]; r = .034 * W      # une poignée, prise au milieu du tas
         im = fond.crop((round(x * W - r), round(y * H - r * .62), round(x * W + r), round(y * H + r * .62))); m = Image.new('L', im.size, 0); ImageDraw.Draw(m).ellipse((im.width * .12, im.height * .14, im.width * .88, im.height * .86), fill=255); im.putalpha(m.filter(ImageFilter.GaussianBlur(im.width * .03))); im.save(f'{D}/hiver/poignee-{g}.webp', quality=90, method=5)
     J['points'] = j['points']; J['sachet'] = [j['sachet'][0], j['sachet'][1], j['sachet'][2] - j['sachet'][0], j['sachet'][3] - j['sachet'][1]]
-for q in ('debout', 'pas1', 'pas2', 'picore'):
+for q in ('debout', 'picore'):
     p = trouver(f'poussin-{q}.png')
     if p: Image.open(p).save(f'{D}/poulailler/poussin-{q}.webp', quality=90, method=5)
 for i in (1, 2):

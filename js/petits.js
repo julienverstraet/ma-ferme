@@ -92,8 +92,8 @@
     animaux: (f) => [bete(id, `{${o.nom}}`, 'bete-' + o.robe(f), o.cri, o.vie, (v) => v.n('repas') > 2)],
     fin: `{${o.nom}} est content et va faire une petite sieste.`,
   });
-  compagnon('chat', { nom: 'chat', lieu: 'Le chat', icone: 'chat-roux', robe: (f) => f.chat.robe || 'roux', cri: ['chat', 1], caresse: 'ronron', ravi: '{chat} ronronne. Tu l’entends ?', jeu: 'Touche la pelote : {chat} adore la renvoyer.', gagne: 'Quel bon joueur !', jouet: 'pelote', jouetNom: 'La pelote de laine', vie: { baisse: .16, leve: .05, queue: .5, souffle: .005 } });
-  compagnon('niche', { nom: 'chien', lieu: 'Les soins du chien', icone: 'chien-noir', robe: (f) => f.chien.robe || 'noir', cri: ['chien', 1], caresse: 'paille', ravi: '{chien} remue la queue. Il est heureux !', jeu: 'Touche le ballon : {chien} te le renvoie.', gagne: 'Bien joué, {chien} !', jouet: 'ballon', jouetNom: 'Le ballon', vie: { baisse: .30, nez: .10, leve: .07, queue: .5, souffle: .006 } });
+  compagnon('chat', { nom: 'chat', lieu: 'Le chat', icone: 'chat-roux', robe: (f) => f.chat.robe || 'roux', cri: ['chat', 1], caresse: 'ronron', ravi: '{chat} ronronne. Tu l’entends ?', jeu: 'Touche ou lance la pelote pour jouer avec {chat}.', gagne: 'Quel bon joueur !', jouet: 'pelote', jouetNom: 'La pelote de laine', vie: { baisse: .16, leve: .05, queue: .5, souffle: .005 } });
+  compagnon('niche', { nom: 'chien', lieu: 'Les soins du chien', icone: 'chien-noir', robe: (f) => f.chien.robe || 'noir', cri: ['chien', 1], caresse: 'paille', ravi: '{chien} remue la queue. Il est heureux !', jeu: 'Touche ou lance le ballon pour jouer avec {chien}.', gagne: 'Bien joué, {chien} !', jouet: 'ballon', jouetNom: 'Le ballon', vie: { baisse: .30, nez: .10, leve: .07, queue: .5, souffle: .006 } });
 
   /* Le chat arrive : l'enfant choisit d'abord son pelage. */
   const PELAGES = [['roux', 'Roux'], ['gris', 'Gris tigré'], ['noir', 'Noir et blanc'], ['brun', 'Brun tigré']];
@@ -118,8 +118,16 @@
     function bebe() {
       voile.remove(); window.Sons.jouer('reussite'); setTimeout(() => crier(e), 500);
       const garder = (suite) => (nom) => { S.accueillir(f, nom); jeu.enregistrer(); suite(); };
-      window.Noms.carte(parent, { titre: `${I.un} est né !`, dessin: image(`${IMG}${e}.webp`), phrase: jeu.avecNoms(I.nee), question: 'Comment s’appelle-t-il ?', noms: I.noms, nom: I.noms[0],
+      const portrait = image(`${IMG}${e}.webp`);
+      window.Noms.carte(parent, { titre: `${I.un} est né !`, dessin: portrait, phrase: jeu.avecNoms(I.nee), question: 'Comment s’appelle-t-il ?', noms: I.noms, nom: I.noms[0],
         boutons: [['Plus tard', 'pause', garder(jeu.rejouer), '.doux'], ['M’occuper de lui', 'jouer', garder(() => jeu.aller('petits')), '.premier']] });
+      window.Marionnettes.rapprocher(portrait,.5,.5,1700,1.12);
+      const adulte = {veau:'marguerite',poulain:'poney',chevreau:'chevre',lapereau:'lapin',poussin:'caramel',oison:'oie'}[e];
+      const mere = image(adulte ? 'images/portraits/'+adulte+'.webp' : 'images/icones/mouton.png');
+      portrait.parentElement.style.position = 'relative';
+      Object.assign(mere.style,{position:'absolute',top:'-4%',left:'-4%',width:'41%',height:'41%',borderRadius:'50%',padding:'2%'});
+      portrait.after(mere);
+      if (!A.calme()) mere.animate([{rotate:'0deg'},{rotate:'14deg',translate:'13% 10%'},{rotate:'0deg'}],{duration:1800,easing:'ease-in-out'});
     }
     if (I.oeuf) { parent.append(voile); oeuf(); } else bebe();
   }
@@ -148,14 +156,27 @@
   const PAROLES = [(n) => `Coucou ! Moi, c’est ${n}. Tu viens jouer avec moi ?`, (n) => `${n} te suit partout des yeux. Il t’aime bien !`, (n) => `Regarde, ${n} apprend à faire comme les grands.`]; let tour = 0;
   const dit = (f, e) => PAROLES[tour++ % PAROLES.length](petit(f, e).nom);
   /* Dans l'atelier de ses parents, le petit regarde le travail. Il ne gêne aucun geste.
-     Milieu, sol, largeur, tourné vers la gauche ; coupe : part cachée par la barrière, le petit regarde alors par-dessus. */
-  const ATELIER = { etable: [.87, .500, .22, true, .55], pre: [.580, .478, .11, false], poulailler: [.475, .79, .055, false], poney: [.115, .640, .25, false, .64], chevre: [.885, .395, .13, true], lapins: [.455, .79, .085, true], oies: [.455, .775, .075, true] };
+     Milieu, sol, largeur, tourné vers la gauche ; barriere : le petit est derrière, et l'image de la barrière se pose devant lui. */
+  const ATELIER = { etable: [.868, .560, .215, true, ['etable/barriere', [.7, .3417, .3, .3417]]], pre: [.580, .478, .11, false], poulailler: [.475, .79, .055, false], poney: [.135, .612, .25, false, ['lieux/poney/barriere', [0, .3333, .4375, .3333]]], chevre: [.885, .395, .13, true], lapins: [.455, .79, .085, true], oies: [.545, .850, .078, true] };
   function dansLAtelier(id, f) {
     const e = Object.keys(S.ESPECES).find((k) => S.ESPECES[k].chez === id), q = ATELIER[id]; if (!e || !q || !f.petits.la[e]) return [];
-    const [x, y, l, gauche, coupe] = q, im = larg(e, x, y, l * (coupe ? 1 : TAILLES[Math.min(2, petit(f, e).age)]));
-    if (gauche) im.style.scale = '-1 1'; if (coupe) im.style.clipPath = `inset(0 0 ${coupe * 100}% 0)`;
-    const zone = h('button.zone.corps.petit-zone', { type: 'button', 'aria-label': petit(f, e).nom, style: { left: im.style.left, top: im.style.top, bottom: im.style.bottom, width: im.style.width, aspectRatio: im.style.aspectRatio || '1', clipPath: im.style.clipPath }, onclick: () => { crier(e, .5); if (!A.calme()) im.animate([{ transform: 'none' }, { transform: `translateY(${coupe ? -5 : -14}%)` }, { transform: 'none' }], { duration: 360, iterations: 2, easing: 'ease-out' }); } });
-    im.classList.add('en-atelier'); return [im, zone];
+    const [x, y, l, gauche, barriere] = q, im = larg(e, x, y, l * (barriere ? 1 : TAILLES[Math.min(2, petit(f, e).age)]));
+    if (gauche) im.style.scale = '-1 1';
+    const zone = h('button.zone.corps.petit-zone', { type: 'button', 'aria-label': petit(f, e).nom, style: { left: im.style.left, top: im.style.top, bottom: im.style.bottom, width: im.style.width, aspectRatio: im.style.aspectRatio || '1', clipPath: im.style.clipPath }, onclick: () => { crier(e, .5); if (!A.calme()) im.animate([{ transform: 'none' }, { transform: `translateY(${barriere ? -5 : -14}%)` }, { transform: 'none' }], { duration: 360, iterations: 2, easing: 'ease-out' }); } });
+    // Le petit et sa cible restent solidaires, même derrière la barrière.
+    let position = 0, inclinaison = 0;
+    im.suivre = (parent, baisse, dt, calme) => {
+      const dx = Math.max(-1,Math.min(1,(parent-x)*7));
+      const cible = calme ? 0 : dx*(barriere ? .12 : .32)*(baisse ? 1 : .45);
+      position = window.Marionnettes.vers(position,cible,3,dt);
+      inclinaison = window.Marionnettes.vers(inclinaison,!calme && baisse ? 9 : 0,4,dt);
+      const pas = Math.sin(position*31)**2*Math.min(1,Math.abs(position-cible)*20);
+      zone.style.translate = im.style.translate = (100*position)+'% '+(-8*pas)+'%';
+      im.style.rotate = inclinaison+'deg';
+    };
+    im.classList.add('en-atelier'); if (!barriere) return [im, zone];
+    const devant = image(`images/${barriere[0]}.webp`); devant.className = 'morceau visible'; Object.assign(devant.style, A.place(barriere[1]), { zIndex: 0 }); im.style.zIndex = 0;      // sous la toile de son parent et sous les outils
+    return [im, devant, zone];
   }
 
   /* --- La promenade du chat ---
@@ -164,21 +185,33 @@
   const ROUTES = [['maison', 'chemin'], ['chemin', 'croix'], ['chemin', 'grange'], ['grange', 'portes'], ['croix', 'bas'], ['bas', 'poules'], ['bas', 'carre'], ['carre', 'jardin'], ['carre', 'pont'], ['pont', 'banc'], ['banc', 'fleurs']];
   const FROID = ['maison', 'chemin', 'grange', 'portes'];
   let ici = 'maison';
+  /* Le chat n'a pas de chemin là où il traverserait un objet posé par l'enfant, ou passerait devant alors qu'il est derrière. */
+  function passages(f) {
+    const T = window.Terrain, D = window.Amenager.tailles(f.saison), boites = f.amenagement.objets.filter((o) => D[o.id] && o.id !== 'dalles').map((o) => { const m = D[o.id], t = T.taille(m, o.x, o.y), l = m.corps[2] * t, k = m.corps[3] * t; return { x0: o.x - l / 2, x1: o.x + l / 2, y0: o.y - k, y1: o.y + .008 }; });
+    const bien = ([x, y]) => !boites.some((b) => x + .017 > b.x0 && x - .017 < b.x1 && y > b.y0 && y < b.y1);
+    const places = new Set(Object.keys(LIEUX).filter((n) => (f.saison !== 'hiver' || FROID.includes(n)) && bien(LIEUX[n])));
+    return { places, routes: ROUTES.filter(([a, b]) => places.has(a) && places.has(b) && Array.from({ length: 21 }, (_, i) => LIEUX[a].map((v, k) => v + (LIEUX[b][k] - v) * i / 20)).every(bien)) };
+  }
   function chat(f) {
-    if (!S.a(f, 'chat')) return null; const robe = f.chat.robe || 'roux', base = `${IMG}`, froid = f.saison === 'hiver'; if (froid && !FROID.includes(ici)) ici = 'maison';
+    if (!S.a(f, 'chat')) return null; const robe = f.chat.robe || 'roux', base = `${IMG}`, { places, routes } = passages(f); if (!places.has(ici)) ici = [...places][0] || 'maison';
     const assis = image(`${base}chat-${robe}.webp`, '', 'assis'), pas = h('span.pas', { style: { backgroundImage: `url("${base}marche-${robe}.webp")` } }), e = h('div.chat-promeneur', { 'aria-hidden': 'false' }, assis, pas);
     let vivant = true, minuteur = 0, marche = null, attend = false;
-    const poser = ([x, y]) => { e.style.left = `${x * 100}%`; e.style.top = `${y * 100}%`; }; poser(LIEUX[ici]);
+    /* Plus petit au loin, comme tout ce qui est posé dans la ferme. */
+    const grand = ([x, y]) => 3.8 * window.Terrain.taille({ pied: LIEUX.carre }, x, y), place = (q) => ({ left: `${q[0] * 100}%`, top: `${q[1] * 100}%`, width: `${grand(q)}%` }), poser = (q) => Object.assign(e.style, place(q)); poser(LIEUX[ici]);
     const plusTard = (fn, ms) => { clearTimeout(minuteur); minuteur = setTimeout(() => { if (vivant) fn(); }, ms); };
-    const voisins = (n) => ROUTES.filter((r) => r.includes(n)).map((r) => (r[0] === n ? r[1] : r[0])).filter((v) => !froid || FROID.includes(v));
+    const voisins = (n) => routes.filter((r) => r.includes(n)).map((r) => (r[0] === n ? r[1] : r[0]));
     function partir(venu) {
-      if (attend || A.calme()) return; const L = voisins(ici), choix = L.filter((v) => v !== venu), but = (choix.length ? choix : L)[Math.floor(Math.random() * (choix.length || L.length))], [x0, y0] = LIEUX[ici], [x1, y1] = LIEUX[but], long = Math.hypot(x1 - x0, (y1 - y0) * .75);
-      e.classList.add('marche'); e.classList.toggle('gauche', x1 < x0); marche = e.animate([{ left: `${x0 * 100}%`, top: `${y0 * 100}%` }, { left: `${x1 * 100}%`, top: `${y1 * 100}%` }], { duration: long / .022 * 1000, easing: 'linear' });
+      if (attend || A.calme()) return; const L = voisins(ici); if (!L.length) return; const choix = L.filter((v) => v !== venu), but = (choix.length ? choix : L)[Math.floor(Math.random() * (choix.length || L.length))], [x0, y0] = LIEUX[ici], [x1, y1] = LIEUX[but], long = Math.hypot(x1 - x0, (y1 - y0) * .75);
+      // Garder des foulées entières entre deux arrêts, plus courtes au loin.
+      const duree = long / .022 * 1000, taille = (grand(LIEUX[ici]) + grand(LIEUX[but])) / 7.6;
+      const cycles = Math.max(1, Math.round(duree / (800 * taille)));
+      pas.style.animationDuration = duree / cycles + 'ms';
+      e.classList.add('marche'); e.classList.toggle('gauche', x1 < x0); const pente = (y1 - y0) * .75 / Math.abs(x1 - x0 || .001); e.classList.toggle('descend', pente > .45); e.classList.toggle('monte', pente < -.45); marche = e.animate([place(LIEUX[ici]), place(LIEUX[but])], { duration: duree, easing: 'linear' });
       const d = ici; marche.onfinish = () => { marche = null; ici = but; poser(LIEUX[but]); if (Math.random() < .45 && voisins(but).length > 1) { partir(d); return; } e.classList.remove('marche'); plusTard(() => partir(d), A.entre(4000, 11000)); };
     }
     plusTard(() => partir(null), 2500);
     /* La bulle s'ouvre : il s'assoit et attend. */
-    function parler() { if (marche) { const c = getComputedStyle(e), p = e.parentNode; e.style.left = `${parseFloat(c.left) / p.clientWidth * 100}%`; e.style.top = `${parseFloat(c.top) / p.clientHeight * 100}%`; marche.pause(); } e.classList.remove('marche'); attend = true; plusTard(() => { attend = false; if (marche) { e.classList.add('marche'); marche.play(); } else partir(null); }, 7000); }
+    function parler() { if (marche) { const c = getComputedStyle(e), p = e.parentNode; e.style.left = `${parseFloat(c.left) / p.clientWidth * 100}%`; e.style.top = `${parseFloat(c.top) / p.clientHeight * 100}%`; e.style.width = `${parseFloat(c.width) / p.clientWidth * 100}%`; marche.pause(); } e.classList.remove('marche'); attend = true; plusTard(() => { attend = false; if (marche) { e.classList.add('marche'); marche.play(); } else partir(null); }, 7000); }
     return { e, parler, quitter() { vivant = false; clearTimeout(minuteur); if (marche) marche.cancel(); } };
   }
 

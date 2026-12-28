@@ -22,6 +22,37 @@
     suivre(fn) { for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, fn); },
   };
 
+  /* Safari, sur iPad, pose sa croix « quitter » en haut à gauche dès qu'une page est en plein écran, et la remontre à chaque touche.
+     Une page ne peut ni la déplacer ni la cacher : le jeu lui laisse ce coin (voir data-croix dans css/jeu.css). */
+  const safariTactile = /Apple/.test(navigator.vendor || '') && navigator.maxTouchPoints > 0;
+  window.PleinEcran.suivre(() => { page.toggleAttribute('data-croix', safariTactile && ouvert()); });
+
+  /* Le jeu se joue l'écran couché. Tenu debout, il montre « Tourne ton écran » ; une fois recouché, il se redessine.
+     Safari donne parfois les nouvelles mesures en retard, laisse la page décalée, ou ne repeint pas ce que le message cachait :
+     il ne restait alors que le fond vert, jusqu'au rechargement. On remesure donc plusieurs fois, et on repeint. */
+  const doigts = matchMedia('(pointer: coarse)'), suites = []; let debout = null, minuteurs = [];
+  const mesurer = () => doigts.matches && window.innerHeight > window.innerWidth;
+  function repeindre() {
+    window.scrollTo(0, 0); document.body.scrollTop = 0;
+    const jeu = document.getElementById('jeu'), ecran = jeu && jeu.firstElementChild;
+    if (!ecran || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;      // un prénom en cours d'écriture : on n'y touche pas
+    const haut = ecran.scrollTop; jeu.style.display = 'none'; void jeu.offsetHeight; jeu.style.display = ''; ecran.scrollTop = haut;
+  }
+  function verifier() {
+    const d = mesurer(); if (d === debout) return;
+    const recouche = debout === true; debout = d; page.dataset.sens = d ? 'debout' : 'couche';
+    if (recouche) { repeindre(); for (const fn of suites) fn(); }
+  }
+  /* Tout de suite, puis quand la rotation est finie. */
+  function surveiller() {
+    minuteurs.forEach(clearTimeout); const avant = debout; verifier();
+    minuteurs = [120, 400, 900].map((ms) => setTimeout(() => { verifier(); if (ms === 900 && avant && !debout) repeindre(); }, ms));
+  }
+  for (const ev of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, surveiller);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', surveiller);
+  window.PleinEcran.suivre(surveiller); verifier();
+  window.Rotation = { debout: () => debout, recouche(fn) { suites.push(fn); } };
+
   /* Seulement sur un site : ouvert d'un double-clic, le jeu n'en a pas besoin. */
   if (enLigne && !dansUnCadre) {
     const lien = document.createElement('link'); lien.rel = 'manifest'; lien.href = 'manifest.webmanifest'; document.head.append(lien);

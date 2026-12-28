@@ -79,13 +79,12 @@ def decouper(J, fichier, liste, points, vides=(), decor=True):
     """liste : (nom, objets de J montrés, marge). Tout le reste reçoit les ombres et cache ce qui passe derrière."""
     s = bpy.context.scene; bpy.context.view_layer.update(); mobiles = {q for L in J.values() for o in L for q in [o, *o.children_recursive]}; fixes = [o for o in s.objects if o.type == 'MESH' and o not in mobiles and not o.hide_render]; P = {}
     def pt(p): q = world_to_camera_view(s, s.camera, V(p)); return [round(q.x, 5), round(1 - q.y, 5)]
-    def voir(noms):
-        for n, L in J.items():
-            for o in L:
-                for q in [o, *o.children_recursive]: q.hide_render = n not in noms
+    def voir(noms):      # un objet peut servir à plusieurs découpes : le panier, avec un œuf de plus à chaque fois
+        vus = {q for n in noms for o in J[n] for q in [o, *o.children_recursive]}
+        for q in mobiles: q.hide_render = q not in vus
     if decor and not SEULES: voir(vides); render(f'{OUT}/{fichier}-vide.jpg')
     for o in fixes: o.is_shadow_catcher = True
-    s.render.film_transparent = True; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.render.use_border = s.render.use_crop_to_border = True
+    s.render.film_transparent = s.render.use_persistent_data = True; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.render.use_border = s.render.use_crop_to_border = True
     for nom, noms, (mx0, mx1, my0, my1) in liste:
         q = [world_to_camera_view(s, s.camera, o.matrix_world @ V(c)) for n in noms for o in J[n] for c in o.bound_box]
         a, b = max(0, min(p.x for p in q) - mx0), min(1, max(p.x for p in q) + mx1); c, d = max(0, min(p.y for p in q) - my1), min(1, max(p.y for p in q) + my0)
@@ -173,8 +172,8 @@ def objets(nom, J, poses):
         if inc: o.rotation_euler = inc[0]
         J[n] = [o]
 G = (.03, .03, .02, .03)
-def outils_pre():
-    reset(SP, W, H); pre('ete'); bpy.context.scene.render.image_settings.quality = 96; ex, ey, rx, ry = ETANG; J = {}
+def outils_pre(k='ete'):
+    reset(SP, W, H); pre(k, creux=((.95, -2.75, .48), (-2.15, -2.95, .44))); bpy.context.scene.render.image_settings.quality = 96; ex, ey, rx, ry = ETANG; J = {}
     for o in list(bpy.context.scene.objects):
         if o.name.startswith(('tondu', 'laine')): bpy.data.objects.remove(o)
     A = (.95, -2.75, .0); L = (-2.15, -2.95, 0)
@@ -183,14 +182,15 @@ def outils_pre():
         dict(auge=(A[0], A[1], .38), panier=(L[0], L[1], .45), souche=(-.75, -3.0, .47), toison=(-3.6, -.9, .1), **{f'etang{i}': (ex + math.cos(a) * rx * 1.02, ey + math.sin(a) * ry * 1.02, -.06) for i, a in enumerate(q * math.pi / 20 for q in range(40))}), decor=False)
 def outils_poulailler():
     from scenes import poulailler_jeu
-    reset(SP, W, H); K = poulailler_jeu(); s = bpy.context.scene; J = {}
+    reset(SP, W, H); K = poulailler_jeu(); s = bpy.context.scene; J = {f'panier{i}': K['panier'] + [o for j in range(i) for o in K[f'panier{j}']] for i in range(7)}; K = {n: L for n, L in K.items() if not n.startswith('panier')}
+    for o in J['panier6']: o.location.x -= .205      # à gauche, hors du chemin des poules
     for n, L in K.items():
         for o in L:
             for q in [o, *o.children_recursive]: q.hide_render = not n.startswith('vieux')
-    objets('poulailler', J, {'pelle': ((1.50, .82, .24), 0, 1.0, (0, -.62, 1.25)), 'botte': ((-1.58, .62, 0), .12, 1.0), 'arrosoir': ((1.84, .30, .02), 2.9, .95), 'grain': ((-1.14, -.28, .02), .5, .95),
+    objets('poulailler', J, {'pelle': ((1.96, .82, .24), 0, 1.0, (0, -.62, 1.25)), 'botte': ((-1.58, .62, 0), .12, 1.0), 'arrosoir': ((1.95, .30, .02), 2.9, .95), 'grain': ((-1.36, -.28, .02), .5, .95),
         'crotte0': ((-.12, .02, .02), 0, .78), 'crotte1': ((.42, -.55, .02), 1, .82), 'crotte2': ((.95, .02, .02), 2, .78), **{f'bac{i}': ((.42, .52, .01), .3, .95) for i in range(4)}})
     coin = lambda i: [(-1.23 + i * .82 + a, .60, z) for a, z in ((.02, .535), (.02, 1.10), (.80, 1.10), (.80, .535))]
-    decouper(J, 'objets-poulailler', [(f'c-{n}', (n,), G) for n in J], {**{f'nid{i}-{k}': p for i in range(3) for k, p in enumerate(coin(i))}, **{f'gamelle{i}': (1.35 + math.cos(q * math.pi / 12) * .265, -.72 + math.sin(q * math.pi / 12) * .265, .11) for i, q in enumerate(range(24))}}, decor=False)
+    decouper(J, 'objets-poulailler', [(f'c-{n}', (n,), (.09, .03, .02, .03) if n == 'pelle' else G) for n in J], {**{f'nid{i}-{k}': p for i in range(3) for k, p in enumerate(coin(i))}, **{f'gamelle{i}': (1.35 + math.cos(q * math.pi / 12) * .265, -.72 + math.sin(q * math.pi / 12) * .265, .11) for i, q in enumerate(range(24))}}, decor=False)
 CX = (0, -.95, .95, 1.90)      # une cagette par légume ; la première est aussi dans le décor
 def cagette(loc):
     ml = mat('bois_clair', (.48, .30, .15), .6, (.60, .40, .21), 5, .3, 30); b = M()
@@ -209,7 +209,7 @@ def outils_potager():
     from jeu_potager_herbe import pissenlit
     pissenlit(OUT, W, SP)
 for q in QUOI:
-    if q == 'outils-pre': outils_pre(); continue
+    if q in ('outils-pre', 'outils-pre-hiver'): outils_pre(q[11:] or 'ete'); continue      # en hiver, seul le seau de grain sert : p-grain
     if q == 'outils-poulailler': outils_poulailler(); continue
     if q == 'outils-potager': outils_potager(); continue
     if q == 'etable': etable()

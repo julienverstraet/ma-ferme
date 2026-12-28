@@ -4,14 +4,14 @@
   'use strict';
   const { h, image, icone } = window.Interface;
   const A = window.Atelier, { calme, entre, place, bordOvale, bordPoints } = A;
-  const S = window.Sauvegarde, { vers } = window.Marionnettes;
+  const S = window.Sauvegarde, { articuler, oreille, doux } = window.Marionnettes;
   const IMG = 'images/etable/', M = window.Morceaux.etable, P = window.Morceaux.etablePoints, V = window.BetesGrandes.vache, Q = V.points;
 
   const TRAVAUX = [['nettoyer', 'Nettoyer', 'pelle'], ['pailler', 'Paille', 'paille'], ['nourrir', 'Nourrir', 'foin'], ['abreuver', 'Eau', 'arrosoir'], ['brosser', 'Brosser', 'brosse'], ['traire', 'Traire', 'seau']];
   const BRASSEES = 3, JETS = 8;
   const MANGEOIRE = [.655, .47, .26, .21], BASSINE = [.755, .665, .19, .135], PIS = [.345, .505, .115, .2], BIDON_ZONE = [.57, .57, .11, .21], COULEE = 3;      // COULEE : secondes pour vider le seau
-  /* Bouts des pis, bord du seau, col du bidon. À côté : où attend le seau vide. */
-  const TETINES = [Q.tetine0, Q.tetine1], SEAU = [.4065, .625], BIDON = [.624, .59], A_COTE = .105;
+  /* Bouts des pis, bord du seau, col du bidon. */
+  const TETINES = [Q.tetine0, Q.tetine1], SEAU = [.4065, .625], BIDON = [.624, .59];
 
   const FAIT = {
     nettoyer: (p) => !p.crottes.some(Boolean),
@@ -50,9 +50,9 @@
     const vu = { crottes: [...p.crottes], litiere: [...p.litiere], brouette: 3 - p.crottes.filter(Boolean).length, foin: p.foin, eau: p.eau, seau: p.seau, lait: p.lait, verse: p.verse, porte: false };
     const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms);
 
-    const morceau = (nom, dx = 0) => { const i = image(`${IMG}${nom}.webp`), [x, y, l, k] = M[nom].pos; i.className = 'morceau'; Object.assign(i.style, place([x + dx, y, l, k]), { zIndex: 2 }); return i; };
+    const morceau = (nom) => { const i = image(`${IMG}${nom}.webp`), [x, y, l, k] = M[nom].pos; i.className = 'morceau'; Object.assign(i.style, place([x, y, l, k]), { zIndex: 2 }); return i; };
     const NOMS = ['ballot', 'tasfoin', 'pelle', 'brosse', 'arrosoir', 'crotte0', 'crotte1', 'crotte2', 'paille0', 'paille1', 'paille2', 'foin1', 'foin2', 'foin3', 'eau', 'bidon1', 'seau0', 'seau1', 'seau2', 'seau3', 'brouette0', 'brouette1', 'brouette2', 'brouette3'];
-    const images = Object.fromEntries(NOMS.map((n) => [n, morceau(n)])), attend = morceau('seau-attend', A_COTE), derriere = ['crotte0', 'crotte1', 'crotte2', 'paille0', 'paille1', 'paille2'];
+    const images = Object.fromEntries(NOMS.map((n) => [n, morceau(n)])), attend = morceau('seau-attend'), derriere = ['crotte0', 'crotte1', 'crotte2', 'paille0', 'paille1', 'paille2'];
     const zone = (pos, action, nom) => h('button.zone.' + nom, { type: 'button', style: place(pos), onclick: action });
     const sales = [0, 1, 2].map((i) => { const [x, y] = P['sale' + i]; return zone([x - .07, y - .06, .14, .1], () => auSol(i), 'sale'); });
     const mangeoire = zone(MANGEOIRE, nourrir, 'mangeoire'), bassine = zone(BASSINE, abreuver, 'bassine'), pis = zone(PIS, traire, 'pis'), bidon = zone(BIDON_ZONE, verser, 'bidon');
@@ -64,7 +64,7 @@
     images.ballot.classList.add('visible'); images.tasfoin.classList.add('visible');
     const consigne = A.consigne(), barre = A.barre(TRAVAUX, choisir);
     const versPre = h('button.pastille.droite', { type: 'button', onclick: () => jeu.aller('pre') }, icone('mouton'), 'Le pré');
-    const e = h('section.ecran.scene.atelier.serre', {}, decor, h('header.haut', {}, jeu.retour, consigne, versPre), repos ? null : barre);
+    const e = h('section.ecran.scene.atelier.serre' + (repos ? '' : '.panneau'), {}, decor, h('header.haut', {}, jeu.retour, consigne, versPre), repos ? null : barre);
 
     const main = A.main(decor, f.avatar, .17), lueurs = A.lueurs(decor);
     const PELLE = { pose: 'poing', objet: A.TENUS.pelle(.22) }, PLEINE = { pose: 'poing', objet: A.TENUS.pellePleine(.22) }, PAILLE = { src: 'images/icones/brassee-paille.png', l: .15, ax: .5, ay: .22 }, FOIN = { src: 'images/icones/brassee-foin.png', l: .15, ax: .5, ay: .25 };
@@ -78,7 +78,7 @@
         foin: { nom: 'Le foin', zone: M.tasfoin.pos, bord: M.tasfoin.bord, z: 906, reserve: true, ici: [.17, P.foin[1]], tenu: { pose: 'poing', objet: FOIN }, permis: utile('foin') },
         arrosoir: { nom: 'L’arrosoir', zone: M.arrosoir.pos, bord: M.arrosoir.bord, image: images.arrosoir, ici: [M.arrosoir.pos[0] + M.arrosoir.pos[2] * .62, M.arrosoir.pos[1] + .03], tenu: { pose: 'poing', objet: ARROSOIR }, permis: utile('arrosoir') },
         brosse: { nom: 'La brosse', zone: large(M.brosse.pos, .02), image: images.brosse, ici: [M.brosse.pos[0] + M.brosse.pos[2] / 2, M.brosse.pos[1] + M.brosse.pos[3] / 2], tenu: { pose: 'poing', objet: BROSSE }, permis: utile('brosse') },
-        seau: { nom: 'Le seau vide', zone: [SEAU_POS[0] + A_COTE, ...SEAU_POS.slice(1)], image: attend, ici: [SEAU[0] + A_COTE, SEAU[1] - .01], tenu: { pose: 'poing', objet: VIDE }, permis: () => !occupe && !p.seau },
+        seau: { nom: 'Le seau vide', zone: M['seau-attend'].pos, image: attend, ici: [SEAU[0] + M['seau-attend'].pos[0] - SEAU_POS[0], SEAU[1] + M['seau-attend'].pos[1] - SEAU_POS[1] - .01], tenu: { pose: 'poing', objet: VIDE }, permis: () => !occupe && !p.seau },
         plein: { nom: 'Le seau plein de lait', zone: SEAU_POS, z: 907, ici: [SEAU[0], SEAU[1] - .03], tenu: { pose: 'poing', objet: PLEIN }, permis: () => !occupe && p.lait === JETS && !p.verse },
       },
       pris(id) {
@@ -93,8 +93,11 @@
     /* --- La vache vit --- */
     const un = (n, d) => ({ p: Q[n + '0'], q: Q[n + '1'], l: V.os[n], d, a: 0 });
     const os = { oreille: un('oreille', .7), machoire: un('machoire', .8), tete: un('tete', .5), cou: un('cou', .95), queue: { ...un('queue', .9), seul: true } }, OS = Object.values(os), souffle = { x: Q.corps[0], y: Q.corps[1], rx: .15, ry: .12, a: 0 };
+    os.cou.epaule = true;
     const corps = vache.ajouter({ source: IMG + 'vache.webp', pos: M.vache.pos, os: OS, souffle, grille: [44, 34] });
     corps.visible = true;
+    const mimiques = window.Marionnettes.animer(decor,corps,'etable');
+    let consomme = 0, rides = 0, repasVu = false;
     let mange = 0, prochaineBouchee = 1, attention = 0, coupOreille = 2, coupQueue = 1.5, tQueue = 0, tOreille = 9;
     const but = { cou: 0, tete: 0 };
     function vivre(dt, t) {
@@ -102,18 +105,30 @@
       prochaineBouchee -= dt; attention = Math.max(0, attention - dt);
       if (vu.foin >= BRASSEES && !attention && prochaineBouchee <= 0) { mange = mange ? 0 : 1; prochaineBouchee = mange ? entre(4, 6) : entre(5, 9); if (mange && !repos) window.Sons.jouer('paille', .4); }
       if (attention) mange = 0;
-      const tire = mange ? Math.max(0, Math.sin(t * 2.6)) * .07 : 0;
-      but.cou = mange ? .74 - tire : attention ? -.10 : calme() ? 0 : .035 * Math.sin(t * .5); but.tete = mange ? .32 + tire * 1.6 : attention ? -.08 + .03 * Math.sin(t * 3) : calme() ? 0 : .05 * Math.sin(t * .37 + 1);
-      os.cou.a = vers(os.cou.a, but.cou, 2.6, dt); os.tete.a = vers(os.tete.a, but.tete, 3.2, dt);
-      if (calme()) return;
-      os.machoire.a = (vu.foin && !attention ? .055 : .012) * Math.sin(t * 5.2) * (Math.sin(t * .45) > -.5 ? 1 : 0);      // elle mâche
-      coupOreille -= dt; if (coupOreille < 0) { coupOreille = entre(2, 6); tOreille = 0; } tOreille += dt; os.oreille.a = tOreille < .7 ? .5 * Math.sin(tOreille * 18) * (1 - tOreille / .7) : 0;
+      const reduit = calme(), contact = doux((os.cou.a - .48) / .2);
+      const tire = mange && !reduit ? contact * .035 * (1 + Math.sin(t * 2.6)) : 0;
+      if (mange && !repasVu && !prises.tenu && !main.occupee && depart===null) {
+        repasVu = true; window.Marionnettes.rapprocher(decor,.67,.47,2100);
+      }
+      if (mange && contact && !reduit && consomme < 1) {
+        consomme = Math.min(1,consomme+contact*dt*.058);
+        images.foin3.style.transformOrigin = '50% 63%';
+        images.foin3.style.scale = '1 '+(1-.48*consomme);
+      }
+      but.cou = mange ? .74 - tire : attention ? -.10 : reduit ? 0 : .035 * Math.sin(t * .5) + mimiques.nez;
+      but.tete = mange ? .32 + tire * 1.6 : attention ? -.08 + (reduit ? 0 : .03 * Math.sin(t * 3)) : reduit ? 0 : .05 * Math.sin(t * .37 + 1);
+      articuler(os.cou, but.cou, 6, dt);
+      articuler(os.tete, but.tete, 8, dt);
+      const mastication = mange && !reduit ? contact * doux((Math.sin(t * 1.25) + .6) / .55) : !reduit && !attention && vu.foin ? .58*doux(Math.sin(t*.85)) : 0;
+      articuler(os.machoire, .055 * mastication * Math.sin(t * 5.2), 19, dt);
+      if (reduit) { os.oreille.a = os.queue.a = 0; return; }
+      coupOreille -= dt; if (coupOreille < 0) { coupOreille = entre(2, 6); tOreille = 0; } tOreille += dt; os.oreille.a = .31 * oreille(tOreille);
       coupQueue -= dt; if (coupQueue < 0) { coupQueue = entre(3, 8); tQueue = 0; } tQueue += dt;
       const fort = tQueue < 2.4 ? Math.sin(Math.PI * tQueue / 2.4) : 0; os.queue.a = .03 * Math.sin(t * 1.1) + fort * .30 * Math.sin(tQueue * 5.2) + fort * .12;
     }
     const caresse = h('button.zone.corps', { type: 'button', 'aria-label': `Caresser ${f.noms.marguerite}`, style: { ...place([.60, .27, .17, .2]), zIndex: 1 }, onclick: () => {
       if (main.occupee) return;
-      attention = 3.2; window.Sons.jouer('vache', .6);
+      mimiques.toucher(); attention = 3.2; window.Sons.jouer('vache', .6);
       if (!prises.tenu) main.faire([{ x: .69, y: .36, pose: 'ouverte', objet: null, duree: 350 }, { x: .73, y: .41, tourne: -8, duree: 320 }, { x: .69, y: .36, duree: 320 }, { x: .73, y: .41, tourne: -8, duree: 320 }]);
     } });
     decor.append(caresse);
@@ -124,7 +139,7 @@
       boue = A.frotter({
         decor, main, libelle: `Brosser ${f.noms.marguerite}`, src: IMG + 'boue.webp', pos: M.boue.pos, cases: M.boue.cases, colonnes: S.FROTTE[0], fait: S.deplier(p.boue, S.FROTTE[0] * S.FROTTE[1]), rayon: .042,
         outil: { pose: 'poing', objet: BROSSE }, tenu: () => !occupe && prises.tenu === 'brosse', permis: () => !occupe && avoir('brosser'), pret: () => { couleBoue.change(); },
-        trait: (x, y, long) => { couleBoue.change(); window.Sons.tenir('brosse', .5); poussiere(x, y, long); }, garder: () => { if (!p.propre) { p.boue = S.plier(boue.fait); jeu.enregistrer(); } },
+        trait: (x, y, long) => { mimiques.brosser(x,y); couleBoue.change(); window.Sons.tenir('brosse', .5); poussiere(x, y, long); }, garder: () => { if (!p.propre) { p.boue = S.plier(boue.fait); jeu.enregistrer(); } },
         fini: () => { p.propre = true; p.boue = ''; disparait = true; prises.ranger(); attention = 3; geste(); } });
       couleBoue = vache.ajouter({ source: boue.toile, pos: M.boue.pos, os: OS, souffle, grille: [44, 34] });
       decor.append(boue.zone);
@@ -139,7 +154,7 @@
     const T = M.foin3.pos;
     lueurs.lier({ ...prises.zones, brouette3: brouette, sale0: sales[0], sale1: sales[1], sale2: sales[2], mangeoire, bassine, bidon, pis, sous: pis });
     for (const id of ['pelle', 'arrosoir', 'brosse', 'vache', 'brouette3']) lueurs.tracer(id, M[id].bord);
-    lueurs.tracer('paille', M.ballot.bord); lueurs.tracer('foin', M.tasfoin.bord); lueurs.tracer('seau', M['seau-attend'].bord); lueurs.decaler('seau', A_COTE, 0); lueurs.tracer('plein', M.seau3.bord);
+    lueurs.tracer('paille', M.ballot.bord); lueurs.tracer('foin', M.tasfoin.bord); lueurs.tracer('seau', M['seau-attend'].bord); lueurs.tracer('plein', M.seau3.bord);
     lueurs.tracer('mangeoire', bordPoints([[.655, .515], [.672, .495], [.905, .495], [.915, .535], [.912, .68], [.668, .68], [.660, .60]])); lueurs.tracer('bassine', M.eau.bord && bordPoints([[.758, .682], [.80, .664], [.85, .660], [.90, .664], [.942, .684], [.930, .775], [.89, .798], [.85, .802], [.80, .796], [.768, .772]]));
     lueurs.tracer('bidon', bordPoints([[.600, .578], [.625, .572], [.650, .580], [.656, .600], [.672, .604], [.666, .640], [.664, .765], [.62, .776], [.584, .765], [.582, .640], [.574, .604], [.592, .600]]));
     lueurs.tracer('pis', bordOvale(Q.pis[0], Q.pis[1], .036, .044)); lueurs.tracer('sous', bordOvale(SEAU[0], SEAU[1] + .055, .042, .03));
@@ -274,7 +289,7 @@
       if (occupe || !avoir('abreuver')) return;
       p.eau = true;
       const [a, b] = penche;
-      main.faire([{ ...a, duree: 320 }, { ...b, duree: 260, fait: () => { pluie = 1.5; } }, { ...b, duree: 1400, fait: () => { vu.eau = true; afficher(); } }, { x: a.x, y: a.y, duree: 260 }]);
+      main.faire([{ ...a, duree: 320 }, { ...b, duree: 260, fait: () => { pluie = 1.5; } }, { ...b, duree: 1400, fait: () => { vu.eau = true; rides = 1.6; afficher(); } }, { x: a.x, y: a.y, duree: 260 }]);
       prises.ranger(); geste();
     }
     function traire() {
@@ -326,11 +341,12 @@
     observateur.observe(decor);
     function dessiner(dt) {
       temps += dt;
-      const actif = pluie > 0 || coulee || jets.length || grains.length || gouttes.length;
+      const actif = rides>0 || pluie > 0 || coulee || jets.length || grains.length || gouttes.length;
       if (!actif && propre) return;
       propre = !actif;
       const c = effets.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, effets.width, effets.height); c.setTransform(r, 0, 0, r, 0, 0);
       if (pluie > 0) { pluie -= dt; A.eau(c, r, W, H, .855, .60, .70, .02); }
+      if (rides>0) { rides -= dt; if (!calme()) { c.setTransform(r,0,0,r,0,0); window.Marionnettes.ondes(c,W,H,.853,.699,.07,rides); } }
       /* Un jet fin sort du pis, vise le seau et fait de la mousse. */
       const surface = SEAU[1] + .030 - .022 * p.lait / JETS;
       for (let i = jets.length; i--;) {
@@ -355,14 +371,42 @@
       if (!vivant) return;
       trame = requestAnimationFrame(boucle);
       const dt = Math.min(.05, (t - avant) / 1000 || 0); avant = t; dessiner(dt);
+      mimiques.pas(dt,calme(),!mange && !attention && !prises.tenu && depart===null,couleBoue);
       /* Pendant qu'on la brosse, elle reste bien en place. */
-      if (travail === 'brosser' && !p.propre && !occupe) { for (const o of OS) o.a = vers(o.a, 0, 6, dt); souffle.a = 0; } else vivre(dt, t / 1000);
+      if (travail === 'brosser' && !p.propre && !occupe) { for (const o of OS) articuler(o, 0, 14, dt); souffle.a = 0; } else vivre(dt, temps);
       if (couleBoue && disparait) { couleBoue.opacite = Math.max(0, couleBoue.opacite - dt * 1.7); if (!couleBoue.opacite) couleBoue.visible = false; }
+      if (depart !== null) avancerVersPre(dt);
       vache.dessiner();
     }
     /* Elle est sortie : l'étable reste vide jusqu'à ce qu'elle ait faim. */
-    const dehors = repos && f.choix.sortie === 'pre', partir = () => vache.sortir();
-    if (dehors) vache.sortir(true);
+    let depart = null;
+    function partir() {
+      if (calme()) { vache.sortir(); return; }
+      depart = 0; attention = 3;
+    }
+    // Les quatre sabots avancent successivement. Un sabot posé compense
+    // l'avance du corps jusqu'au moment de lever la patte.
+    function avancerVersPre(dt) {
+      depart += dt;
+      if (depart >= 1.9 || calme()) { depart = null; corps.geste = null; vache.sortir(); return; }
+      const t = depart - .26, avance = doux(t / 1.4);
+      const pas = [0, .31, .62, .93].map(debut => {
+        const u = doux((t - debut) / .46);
+        return { x: .014 * (u - avance), leve: 4 * u * (1 - u) };
+      });
+      vache.toile.style.transform = 'translateX(' + 1.4 * avance + '%)';
+      corps.opacite = 1 - doux((depart - 1.32) / .58);
+      corps.geste = (xy, u, v) => {
+        if (v < .62) return;
+        const avant = u > .39, loin = u > (avant ? .546 : .209);
+        const p = pas[(avant ? 1 : 0) + (loin ? 0 : 2)];
+        const bas = doux((v - .63) / .22), pli = 4 * bas * (1 - bas);
+        xy[0] += bas * p.x + (avant ? .004 : -.004) * pli * p.leve;
+        xy[1] -= .015 * bas * p.leve;
+      };
+    }
+    const dehors = repos && f.choix.sortie === 'pre';
+    if (dehors) vache.sortir();
     trame = requestAnimationFrame(boucle);
     afficher();
     if (repos) { consigne.remove(); mot = A.repos(jeu, 'etable', e, jeu.avecNoms(dehors ? '{marguerite} broute dans le pré.' : '{marguerite} se repose.')); } else if (!prochain(p)) { occupe = true; afficher(); }

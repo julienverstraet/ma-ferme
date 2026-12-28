@@ -9,6 +9,22 @@
   const troupeau = (n = 0) => DEPARTS[n === 0 ? 0 : 1 + (n - 1) % (DEPARTS.length - 1)].map(([x, y], i) => ({ i, x, y, a: i * 2 + .4, v: 0, dedans: false, pas: 0 }));
   const angle = (a, b, k) => a + borner(Math.atan2(Math.sin(b - a), Math.cos(b - a)), -k, k);
 
+  // Une foulée avance avec la distance réellement franchie, même contre la clôture.
+  function foulee(q, x, y, dt, longueur) {
+    const d = Math.hypot(q.x - x, q.y - y);
+    q.pas = ((q.pas || 0) + d / longueur) % 1;
+    const amplitude = borner(d / Math.max(dt * .65, .0001), 0, 1);
+    q.appui = amplitude + ((q.appui || 0) - amplitude) * Math.exp(-18 * dt);
+  }
+  // En appui, le pied recule de la distance avancée par le corps. Dans l'air,
+  // il revient par une courbe dont la vitesse aux extrémités rejoint celle du sol.
+  function patte(phase, longueur, hauteur, amplitude) {
+    const u = phase % 1, t = Math.max(0, 2 * u - 1);
+    const lever = 16 * t * t * (1 - t) * (1 - t);
+    return [longueur * amplitude * (.25 - u + t * t * (3 - 2 * t)), hauteur * amplitude * lever];
+  }
+  const PAS_CHIEN = 1.64, PAS_MOUTON = 1.16;
+
   /* chien : { x, y, calme } ; calme : assis ou couché, il fait moins peur. */
   function avancer(T, chien, dt) {
     const dehors = T.filter((m) => !m.dedans);
@@ -29,13 +45,14 @@
       for (const q of T) if (q !== m) { const x = m.x - q.x, y = m.y - q.y, d = Math.hypot(x, y) || .01; if (d < 1.7) { fx += x / d * (1.7 - d) * .8; fy += y / d * (1.7 - d) * .8; } }
       const f = Math.hypot(fx, fy), but = f < .06 ? 0 : borner(f, .25, 1) * ALLURE; m.v += borner(but - m.v, -5 * dt, 5 * dt); if (f > .06) m.a = angle(m.a, Math.atan2(fy, fx), 5 * dt);
       if (m.v > .02) {
-        const x = m.x, ux = f > .06 ? fx / f : Math.cos(m.a), uy = f > .06 ? fy / f : Math.sin(m.a); m.x += ux * m.v * dt; m.y += uy * m.v * dt; m.pas += m.v * dt * 3;
+        const x = m.x, y = m.y, ux = f > .06 ? fx / f : Math.cos(m.a), uy = f > .06 ? fy / f : Math.sin(m.a); m.x += ux * m.v * dt; m.y += uy * m.v * dt;
         if (m.dedans) { m.x = borner(m.x, x < PARC.x0 ? x : PARC.x0, PARC.x1); m.y = borner(m.y, PARC.y0, PARC.y1); }
         else {
           const face = Math.abs(m.y - PORTAIL.y) < PORTAIL.demi; m.x = borner(m.x, PRE.x0, face ? 9 : PRE.x1); m.y = borner(m.y, PRE.y0, PRE.y1);
           if (m.x > PRE.x1) m.y = borner(m.y, PORTAIL.y - PORTAIL.demi, PORTAIL.y + PORTAIL.demi); if (m.x > PORTAIL.x + .5) m.dedans = true;
         }
-      }
+        foulee(m, x, y, dt, PAS_MOUTON);
+      } else foulee(m, m.x, m.y, dt, PAS_MOUTON);
     }
   }
   /* Où le chien doit aller, tout seul, pour ramener le troupeau : derrière le mouton qui s'éloigne, puis derrière le groupe. Il contourne sans foncer dedans. */
@@ -51,12 +68,13 @@
   /* Le chien trotte vers son but, tourne en douceur et ralentit en arrivant. Rend vrai quand il y est. */
   function courir(c, but, dt, vite = COURSE) {
     const d = but ? Math.hypot(but.x - c.x, but.y - c.y) : 0, la = !but || d < .25, v = la ? 0 : Math.min(vite, .8 + d * 2.2); c.v += borner(v - c.v, -14 * dt, 9 * dt);
-    if (!la) { c.a = angle(c.a, Math.atan2(but.y - c.y, but.x - c.x), 9 * dt); const k = Math.max(.25, Math.cos(Math.atan2(but.y - c.y, but.x - c.x) - c.a)); c.x += Math.cos(c.a) * c.v * k * dt; c.y += Math.sin(c.a) * c.v * k * dt; c.pas += c.v * dt * 3.2; if (d < .6) { c.x += (but.x - c.x) * Math.min(1, dt * 6); c.y += (but.y - c.y) * Math.min(1, dt * 6); } }
-    const p = limiter(c); c.x = p.x; c.y = p.y; return la;
+    const x = c.x, y = c.y;
+    if (!la) { c.a = angle(c.a, Math.atan2(but.y - c.y, but.x - c.x), 9 * dt); const k = Math.max(.25, Math.cos(Math.atan2(but.y - c.y, but.x - c.x) - c.a)); c.x += Math.cos(c.a) * c.v * k * dt; c.y += Math.sin(c.a) * c.v * k * dt; if (d < .6) { c.x += (but.x - c.x) * Math.min(1, dt * 6); c.y += (but.y - c.y) * Math.min(1, dt * 6); } }
+    const p = limiter(c); c.x = p.x; c.y = p.y; foulee(c, x, y, dt, PAS_CHIEN); return la;
   }
   const rentres = (T) => T.filter((m) => m.dedans).length;
 
-  const api = { PRE, PARC, PORTAIL, troupeau, avancer, idee, courir, limiter, rentres };
+  const api = { PRE, PARC, PORTAIL, troupeau, avancer, idee, courir, limiter, rentres, patte, PAS_CHIEN, PAS_MOUTON };
   racine.Troupeau = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

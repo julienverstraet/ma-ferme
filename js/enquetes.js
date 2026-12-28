@@ -27,7 +27,7 @@
   const CAS = [
     { id: 'carottes', decor: 'potager', titre: 'Qui a croqué les carottes ?', suspects: ['lapin', 'chevre', 'oie'], chemin: [[.27, .685], [.33, .705], [.40, .695], [.46, .712]], touffe: [.665, .465], preuve: [.52, .555], reste: ['carotte', 'Une carotte croquée ! Il ne reste qu’un petit bout.'], fin: [.80, .80, .17], alt: 'Le potager, avec ses six bacs',
       mot: { lapin: 'Le lapin avait une petite faim. On lui prépare ses propres carottes !', chevre: 'La chèvre aime tout goûter. On ferme mieux la barrière !', oie: 'L’oie se promenait et elle a trouvé les carottes. On lui donne de l’herbe fraîche !' } },
-    { id: 'poussin', cache: true, decor: 'poulailler', titre: 'Où est caché le poussin ?', alt: 'Le poulailler', lieux: [[.345, .745, 'Derrière le panier'], [.27, .435, 'Dans le nid de gauche'], [.865, .72, 'Derrière la bassine'], [.65, .435, 'Dans le nid de droite'], [.485, .585, 'Sous le nichoir']] },
+    { id: 'poussin', cache: true, decor: 'poulailler', titre: 'Où est caché le poussin ?', alt: 'Le poulailler', objet: 'panier0', lieux: [[.285, .745, 'Derrière le panier'], [.27, .435, 'Dans le nid de gauche'], [.865, .72, 'Derrière la bassine'], [.65, .435, 'Dans le nid de droite'], [.485, .585, 'Sous le nichoir']] },
     { id: 'grain', decor: 'etable', titre: 'Qui a renversé le grain ?', suspects: ['poule', 'poney', 'mouton'], chemin: [[.30, .755], [.37, .772], [.45, .760], [.52, .775]], touffe: [.745, .44], preuve: [.70, .755], reste: ['seau-grain', 'Le seau de grain a été bousculé. Il en manque !'], fin: [.86, .81, .20], alt: 'L’étable, avec la paille et le bidon de lait',
       mot: { poule: 'La poule cherchait son goûter. On range le seau plus haut !', poney: 'Le poney a poussé le seau avec son nez. Il voulait jouer !', mouton: 'Le mouton était pressé de manger. On lui donne sa part !' } },
   ];
@@ -50,7 +50,8 @@
     const f = jeu.ferme, e = f.enquetes, k = casDe(e), sol = solution(e); let vivant = true, occupe = e.fini, avis = '', panneau = null;
     const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms), saison = k.decor === 'potager' && (f.saison === 'automne' || f.saison === 'printemps') ? '-' + f.saison : '';
     const sable = h('canvas.couche.effets.empreintes', { 'aria-hidden': 'true' }), decor = h('div.decor', {}, image(`images/decors/4x3/${k.decor}${saison}.webp`, k.alt), sable), consigne = A.consigne(), carnet = h('div.indices', { role: 'group', 'aria-label': 'Tes indices' });
-    const savoir = bouton('Je sais !', 'idee', accuser, '.principal'), el = h('section.ecran.scene.atelier.enquete', {}, decor, h('header.haut', {}, jeu.retour, consigne), carnet, h('div.poste', {}, savoir));
+    if (k.objet) { const o = image(`images/${k.decor}/${k.objet}.webp`, '', 'morceau visible'); Object.assign(o.style, place(window.Morceaux[k.decor][k.objet].pos)); decor.append(o); }      // le panier n'est pas peint dans le décor
+    const savoir = bouton('Je sais !', 'idee', accuser, '.principal'), el = h('section.ecran.scene.atelier.panneau.enquete', {}, decor, h('header.haut', {}, jeu.retour, consigne), carnet, h('div.poste', {}, savoir));
 
     const INDICES = k.cache ? k.lieux.map(([x, y, nom], i) => ({ id: String(i), nom, x, y, l: .15, haut: .17 })) : [
       { id: 'pas', nom: 'Des traces par terre', x: (k.chemin[0][0] + k.chemin[3][0]) / 2, y: (k.chemin[0][1] + k.chemin[3][1]) / 2, l: .25, haut: .13, titre: 'Des traces de pas', texte: BETES[sol].pas, dessin: () => dessinPas(sol) },

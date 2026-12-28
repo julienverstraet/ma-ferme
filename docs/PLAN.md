@@ -28,6 +28,10 @@ L’enfant tient l’outil par le manche. C’est le bord utile qu’il pose sur
 
 Ces ajustements sont faits, avec le reste de l’[audit de l’étape 7](AUDIT-ETAPE-7.md) : petite pelle, message que l’on ferme, accueil et maison plus simples, texte plus grand au choix.
 
+Le soir même : objets écartés des pattes des animaux, cadrage de chaque activité revu sur téléphone, poules et chat qui marchent vraiment en contournant les objets, pelle et louche qui prennent avant de verser, rotation de l’écran et doigt gardé appuyé corrigés.
+
+Les foulées du chien de berger et des moutons suivent la distance parcourue. À la fin des soins, la vache fait quelques pas si l’enfant choisit le pré. Le chat renvoie la pelote et le chien fait rebondir le ballon avec la patte. Les trois échanges sont joués dans l’ordre même si l’enfant touche vite.
+
 ## Un jeu sans stress
 
 Le temps n’avance que lorsque l’enfant le décide : il n’y a ni chronomètre, ni score à battre, ni partie perdue.
@@ -40,6 +44,8 @@ Le temps n’avance que lorsque l’enfant le décide : il n’y a ni chronomèt
 - Les consignes tiennent en une phrase courte, écrite en grands caractères, avec un bouton pour l’écouter.
 
 ## Les activités
+
+Les animaux respirent et réagissent aux gestes entre les soins. Le chat et le chien jouent par touche ou lancer glissé. Les rapprochements de caméra restent courts et interruptibles. Conserver la fluidité sur téléphone et respecter la réduction des animations.
 
 Chaque lieu propose de quatre à six travaux. L’enfant **prend l’objet, puis s’en sert** : il ramasse le fumier à la petite pelle, il apporte une brassée de paille, il frotte avec la brosse. La main du fermier choisi montre le geste, puis le fait.
 

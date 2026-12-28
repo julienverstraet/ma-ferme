@@ -262,7 +262,7 @@ def traite(k='printemps', jeu=False):
 # ================================================================ pré
 ETANG = (2.35, .75, 2.05, 1.75)      # centre et rayons
 MOUTONS = ((-2.95, .75, .30), (-.55, 2.35, -2.85), (-1.05, -1.75, .10))      # x, y, angle
-def pre(k='ete'):
+def pre(k='ete', creux=()):
     W = k == 'hiver'
     """Le pré jouable : trois moutons à tondre près de l'étang. Rend les moutons tondus et les moutons en laine."""
     S = SAISON[k]; light(46, -52, S['sun'], .34, S['col']); ex, ey, rx, ry = ETANG
@@ -293,6 +293,7 @@ def pre(k='ete'):
         while len(P) < 260:
             x, y = R.uniform(-9, 9), R.uniform(-5.2, 6)
             if dist(x, y) > 1.2 and N(V((x * .5, y * .5, 3))) > .05: P.append((x, y, H(x, y) - .02, R.uniform(.10, .18)))
+    P = [p for p in P if all(math.hypot(p[0] - x, p[1] - y) > r for x, y, r in creux)]      # creux : l'herbe ne pousse pas à travers un panier ou une bassine
     scatter(tuft(herbe(S, k) if not W else mat('brin', (.42, .34, .17), .8, (.58, .48, .27), 5, rnd=.2), 20 if not W else 7, 1, .05, .6, .8), P, 'herbe', .1)
     fence([(-9, 6.2), (9, 6.2)], False, 1.15, 2.0); fm = feuille(S, k); far = [tree(fm, 7, 9000, W, None, .16, i) for i in (7, 8)]
     for i in range(11): add(far[i % 2], 'arbre', (-16 + i * 3.3 + R.uniform(-.8, .8), 14 + R.uniform(-1, 3), 0), R.uniform(0, 6), R.uniform(.8, 1.1))
@@ -364,8 +365,7 @@ def poulailler_jeu(k='printemps', robe={}):
     w = mat('osier', (.38, .21, .09), .7, (.55, .34, .16), 30, 1, 70); b = M(); T = None
     for i in range(9): r = .20 + .055 * math.sin(i / 9 * 1.9); b.tube([(r * math.cos(t) * 1.15, r * math.sin(t), .02 + i * .021) for t in [2 * math.pi * j / 36 for j in range(37)]], .0135, w, 8, False)
     for j in range(26): t = 2 * math.pi * j / 26; b.tube([((.20 + .055 * math.sin(q * 1.9)) * math.cos(t) * 1.15, (.20 + .055 * math.sin(q * 1.9)) * math.sin(t), .01 + q * .195) for q in (0, .5, 1)], .009, w, 6, False)
-    b.lathe([(.001, .015), (.2, .015)], w, 30); b.tube([(math.cos(t) * .28, 0, .19 + math.sin(t) * .27) for t in [math.pi * j / 18 for j in range(19)]], .015, w, 10); b.obj('panier', (-.42, -.85, 0), .35)
-    scatter(st, [(-.42 + R.uniform(-.15, .15), -.85 + R.uniform(-.13, .13), .07, .6) for _ in range(40)], tilt=.3)
+    b.lathe([(.001, .015), (.2, .015)], w, 30); b.tube([(math.cos(t) * .28, 0, .19 + math.sin(t) * .27) for t in [math.pi * j / 18 for j in range(19)]], .015, w, 10); J['panier'] = [b.obj('panier', (-.42, -.85, 0), .35), scatter(st, [(-.42 + R.uniform(-.15, .15), -.85 + R.uniform(-.13, .13), .07, .6) for _ in range(40)], tilt=.3)]      # séparé du décor : il s'y voyait en double quand on déplaçait celui du jeu
     for i, (x, y, z) in enumerate(((-.09, -.05, .11), (.03, -.08, .11), (.10, .03, .11), (-.03, .05, .11), (-.02, -.03, .165), (.06, -.02, .165))): o = add((e1, e2)[i % 2], 'oeuf', (-.42 + x, -.85 + y, z), 0, 1.5); o.rotation_euler = (1.3, .3 * (-1) ** i, i * 1.7); J[f'panier{i}'] = [o]
     # grains et gamelle
     b = M(); z = mat('zinc', (.42, .47, .47), .35, (.55, .60, .60), 14, metal=.85); b.lathe([(.001, .02), (.17, .02), (.2, .09), (.21, .09), (.18, 0), (.001, 0)], z, 32); b.obj('g', (1.35, -.72, .0), 0, 1.25)

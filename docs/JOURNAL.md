@@ -1,6 +1,9 @@
 # Journal partagé
 
 ## Décisions de Julien
+- Julien souhaite les animations animales et les cinématiques proposées, en local, avec priorité à la fluidité et au faible poids.
+- Julien demande des pattes articulées sans alourdir le jeu, une réaction plus complète du chat et du chien au jouet et un cou de vache qui garde son volume au repas.
+- Julien autorise les modifications locales pour améliorer les cinématiques animales.
 - 2026-12-27 : établir le plan et les planches avant le jeu lui-même.
 - 2026-12-27 : ce dossier local est partagé entre Claude et Codex.
 - 2026-12-27 : prévoir aussi la tablette et le téléphone, si c'est jouable.
@@ -41,21 +44,43 @@
 - 2026-12-28 : les noms des animaux ne se donnent plus à l'accueil, mais au fur et à mesure, à la première rencontre.
 - 2026-12-28 : utiliser les illustrations de Codex pour les cartes, puis pour les ateliers.
 - 2026-12-28 : envoyer le jeu sur GitHub une fois ces mises à jour terminées, avec toute la documentation et un `.gitignore`. Remplace « rien n'est envoyé » et « seulement le jeu, sans les notes ».
+- 2026-12-28 : aucun objet dans les pattes d'un animal (le seau de la vache), à vérifier pour tous les animaux.
+- 2026-12-28 : revoir le cadrage de chaque activité sur téléphone : les ustensiles du bas restent visibles et les onglets ne cachent aucun animal.
+- 2026-12-28 : en plein écran, laisser libre le coin en haut à gauche, où Safari pose sa croix.
+- 2026-12-28 : garder le doigt appuyé sur un objet ne doit rien figer ni faire disparaître.
+- 2026-12-28 : retravailler la marche des animaux ; ils contournent les objets présents à ce moment-là, même ceux qui ont changé pendant le jeu.
+- 2026-12-28 : au moulin, la pelle doit prendre la farine, puis la mettre dans le sac.
+- 2026-12-28 : lancé debout puis couché, l'appareil ne doit pas rester sur un fond vert.
+- 2026-12-28 : Julien a vérifié la rotation, le doigt gardé appuyé et la croix du plein écran : tout va bien. Il restait un tabouret transparent aux pieds de la vache (retiré).
 
 - 2026-12-28 — Julien souhaite des portraits plus réalistes et légers, des petits pour les animaux de la ferme sauf le chien, et un chat adulte seul. Claude intègre les visuels et la gestion des petits.
+- 2026-12-28 : mettre en ligne la version à jour avec sa documentation, et retirer des dossiers ce qui ne sert plus.
 
 ## En attente de Julien
-- Essayer la version des étapes 8 à 12 et des dix extensions avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts.
+- Essayer la version en ligne avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts. Regarder surtout les repas du chat et du chien et les nouvelles animations.
 - Écouter les sons et la voix sur un vrai appareil : le niveau des sons a été réglé sans écoute, et la prononciation contrôlée par logiciel seulement.
 
 ## En cours
-- Codex : quand il reprendra, compléter la planche et la note avec les lieux (`docs/cartes-illustrees/lieux/`) et, s'il le souhaite, dessiner les images de la cour, de la remorque, du chat, du chien à soigner et des petits, que Claude a composées en attendant.
 - Codex : relire `README.md` et `LICENSE` (première version de Claude) et proposer ses corrections.
 
 ## Prochaine étape
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2026-12-28, Claude : **ménage**. Retirés après contrôle des images réellement demandées par chaque atelier et chaque saison : 20 images du jeu (`tenu-*` jamais prises en main, `seau-absent`, `brouette-main`, doublon de la chèvre en hiver), les 9 anciens décors `.jpg` en 1600 × 900, le dossier `images-inutiles`, deux scripts remplacés (`preparer_etable`, `preparer_jeu`) et les anciennes sauvegardes de `outils/versions/`. Les documents, les planches et les images d'origine de Codex restent en place : les scripts s'en servent. Attention : `tenu-<nom>` est aussi demandé par les étapes « cueillir » et « porter », une recherche de texte ne le montre pas.
+- 2026-12-28, Claude : **animations de Codex reprises et contrôlées** (`ANIMATIONS-PASSATION-CLAUDE.md`). Point 1 réglé : `js/repas.js` remplace le pli du corps dans `vivre()`. Le chat et le chien vont à leur gamelle ou à leur bol en deux bonds, mangent la tête dedans, puis reviennent s'asseoir pour la brosse, les caresses et le jeu. Pose, tête à part et boue pour les sept pelages : `outils/blender/preparer_repas.py`, à partir des images assises. Les bords de la gamelle et du bol sont découpés dans le décor par `clip-path`, sans image en plus. Six essais dans `tests/repas.test.js`. Les autres animaux ont été rejoués sans défaut. Veau et poulain : la barrière prévue devant eux ne s'affichait pas, ils marchaient sur la mangeoire ; corrigé. Devinettes : un loup à la place de la lune, et des symboles justes pour le chocolat, les ciseaux, le fer à cheval, la cane… (`preparer_devinettes.py`). Restent les points 2 à 4 de la passation, dont l'essai sur de vrais iPhone et iPad.
+- Codex — [Passation à Claude sur les animations](ANIMATIONS-PASSATION-CLAUDE.md). Premiers changements sur les huit axes, sans nouveau média. 103 tests actifs réussis. Reprendre en priorité les poses des compagnons et les contacts avec les bols.
+- Codex — Garrot stabilisé et gorge arrondie pendant le repas dans `js/marionnettes.js`. Repas et caresse vérifiés dans Brave aux formats PC, iPad et iPhone. Les 100 tests actifs passent. Reste à confirmer sur appareil tactile physique.
+- Codex — Appuis du troupeau et du chien en 3D, cadence du chat, pas de sortie et cou de la vache, renvois de la pelote et du ballon. Aucun média supplémentaire. 100 tests actifs réussis, contrôle local de « Rassemble » sur trois formats simulés, des soins et du retour au pré. Voir [audit](AUDIT-ANIMAUX.md). Essais physiques à faire.
+- Codex — [Audit et essais](AUDIT-ANIMAUX.md), [démo](ESSAI-ANIMAUX.html). Transitions articulées, mastication, mouvements des oreilles et reprise après pause dans marionnettes, etable, pre et parcours. 96 tests actifs réussis. Vérifier contact avec le foin, petits et appareils physiques. [Planche](PLANCHE-CARTES.html#ateliers) et [note](CARTES-ILLUSTREES-CLAUDE-CODE.md) complétées avec quatre propositions pour les machines. Les compositions de Claude restent dans le jeu.
+- 2026-12-28, Claude : **résidus d'objets déplacés**, contrôlés dans tous les lieux. Poulailler : le panier était aussi peint dans le décor, on en voyait deux ; décor refait sans lui, panier refait avec son ombre à sa nouvelle place, pelle, arrosoir et seau de grain recalculés là où ils sont posés. Chèvre, lapins, oies : en automne et en hiver, le jeu montrait les objets de l'été, avec des ombres d'herbe sur la neige ; `pieces()` dans `js/parcours.js` prend ceux de la saison (`tests/images-saisons.test.js`). Pré : seau de grain d'hiver, panier et bassine sans herbe à travers. Objets portés complétés (`preparer_tenus.py`). Pré : la laine du mouton de devant passe au-dessus de l'ombre du panier, fond de la bassine nettoyé. Oies, été et automne : l'herbe ne pousse plus à travers la bassine et l'auge ; lapins : ombre du bac arrondie (`preparer_tenus.py`).
+- 2026-12-28, Claude : **traces du tabouret** retirées de l'étable (`preparer_barrieres.py`) : ombre de la brouette, côté du seau, fente dans la paille ; ombres parasites sur les bottes de paille aussi.
+- 2026-12-28, Claude : **placements, cadrage, gestes et marche** (version 12f).
+  - `js/placements.js` écarte seaux, outils et gamelles des pattes ; barrières et tabouret repris par `preparer_barrieres.py`.
+  - `cadrer()` et `CADRES` (`js/atelier.js`) : sur chaque écran, la partie utile du décor tient à côté des onglets ; le reste de l'écran montre le décor flou.
+  - `puise` (`js/parcours.js`) : au moulin, dans la serre, pour la soupe et le fromage, la pelle ou la louche plonge, ressort pleine et se vide par son bord. Images de `jeu_outils_pleins.py`. Le sac de terreau de la serre, jamais affiché, l'est maintenant.
+  - Poules et poussins : onze images de marche (`images/poulailler/<nom>-marche.webp`), chemins de `js/chemins.js` qui contournent ce qui est au sol. Chat : trois lignes de marche (profil, descend, s'éloigne), routes fermées par les objets posés.
+  - `js/plein-ecran.js` : `data-croix`, `data-sens`, et `Rotation.recouche()`, qui redessine un écran préparé debout.
 - 2026-12-28, Claude : **lieux illustrés** avec les 24 images de Codex (`images/cartes/lieux/`), dans « Autres lieux », « Reprendre », « Tout voir » et le carnet (`dessinLieu()` dans `js/jeu.js`). Le potager et les champs changent d'image en hiver ; le chat et le chien prennent la robe choisie. Six lieux partagent l'image d'une mission. `cartes_machines.py` dessine la cour et la remorque ; `preparer_grands.py`, le chat, le chien à soigner et les petits. `maison` et `reserve` restent dans `docs/`, sans usage pour l'instant.
 - 2026-12-28, Claude : **cartes illustrées de Codex** intégrées (`images/cartes/<id>.webp`) : quatre familles de lieux, maison et les 26 missions. Trois images composées avec nos décors (`preparer_grands.py`) : `animaux-depart` (tant que le poney et la chèvre ne sont pas gagnés), `ami-chat` et `un-petit`. Sur petit écran, une mission garde son icône et son image n'est pas chargée.
 - 2026-12-28, Claude : **animaux des ateliers** refaits d'après `docs/animaux-realistes/` (`outils/blender/preparer_grands.py` écrit `js/betes-grandes.js`) : vache, moutons tondus et leur laine, poney, chèvre, lapins, oies, canards, poussin. Têtes, queues et respiration animées comme avant. Les cinq poules et la couveuse gardent leurs images.
@@ -94,8 +119,19 @@
 - 2026-12-28, Claude : fin de l'étape 7. `outils/publier.ps1` envoie le jeu seul vers le dépôt public `ma-ferme`. Seau de lait détouré en entier, brassées et graines visibles dans la main, levier « Reculer » au-dessus du volant sur tablette.
 
 ## Pièges
+- Les compagnons sont dessinés assis. Un pivot trop marqué affine le poitrail. Contrôler ensemble le corps, la boue, les pattes, la cible de caresse et l’ombre.
+- Les repères du profil de la vache dans `tests/appuis.test.js` dépendent du contour actuel en coordonnées 1000 × 750. Les revoir si le dessin change.
+- Les pattes du troupeau sont animées dans le programme WebGL activé par le troisième argument de `Engins3D.creer`. Les autres ateliers 3D conservent leur rendu. Les positions des sabots de la vache et des pattes des compagnons dépendent du cadrage des images actuelles. Les revoir après toute nouvelle découpe.
+- Avant de déplacer un objet, vérifier qu'il n'est pas aussi peint dans le décor (`images/decors/4x3/`) : sinon on le voit en double. La gamelle du poulailler, la première cagette du potager, la bassine des lieux d'animaux et le panier de légumes des lapins y sont encore peints. « Le poussin caché » (`js/enquetes.js`) montre le même décor : y ajouter l'objet retiré.
+- Retirer un objet d'un décor ne suffit pas : les images découpées gardent son ombre ou le trou qu'il y laissait. Regarder chaque image du lieu sur un fond uni.
+- Rotation sur Safari : les mesures peuvent arriver en retard et l'écran ne pas être repeint. Ne pas se fier à la seule règle `orientation` : passer par `Rotation` (`js/plein-ecran.js`). `body` est en `position: fixed` pour que la page ne reste pas décalée.
+- Doigt gardé appuyé : une image sous le doigt ouvre le menu de Safari et annule le geste. Les images ont `pointer-events: none` ; un objet à prendre est toujours une zone, pas une image.
+- Croix du plein écran de Safari (60 × 47 px) : une page ne peut ni la déplacer ni la cacher. Tout ce qui va en haut à gauche utilise `--coin`.
+- Objet tenu : `ay` est une fraction de la hauteur de l'image ; donner `k` (hauteur / largeur) dès que l'image n'est pas carrée, sinon l'objet flotte à côté de la main.
+- Demi-tour d'une poule : `q.tour` doit aller jusqu'à 1 même quand le côté a déjà changé, sinon elle reste figée de face.
+- `preparer_poules.py` se lance après `preparer_grands.py`, qui refait le poussin debout.
 - Choisir la carte de mission par `m.id`, car le rang et les noms personnalisés changent. Au démarrage, éviter de décoder toute la série. Garder les icônes de secours pour les futurs ajouts et les écrans courts.
-- Les illustrations des cartes sont dans `docs/`, exclu de la publication. Lors de l’intégration, copier les images choisies dans `images/cartes/` et conserver les icônes pour les missions sans illustration ou si l’espace manque.
+- La démo modifie le cadrage. Ne pas déplacer le corps de la vache dans le jeu sans vérifier les pattes, le bidon et les zones tactiles. Les propositions de cartes restent dans `docs/`, potentiellement public. Le jeu utilise `images/cartes/`.
 - Les poses de référence des animaux ne remplacent pas directement les marionnettes et leurs masques. Les avatars proposés passent du PNG au WebP, vérifier la fonction `avatar` et la liste hors connexion après intégration.
 - L’accueil peut déjà être visible pendant que `sw.js` remplit le cache par groupes de douze ressources. Attendre l’activation avant de tester hors connexion. À chaque nouvelle édition, toute la liste est revérifiée.
 - V12 observée pendant les ajustements — deux fonctions nommées `agrandir` dans `js/jeu.js` empêchent le choix « Grand ». Comparer aussi 800 × 599 et 800 × 600. La commande générale `node --test` inclut les anciennes copies de `outils/versions/`, la suite active seule se lance avec `node --test "tests/*.test.js"`.
@@ -123,7 +159,7 @@
 - Champs : le blé a une hauteur. Trois couches (sol travaillé, blé vu de côté, blé vu de dessus) sont percées à deux hauteurs ; ne pas les réduire à deux, sinon le bord du blé disparaît.
 - Potager : si la caméra ou les bacs changent dans `scenes.py`, recopier dans `BACS` (`js/potager.js`) les valeurs de `potager.json` et celles affichées par `preparer_potager.py`.
 - Le nombre de plants et d'étapes est écrit dans `js/potager.js` et `js/sauvegarde.js` ; un test vérifie qu'ils sont d'accord.
-- Poulailler : les cadres du panier et de la gamelle (`PANIER`, `EAU`) sont écrits à la fois dans `js/poulailler.js` et `preparer_poulailler.py` ; les changer ensemble.
+- Poulailler : le cadre de la gamelle est `EAU`, dans `js/poulailler.js` ; le panier a sa place dans `js/morceaux.js`, écrite par `reprendre_objets.py`.
 - Étable et pré : les cases à frotter (16 × 12) sont écrites dans `js/sauvegarde.js` (`FROTTE`) et `preparer_objets.py` ; les changer ensemble.
 - Étable et pré : les images posées sur le décor ne gardent que les pixels qui changent. Si le décor est recalculé, recalculer aussi ses morceaux.
 - Pré : l'ovale où nagent les canards (`EAU` dans `js/pre.js`) suit la caméra de `pre()` dans `scenes.py`.
@@ -135,3 +171,6 @@
 - Affiché dans un cadre (page d'essai sur claude.ai), le jeu ne peut pas télécharger le fichier de secours.
 - Animaux des ateliers : lancer `preparer_objets.py` et `preparer_lieux.py` avant `preparer_grands.py` et `preparer_petits.py`, qui remplacent leurs anciens animaux. Ces scripts utilisent le `python3` du système (OpenCV), pas celui de Blender.
 - Une ombre dessinée dans l'image d'un animal bouge avec lui : l'ombre doit rester une image à part, posée dessous.
+- Une image de classe `morceau` reste invisible sans la classe `visible` : à ajouter pour tout objet posé hors de `voir()`.
+- `fichiers.js` ne se met pas à jour tout seul : lancer `python3 outils/fichiers.py` après tout changement dans `css/`, `js/` ou `images/`.
+- Gamelle et bol du chat et du chien : si le décor `chat.webp` change, reprendre `DECOUPES` et `POSES` dans `js/repas.js`.

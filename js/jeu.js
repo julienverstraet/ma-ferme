@@ -268,7 +268,8 @@
   function ecranAtelier(id) {
     window.Atelier.regler(ferme().aide);
     const jeuAtelier = { ferme: ferme(), but, retour: but ? retour('missions', 'Ma mission') : id === 'amenager' ? retour('maison', 'La maison') : S.LIEUX.includes(id) || ['route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes'].includes(id) ? retour('lieux', 'Les lieux') : retour(), avecNoms, portrait, enregistrer, rejouer: afficher, aller, peutAller };
-    const e = (enHiver(id, ferme()) || ATELIERS[id]).ecran(jeuAtelier), stop = window.Noms.rencontre(e, id, jeuAtelier), quitter = e.quitter;
+    const e = (enHiver(id, ferme()) || ATELIERS[id]).ecran(jeuAtelier); window.Atelier.cadrer(e, id);
+    const stop = window.Noms.rencontre(e, id, jeuAtelier), quitter = e.quitter;
     e.quitter = () => { stop(); if (quitter) quitter(); };
     return e;
   }
@@ -451,11 +452,14 @@
     if (precedent !== null && precedent !== nom) jeu.focus({ preventScroll: true });
     const vue = nom === 'lieux' && carteVue && precedent !== nom && jeu.querySelector(`[data-lieu="${carteVue}"]`);
     if (vue) { vue.scrollIntoView({ block: 'center' }); vue.focus({ preventScroll: true }); }
-    precedent = nom;
+    precedent = nom; dessineDebout = window.Rotation.debout();
     Sons.ambiance(!ferme() ? '' : ['accueil', 'ferme', 'potager', 'champs', 'pre', 'route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes', 'verger', 'rucher', 'chevre', 'lapins', 'oies', 'marche'].includes(nom) ? ferme().saison : nom);
   }
 
   window.addEventListener('hashchange', afficher);
+  /* Un écran préparé pendant que l'appareil était debout est refait une fois couché. Les autres sont gardés, avec le travail en cours. */
+  let dessineDebout = false;
+  window.Rotation.recouche(() => { if (dessineDebout && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) afficher(); });
   /* Un autre onglet vient d'enregistrer. On garde la ferme ouverte ici ; l'écran ne change que si c'est elle qui a changé. */
   window.addEventListener('storage', (ev) => {
     if (ev.key !== S.CLE) return;

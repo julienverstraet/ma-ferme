@@ -61,5 +61,5 @@
     dessiner(); e.quitter = () => {}; e.essai = { get tenu() { return tenu; }, deplacer: (x, y) => { tenu.x = x; tenu.y = y; suivre(); }, valider };
     return e;
   }
-  window.Amenager = { ecran, couches, NOMS, resume: (f) => { const n = f.amenagement.objets.length; return n ? `${n} objet${n > 1 ? 's' : ''} dans ta ferme` : 'Arbres, banc, barrières…'; } };
+  window.Amenager = { ecran, couches, NOMS, tailles, resume: (f) => { const n = f.amenagement.objets.length; return n ? `${n} objet${n > 1 ? 's' : ''} dans ta ferme` : 'Arbres, banc, barrières…'; } };
 })();

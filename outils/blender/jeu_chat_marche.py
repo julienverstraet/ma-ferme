@@ -1,5 +1,5 @@
-"""Le chat qui se promène sur la vue de la ferme : huit pas, vus de profil, pour chaque pelage. Usage : python jeu_chat_marche.py <dossier de sortie> [essai]
-Sortie : marche-<pelage>.png, huit images de 240 x 180 côte à côte, tête à droite."""
+"""Le chat qui se promène sur la vue de la ferme : huit pas, sous trois angles, pour chaque pelage. Usage : python jeu_chat_marche.py <dossier de sortie> [essai]
+Sortie : marche-<pelage>.png, huit images de 240 x 180 côte à côte, tête à droite, sur trois lignes : de profil, quand il descend vers nous, quand il s'éloigne."""
 import sys, os
 O = sys.argv[1]; ESSAI = len(sys.argv) > 2; os.makedirs(O, exist_ok=True); sys.argv = sys.argv[:1]
 from ferme_lib import *
@@ -40,12 +40,13 @@ for tag in (['roux'] if ESSAI else ROBES):
     corps, tete, pa, pr, p, r = morceaux(tag); L = [[], []]
     objets = [q for q in (corps, tete, pa, pr) if hasattr(q, 'data')]; corps, tete, pa, pr = [getattr(q, 'data', q).copy() for q in (corps, tete, pa, pr)]
     for o in objets: bpy.data.objects.remove(o)
-    bande = Image.new('RGBA', (240 * N, 180))
+    bande = Image.new('RGBA', (240 * N, 540))
     for i in range(N):
         k = 2 * math.pi * i / 8; T = []; z = .006 * math.cos(2 * k)
         T.append(pose(corps, 'c', (0, 0, z))); T.append(pose(tete, 't', (.225, 0, .325 + z + .003 * math.sin(2 * k)), (0, .06, 0))); qu = queue(p, r, math.sin(k)); qu.location = (-.235, 0, .285 + z); T.append(qu)
         # pas à quatre temps : arrière gauche, avant gauche, arrière droit, avant droit
         for d, x, y, dec in ((pr, -.165, -.040, 0), (pa, .145, -.036, .25), (pr, -.165, .040, .5), (pa, .145, .036, .75)): u = (i / 8 + dec) % 1; appui = u < .62; a = (.42 - .84 * u / .62) if appui else (-.42 + .84 * (u - .62) / .38); T.append(pose(d, 'p', (x, y, .222 + (0 if appui else .022 * math.sin(math.pi * (u - .62) / .38))), (0, -a, 0)))
-        camera((-.02, -3.2, 1.05), (-.02, 0, .262), 78); s.camera.data.type = 'ORTHO'; s.camera.data.ortho_scale = .92; f = f'{O}/pas.png'; render(f); bande.paste(Image.open(f).convert('RGBA').resize((240, 180)), (240 * i, 0))
+        for j, (cx, cy) in enumerate(((-.02, -3.2), (2.70, -1.72), (-2.70, -1.72))):
+            camera((cx, cy, 1.05), (-.02, 0, .262), 78); s.camera.data.type = 'ORTHO'; s.camera.data.ortho_scale = .92; f = f'{O}/pas.png'; render(f); bande.paste(Image.open(f).convert('RGBA').resize((240, 180)), (240 * i, 180 * j))
         for o in T: bpy.data.objects.remove(o)
     bande.save(f'{O}/marche-{tag}.png')
