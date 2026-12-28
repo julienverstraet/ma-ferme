@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma ferme · Essai des menus et de la lecture</title>
+<style>
+@font-face{font-family:Andika;src:url(../polices/andika-latin-400-normal.woff2)}
+@font-face{font-family:Andika;src:url(../polices/andika-latin-700-normal.woff2);font-weight:bold}
+*{box-sizing:border-box}
+:root{--ink:#1d3d2c;--paper:#fffdf3;--sun:#ffda5b;--green:#16452e;--gap:clamp(12px,2.4vh,24px);--type:Andika;--size:clamp(26px,2vw,30px)}
+body{margin:0;color:var(--ink);font:20px/1.35 var(--type),system-ui,sans-serif;background:#274934 url(../images/decors/4x3/ferme-printemps.webp) center center/cover fixed}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(17,45,29,.46),transparent 80%),linear-gradient(0deg,#112f20a6,transparent 35%)}
+main{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(16px,4vh,48px) 5vw;gap:var(--gap)}
+button,input{font:inherit;color:inherit}
+button{border:none;background:var(--paper);min-height:62px;min-width:62px;display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:8px 20px;font-size:clamp(20px,1.7vw,25px);font-weight:bold;cursor:pointer;border-radius:20px;box-shadow:0 4px 0 #182c2038;text-align:left}
+button:hover{filter:brightness(.96)}button:active{transform:translateY(2px)}button:focus-visible,input:focus-visible{outline:4px solid #1974d5;outline-offset:4px}
+button img{width:46px;height:46px;object-fit:contain}
+button[aria-pressed=true],.primary{background:var(--sun);box-shadow:0 5px 0 #c88d22}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,4vw,62px);line-height:1.13;letter-spacing:-.04em}
+h2{font-size:clamp(22px,2.2vw,34px);line-height:1.2}
+small{font-weight:400;font-size:clamp(18px,1.55vw,24px);display:block}
+.row,.line{display:flex;gap:var(--gap);align-items:center;justify-content:center;flex-wrap:wrap}
+.line{justify-content:space-between;width:100%}
+.panel{padding:clamp(22px,4vh,54px);width:min(1040px,100%);background:var(--paper);border-radius:34px;display:grid;gap:clamp(18px,3.8vh,38px);box-shadow:0 12px 40px #0f291d40}
+.panel button:not(.primary):not([aria-pressed=true]){background:#e8efd9}
+.home{align-self:flex-start;width:min(490px,54vw);margin-left:2vw;position:relative}
+.home h1{font-size:clamp(48px,5.6vw,86px)}
+.home .primary{justify-content:flex-start;font-size:clamp(25px,2.6vw,40px);gap:20px}
+.home .primary img{width:clamp(70px,8vw,110px);height:clamp(70px,8vw,110px);object-fit:cover;object-position:top;border-radius:50%;background:#fff8ce}
+.home .row>*{flex:1}
+.home .row{gap:12px}
+.home .row button{padding-inline:10px;font-size:clamp(18px,1.5vw,22px)}
+.home .row img{width:34px}
+.badge{font-size:15px;letter-spacing:.08em;text-transform:uppercase;font-weight:bold;color:#4a6943}
+.tools{position:absolute;bottom:4vh;right:4vw;display:grid;gap:12px}
+.tools button{font-size:18px;background:var(--green);color:white;justify-content:flex-start}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
+.grid>button{flex-direction:column;justify-content:center;text-align:center;padding:18px 10px;gap:10px}
+.grid img{height:clamp(66px,13vh,135px);width:100%;object-fit:contain}
+.grid .large{grid-column:span 2}
+.menu{grid-template-columns:repeat(2,1fr)}
+.menu>button{flex-direction:row;justify-content:flex-start;text-align:left;padding:14px 20px}
+.menu img{width:clamp(56px,8vw,100px);height:clamp(56px,9vh,100px)}
+.back{font-size:19px}
+.scene{font-size:var(--size);line-height:1.38;background:#fff;border-radius:22px;border:2px solid #d3ddc8;padding:18px 24px;display:flex;gap:20px;align-items:center}
+.scene img{width:90px;border-radius:18px}
+.scene b{display:block;font-size:1.08em}
+.info{background:var(--green);color:white;display:flex;gap:12px;padding:16px 22px;align-items:center;border-radius:20px;font-size:var(--size);line-height:1.35}
+.range{flex:1;display:flex;align-items:center;gap:12px;font-weight:bold;justify-content:center;white-space:nowrap}input{width:134px;accent-color:var(--green)}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,5vh,50px) 16vw}
+.map button{justify-content:flex-start}
+.map button img{width:70px;height:70px}
+.pill{background:var(--green);color:white;border-radius:20px;padding:12px 20px;font-size:22px}
+.direction{width:100%;display:flex;justify-content:center;align-items:center;gap:20px}
+.direction img{width:clamp(140px,20vw,260px)}
+.arrow{font-size:clamp(45px,9vw,95px);color:#14472e;background:#ffda5b;line-height:1;padding:0 18px 14px;border-radius:20px}
+.arrow.off{visibility:hidden}
+.watch{position:fixed;inset:0;background:#614837 url(../images/decors/4x3/poulailler.webp) center/cover}
+.watch .line{position:absolute;top:3%;left:3%;width:94%;z-index:2}
+.watch .bird{position:absolute;bottom:15%;width:22%;pointer-events:none}
+.watch .bird:first-child{bottom:22%;left:7%;width:19%}
+.watch .bird:nth-child(2){left:37%}
+.watch .bird:nth-child(3){left:72%;bottom:20%}
+.watch .scene{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:min(94%,900px);box-shadow:0 6px 20px #0005}
+.watch .scene button{flex:none}
+.watch .scene p{flex:1}
+.watch [hidden]{display:none}
+@media(max-height:599px){
+ :root{--size:22px;--gap:12px}
+ main{padding:12px 3vw}.panel{padding:16px 22px;border-radius:24px;gap:14px}
+ .home{width:420px;max-width:56vw}.home .primary img{width:64px;height:64px}
+ .home .primary{font-size:25px}.home .row button{font-size:17px}
+ h1{font-size:29px}h2{font-size:22px}.home h1{font-size:46px}
+ button,.back{font-size:18px;padding:5px 14px;min-height:60px;border-radius:16px}
+ .line .row,.row{gap:10px}.grid>button{padding:10px;gap:5px}
+ .grid img{height:65px}.menu img{width:54px;height:54px}.grid small{font-size:16px}
+ .scene,.info{padding:9px 14px;gap:12px}.scene img{width:65px}.map{gap:12px 12vw}.map button img{width:50px;height:50px}
+ .tools{bottom:6vh}.direction img{width:130px}
+}
+@media(max-width:740px){.home{max-width:100%;width:100%;margin:0}.tools{position:static;display:flex;flex-wrap:wrap}.grid,.map{grid-template-columns:1fr;gap:14px}.grid .large{grid-column:auto}.scene img{display:none}.range{flex-wrap:wrap}.line{justify-content:center}}
+</style>
+<main id="vue"></main>
+<script>
+'use strict';
+const vue=document.getElementById('vue'),root=document.documentElement;
+const node=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+const img=id=>{const e=node('img');e.src='../images/'+(id.includes('/')?id:'icones/'+id+'.png');e.alt='';return e};
+const btn=(ico,label,fn,cls='',sub='')=>{const e=node('button',cls,ico.startsWith('@')?img(ico.slice(1)):ico,node('span','',label,sub?node('small','',sub):''));e.type='button';e.onclick=fn;return e};
+const row=(...kids)=>node('div','row',...kids), line=(...kids)=>node('div','line',...kids);
+const draw=(...els)=>{vue.replaceChildren(...els);window.scrollTo(0,0)};
+const panel=(title,back,...items)=>draw(node('section','panel',line(node('h1','',title),btn('←','Retour',back,'back')),...items));
+const profiles=[['Léa',2,'Printemps'],['Noé',1,'Été']];
+let who=0, family='Andika', size=innerHeight<600?22:innerWidth<=1100?26:28;
+const face=i=>'@avatars/avatar'+profiles[i][1]+'.png';
+function home(first=false){
+ const p=profiles[who];
+ draw(node('section','panel home',node('span','badge','Aperçu · données fictives'),node('h1','','Ma ferme'),
+ first?btn('@maison','Jouer',create,'primary','Crée ton fermier'):btn(face(who),'Continuer',map,'primary',p[0]+' · '+p[2]),
+ row(first?btn('@carotte','Découvrir',()=>home(false)):btn('@maison','Mes fermes',saves),btn('⚙','Parents',parents))),
+ node('div','tools',btn('Aa','Lecture',()=>reading(()=>home(first))),btn(first?'↩':'✧',first?'Avec une ferme':'Première visite',()=>home(!first))));
+}
+function saves(){
+ const cards=profiles.map(([name,id,s],i)=>btn(face(i),name,()=>{who=i;map()},i===who?'primary':'',s));
+ if(cards.length<3)cards.push(btn('@maison','Nouvelle ferme',create,'','Place libre'));
+ panel('Mes fermes',()=>home(),node('div','grid',...cards))
+}
+function create(){
+ panel('Mon fermier',()=>home(),node('p','','Choisis un exemple pour cet aperçu.'),node('div','grid',...[['Lou',3],['Malo',4],['Camille',2]].map(([n,id])=>btn('@avatars/avatar'+id+'.png',n,()=>{profiles[2]=[n,id,'Printemps'];who=2;map()}))))
+}
+function parents(){panel('Parents',()=>home(),btn('Aa','Police et taille des textes',()=>reading(parents),'primary'),node('p','','Dans le jeu, les sauvegardes et les réglages de son resteraient ici. Cette maquette ne lit et ne modifie aucune partie.'))}
+function map(){
+ draw(line(btn('@maison','Accueil',()=>home()),node('b','pill',profiles[who][0]+' · '+profiles[who][2]),btn('Aa','Lecture',()=>reading(map))),
+ node('div','map',btn('@maison','La maison',house),btn('@semoir','Les champs',fields,'primary'),btn('@vache','L’étable',()=>reading(map)),btn('@poule','Le poulailler',watch),btn('@mouton','Le pré',()=>reading(map,'mouton')),btn('@carotte','Le potager',()=>reading(map,'carotte'))),
+ node('span','pill','Aperçu des menus · touche un lieu'))
+}
+function watch(){
+ const birds=['caramel-debout','plume-picore','reglisse-debout'].map(id=>{const b=img('poulailler/'+id+'.webp');b.className='bird';return b});
+ const info=btn('ⓘ','Message',()=>toggle(true)),close=btn('×','Fermer',()=>toggle(false),'primary');
+ const bubble=node('div','scene',img('portraits/caramel.webp'),node('p','','Les poules ont bien mangé.'),close);
+ function toggle(open){bubble.hidden=!open;info.hidden=open;(open?close:info).focus({preventScroll:true})}
+ info.hidden=true;
+ draw(node('section','watch',...birds,line(btn('←','La ferme',map),info),bubble));
+}
+function house(){
+ panel('La maison',map,node('div','grid menu',
+ btn(face(who),'Mon fermier',()=>panel('Mon fermier',house,node('div','scene',img(face(who).slice(1)),node('b','',profiles[who][0])),btn('Aa','Lecture',()=>reading(house)))),btn('@carotte','Mon carnet',()=>reading(house,'carotte')),
+ btn('@fleurs','Les saisons',()=>reading(house,'fleurs')),btn('@nichoir','Mes surprises',()=>reading(house,'nichoir'))),
+ row(btn('@maison','Mes fermes',saves),btn('⚙','Parents',parents)))
+}
+function fields(){
+ panel('Les champs',map,node('div','grid',
+ btn('@charrue','Champ du haut',()=>preview(0),'','Labourer'),
+ btn('@semoir','Champ du milieu',()=>preview(1),'primary','Semer du maïs'),
+ btn('@grain','Champ du bas',()=>preview(2),'','Le blé pousse')))
+}
+function preview(n){
+ const names=['Champ du haut','Champ du milieu','Champ du bas'], tasks=['Labourer','Semer du maïs','Le blé pousse'];
+ panel(names[n],fields,node('div','scene',img(['charrue','semoir','grain'][n]),node('div','',node('b','',tasks[n]),['Tracteur et charrue','Tracteur et semoir','Le champ se repose.'][n])),
+ row(n===2?btn('@maison','La ferme',map):btn('▶','Conduire',()=>drive(n),'primary'),btn('@semoir','Autre champ',fields)))
+}
+function drive(n,rev=false){
+ const a=btn('→','Avancer',()=>drive(n,false)),b=btn('←','Reculer',()=>drive(n,true));
+ a.setAttribute('aria-pressed',String(!rev));b.setAttribute('aria-pressed',String(rev));
+ panel('Repère de conduite',()=>preview(n),node('div','direction',node('b',rev?'arrow':'arrow off','‹‹'),img('tracteur-bleu'),node('b',rev?'arrow off':'arrow','››')),
+ node('div','info','',rev?'Garde le doigt derrière le tracteur.':'Garde le doigt devant le tracteur.'),row(a,b,btn('@semoir','Les champs',fields)))
+}
+function reading(back,topic='vache'){
+ const texts={vache:['Marguerite','Passe la brosse sur les taches de boue.','Prends la brosse sur la barrière.'],poule:['Caramel','Elle cache deux œufs dans son nid.','Soulève doucement Caramel.'],carotte:['Mon carnet','La carotte est une racine.','Quelle partie de la carotte mange-t-on ?'],fleurs:['Le printemps','Les poussins sont nés !','Sème le maïs dans le champ du milieu.'],nichoir:['Le nichoir','Les oiseaux ont une nouvelle maison.','Regarde le nichoir près de la maison.']};
+ texts.mouton=['Le pré','Les moutons sont prêts pour la tonte.','Prends la tondeuse sur la souche.'];
+ const [title,desc,action]=texts[topic],range=node('input'),out=node('output'),choice=[];
+ range.type='range';range.min=20;range.max=34;range.step=2;range.value=size;range.setAttribute('aria-label','Taille du texte');
+ const apply=()=>{root.style.setProperty('--type',family);root.style.setProperty('--size',size+'px');out.textContent=size+' px';choice.forEach(([b,n])=>b.setAttribute('aria-pressed',String(family===n)))};
+ range.oninput=()=>{size=+range.value;apply()};
+ for(const [name,value] of [['Andika','Andika'],['Système','system-ui'],['Verdana','Verdana']])choice.push([btn('Aa',name,()=>{family=value;apply()}),value]);
+ panel('Lecture',back,node('div','info',action),node('div','scene',img(topic==='vache'?'portraits/marguerite.webp':topic),node('div','',node('b','',title),desc)),
+ row(...choice.map(c=>c[0]),node('label','range',range,out)));apply()
+}
+home();
+</script>
+</html>

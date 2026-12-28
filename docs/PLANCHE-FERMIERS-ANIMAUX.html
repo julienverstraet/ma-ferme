@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma ferme · Les fermiers et les animaux</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1f4133;background:#fbf8ee;font:16px/1.35 "Segoe UI",sans-serif}main{max-width:1320px;margin:auto;padding:26px 4vw 32px}
+h1,h2,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.03em}h1{font-size:clamp(28px,3.2vw,45px)}h2{font-size:29px}header,.row,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:17px}.kicker{font-size:12px;letter-spacing:.18em;font-weight:750;color:#9e4e32;text-transform:uppercase}.row{margin:22px 0 11px}.row p{font-size:14px;color:#516c60}.controls{gap:7px}
+button,a{color:inherit}button{font:600 14px "Segoe UI",sans-serif;padding:11px 16px;border:1px solid #becbb6;border-radius:26px;background:#fffef9;cursor:pointer}button[aria-pressed=true]{color:white;background:#225842;border-color:#225842}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+figure{margin:0;background:#fffef9;border-radius:19px;overflow:hidden;border:1px solid #e5e3d6;position:relative}
+a{display:block;text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid #c2582b;outline-offset:-3px}
+img{display:block;max-width:100%;object-fit:contain}
+.avatars a{background:var(--c);display:grid;justify-items:center}.avatars img{height:clamp(154px,19vw,252px);max-width:100%;object-fit:contain;object-position:50% bottom}
+.avatars figure::after{content:attr(data-id);position:absolute;left:11px;top:11px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#fffaf0;color:#2c4537;font-weight:bold;font-size:13px;pointer-events:none}
+.family{display:flex;align-items:flex-end;justify-content:center;gap:0;padding:4px 8px 0;background:linear-gradient(180deg,#f1f3df,#e3ebd0);height:clamp(105px,11vw,154px)}
+.family a{width:61%;height:100%}.family a+a{width:39%;height:67%}.family img{height:100%;width:100%;object-fit:contain;object-position:center bottom}
+figcaption{font-size:15px;text-align:center;padding:8px 5px 10px;font-weight:600}
+.more{margin-top:14px;display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}.more .family{height:105px;background:#f3e7d4}.more .family a{height:100%;width:100%}
+.compact{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.compact img{width:100%;height:123px;object-fit:contain}.compact a{background:#e8efdf}
+.poses a{background:#f6eedc}.dark .family,.dark .avatars a,.dark .compact a{background:#31483e}
+.pastilles{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px}.pastilles img{width:48px;height:48px;border-radius:50%;background:#e1e9d8}
+footer{padding-top:20px;text-align:center;color:#506659;font-size:14px}
+@media(max-width:850px){.grid{gap:8px}.compact{grid-template-columns:repeat(3,1fr)}.more{grid-template-columns:1.6fr 1fr 1fr}figcaption{font-size:13px}.family{height:102px}.avatars img{height:16vw}.more .family{height:84px}}
+@media(max-width:630px){main{padding:18px 10px}.grid,.compact,.more{grid-template-columns:repeat(2,1fr)}.more figure:first-child{grid-column:span 2}.avatars img{height:40vw}h2{font-size:25px}.row p{font-size:13px}}
+</style>
+<main>
+<header><div><p class="kicker">Ma ferme &nbsp; / &nbsp; Étude de personnages</p><h1>Les fermiers et les animaux</h1></div>
+<div class="controls"><button id="avant" aria-pressed="false">Anciens portraits</button><button id="apres" aria-pressed="true">Nouveaux portraits</button><button id="fond" aria-pressed="false">Fond sombre</button></div></header>
+<div id="avatars" class="grid avatars"></div>
+<div class="row"><h2>Les familles de la ferme</h2><p>Huit familles · poses de référence</p></div>
+<div class="grid" id="familles"></div>
+<div id="plus" class="more"></div>
+<div class="row"><h2>Les portraits du profil</h2><p>Les boutons en haut comparent les portraits avec les fichiers du jeu local.</p></div>
+<div class="compact" id="profils"></div>
+<div class="row"><h2>Autres poses</h2><p>Variantes de robe et de posture</p></div>
+<div class="compact poses" id="poses"></div>
+<div class="row"><h2>Dans les petites pastilles</h2><div class="pastilles" id="pastilles"></div></div>
+<footer>Ouvre une image pour la voir à sa taille d’origine. Les proportions entre animaux sont illustratives.</footer>
+</main>
+<script>
+const el=(tag,c)=>{const a=document.createElement(tag);if(c)a.className=c;return a},get=id=>document.getElementById(id);
+const poses='animaux-realistes/poses/',petits='animaux-realistes/petits/',profiles='animaux-realistes/portraits/';
+function photo(path,name,old){let a=el('a'),im=el('img');im.alt=name;im.src=a.href=path;if(old){im.dataset.old=old;im.dataset.modern=path}a.append(im);return a}
+function card(id,images,label,box){let f=el('figure'),l=el('figcaption'),b=el('div',box);l.textContent=label;b.append(...images);f.append(b,l);get(id).append(f);return f}
+const colors=['#f5dfc4','#e7edcc','#dce9e5','#f4e3df']
+for(let i=1;i<=4;i++){let f=el('figure');f.dataset.id='0'+i;f.style.setProperty('--c',colors[i-1]);for(let box of [f,get('pastilles')])box.append(photo('avatars-realistes/avatar'+i+'.webp','Fermier '+i,'../images/avatars/avatar'+i+'.png'));get('avatars').append(f)}
+const pose=n=>photo(poses+n+'.webp',n),petit=n=>photo(petits+n+'.webp',n);
+for(const [a,b,t] of [['marguerite','veau','Vache et veau'],['poney','poulain','Poney et poulain'],['mouton','agneau','Mouton et agneau'],['chevre','chevreau','Chèvre et chevreau'],['lapin','lapereau','Lapin et lapereau'],['oie','oison','Oie et oison'],['caramel','poussin','Poule et poussin'],['cane','caneton','Cane et caneton']])card('familles',[pose(a),['poussin','caneton'].includes(b)?pose(b):petit(b)],t,'family');
+card('plus',['chien-noir','chien-brun','chien-fauve'].map(pose),'Un seul chien adulte · trois robes au choix','family');
+card('plus',[pose('chat')],'Chat adulte','family');
+card('plus',[petit('larve-abeille')],'Rucher · détail d’une alvéole','family');
+for(const [n,t] of Object.entries({marguerite:'Marguerite',lapin:'Lapin',oie:'Oie',chevre:'Chèvre',poney:'Poney',caramel:'Caramel',plume:'Plume',reglisse:'Réglisse',noisette:'Noisette',rubis:'Rubis'}))card('profils',[photo(profiles+n+'.webp',t,'../images/portraits/'+n+'.webp')],t);
+for(const [n,t] of Object.entries({plume:'Plume',reglisse:'Réglisse',noisette:'Noisette',rubis:'Rubis',colvert:'Colvert','mouton-tondu':'Mouton tondu','lapin-broute':'Lapin qui broute','lapereau-dort':'Lapereau endormi'}))card('poses',[n==='lapereau-dort'?petit(n):pose(n)],t)
+function mode(old){for(const img of document.querySelectorAll('[data-old]')){img.src=img.parentNode.href=old?img.dataset.old:img.dataset.modern}get('avant').setAttribute('aria-pressed',String(old));get('apres').setAttribute('aria-pressed',String(!old))}
+get('avant').onclick=()=>mode(true);get('apres').onclick=()=>mode(false);get('fond').onclick=()=>get('fond').setAttribute('aria-pressed',String(document.body.classList.toggle('dark')))
+</script></html>

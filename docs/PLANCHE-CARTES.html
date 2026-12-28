@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma ferme · Les cartes illustrées</title>
+<style>
+@font-face{font-family:Andika;src:url(../polices/andika-latin-400-normal.woff2)}
+@font-face{font-family:Andika;font-weight:700;src:url(../polices/andika-latin-700-normal.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f4e9;color:#203e34;font:17px/1.35 Andika,sans-serif}
+main{width:min(1160px,93%);margin:auto;padding:32px 0}
+header,footer,.legende{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+small{display:flex;align-items:center;gap:9px;letter-spacing:.14em;text-transform:uppercase;font-size:13px;font-weight:bold;color:#596b54}
+small:before{content:"";width:20px;height:12px;background:#d69827;border-radius:20px 0}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.16;margin:6px 0 8px;letter-spacing:-.03em}
+p{margin:0;color:#526357}
+h2{display:flex;align-items:center;gap:13px;font-size:24px;margin:26px 0 12px}
+h2 span{color:#995119;font-size:16px;letter-spacing:.04em}
+h2:after{content:"";height:1px;flex:1;background:#d2d7c6}
+button,a{font:inherit;color:inherit;font-weight:bold;cursor:pointer}
+button{border:none;background:none;padding:0;min-height:60px}
+.pill{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;color:white;background:#22553f;border-radius:32px}
+.pill[aria-pressed=true]{background:#854319}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.4vw,20px)}
+.carte{border-radius:20px;box-shadow:0 3px 0 #d9d4c2,0 6px 12px #50351b0c;overflow:hidden;background:#fffef9;display:flex;align-items:center;flex-direction:column;text-wrap:balance}
+.carte img{width:100%;height:auto;display:block}
+.carte b{padding:10px 6px;display:grid;place-items:center;flex:1;font-size:clamp(18px,1.6vw,21px)}
+button:focus-visible,a:focus-visible,button:hover{outline:3px solid #b67419;outline-offset:3px}
+.compact .grid{grid-template-columns:repeat(2,1fr)}
+.compact .carte{flex-direction:row;text-align:left}
+.compact .carte img{width:min(37%,132px)}
+.compact .carte b{justify-items:start;padding:8px 14px}
+footer{margin-top:32px;border-top:1px solid #c8cdbb;padding-top:20px;font-size:16px}
+dialog{padding:0;border:0;border-radius:20px;max-width:94vw;background:#fffef9;color:inherit}
+dialog::backdrop{background:#10241ee0}
+dialog img{display:block;width:min(420px,94vw,calc((100dvh - 94px)*1.5));height:auto;margin:auto}
+.legende{padding:8px 12px;font-weight:bold;flex-wrap:nowrap}
+.legende .pill{min-width:60px;padding:0;font-size:30px}
+@media(max-height:599px),(max-width:899px){
+ main{padding:14px 0} header{gap:10px} .grid{grid-template-columns:repeat(2,1fr)}
+ h2{margin:18px 0 8px;font-size:21px} .carte{border-radius:14px}
+ .compact .carte b{padding:6px 9px} header p{font-size:15px}
+}
+@media(max-width:540px){.compact .grid{grid-template-columns:1fr}.carte b{font-size:16px}}
+</style>
+<main id="haut">
+  <header>
+    <div><small>Ma ferme &nbsp; / &nbsp; Planche graphique</small>
+    <h1>Les cartes illustrées</h1>
+    <p>Touche une carte pour voir l’image en grand. <a href="#missions">Voir les 26 missions ↓</a></p></div>
+    <button class="pill" id="mode" type="button" aria-pressed="false"><svg width="24" height="22" viewBox="0 0 24 22" fill="currentColor" aria-hidden="true"><path d="M1 2h7v7H1zM1 13h7v7H1zM11 4h12v3H11zM11 15h12v3H11z"/></svg>Vue compacte</button>
+  </header>
+  <section>
+    <h2><span>01</span>La maison</h2>
+    <div class="grid">
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/carnet.webp" width="420" height="280" alt=""><b>Mon carnet</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/album.webp" width="420" height="280" alt=""><b>Mon album</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/surprises.webp" width="420" height="280" alt=""><b>Mes surprises</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/amenager.webp" width="420" height="280" alt=""><b>Aménager ma ferme</b></button>
+    </div>
+  </section>
+  <section>
+    <h2><span>02</span>Les autres lieux</h2>
+    <div class="grid">
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/animaux.webp" width="420" height="280" alt=""><b>Les animaux</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/cultures.webp" width="420" height="280" alt=""><b>Les cultures</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/produits.webp" width="420" height="280" alt=""><b>Fabriquer et vendre</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/machines.webp" width="420" height="280" alt=""><b>Les machines</b></button>
+    </div>
+  </section>
+  <section>
+    <h2 id="missions"><span>03</span>Les 26 missions</h2>
+    <div class="grid">
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/panier-voisine.webp" width="420" height="280" alt=""><b>Le panier de la voisine</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/poules.webp" width="420" height="280" alt=""><b>Des nids tout neufs</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/ble-moulin.webp" width="420" height="280" alt=""><b>Le blé au moulin</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/champ-mais.webp" width="420" height="280" alt=""><b>Un champ de maïs</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/soupe.webp" width="420" height="280" alt=""><b>Une bonne soupe</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/moisson.webp" width="420" height="280" alt=""><b>La moisson</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/planter.webp" width="420" height="280" alt=""><b>Un nouveau pommier</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/pommes.webp" width="420" height="280" alt=""><b>La fête des pommes</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/preparer-hiver.webp" width="420" height="280" alt=""><b>Avant l’hiver</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/oiseaux.webp" width="420" height="280" alt=""><b>Les oiseaux ont faim</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/deux-amis.webp" width="420" height="280" alt=""><b>Deux amis à soigner</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/douze-oeufs.webp" width="420" height="280" alt=""><b>Deux boîtes d’œufs</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/marche.webp" width="420" height="280" alt=""><b>Jour de marché</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/abeilles.webp" width="420" height="280" alt=""><b>L’or des abeilles</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/pain.webp" width="420" height="280" alt=""><b>Le pain du matin</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/roue.webp" width="420" height="280" alt=""><b>La roue abîmée</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/bon-outil.webp" width="420" height="280" alt=""><b>Le bon outil</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/bonnet.webp" width="420" height="280" alt=""><b>Un bonnet bien chaud</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/fromager.webp" width="420" height="280" alt=""><b>Le fromager</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/gouter.webp" width="420" height="280" alt=""><b>Le grand goûter</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/plants.webp" width="420" height="280" alt=""><b>Les plants de la serre</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/paille-etable.webp" width="420" height="280" alt=""><b>De la paille pour l’étable</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/ami-poney.webp" width="420" height="280" alt=""><b>Un poney tout propre</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/ami-chevre.webp" width="420" height="280" alt=""><b>Le lait de la chèvre</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/ami-lapins.webp" width="420" height="280" alt=""><b>Le repas des lapins</b></button>
+      <button class="carte" type="button" aria-haspopup="dialog"><img src="cartes-illustrees/ami-oies.webp" width="420" height="280" alt=""><b>Les œufs des oies</b></button>
+    </div>
+  </section>
+  <footer><p>34 illustrations WebP · 420 × 280 px · 729 ko au total</p><a href="#haut">Haut de page ↑</a><a href="CARTES-ILLUSTREES-CLAUDE-CODE.md">Note pour Claude Code ↗</a></footer>
+</main>
+<dialog aria-labelledby="titre"><img alt=""><div class="legende"><span id="titre"></span><button type="button" aria-label="Fermer" class="pill">×</button></div></dialog>
+<script>
+const mode = document.querySelector('#mode'), grand = document.querySelector('dialog');
+mode.onclick = () => mode.setAttribute('aria-pressed',String(document.body.classList.toggle('compact')));
+for (const carte of document.querySelectorAll('.carte')) carte.onclick = () => {
+  grand.querySelector('img').src = carte.querySelector('img').src;
+  document.querySelector('#titre').textContent = carte.textContent;
+  grand.showModal();
+};
+grand.querySelector('button').onclick = () => grand.close();
+grand.onclick = e => { if (e.target === grand) grand.close(); };
+</script>
+</html>

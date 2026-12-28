@@ -1,0 +1,27 @@
+# Sauvegardes et rendus de travail, gardés sur le PC
+outils/versions/
+images-inutiles*/
+rendus*/
+
+# Python et Node
+__pycache__/
+*.pyc
+node_modules/
+
+# Fichiers temporaires
+*.tmp
+*.bak
+*.log
+
+# Secrets
+.env
+*.pem
+*.key
+
+# Windows, macOS et éditeurs
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+.claude/
