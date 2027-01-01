@@ -88,7 +88,7 @@
   const ECRAN_PROJET = { village: 'village', bonnet: 'tricot', album: 'paires' };
   function allerProjet(famille, ecran, produit) {
     const f = ferme(), c = f.projets.village.cours, V = famille === 'village' && c; f.projets.vu = famille;
-    but = { ecran, projet: famille, produit, retour: ECRAN_PROJET[famille], nom: V ? window.Projets.IDEES[c.id].nom : famille === 'bonnet' ? 'Mon bonnet' : 'Mon album', long: V ? `Retour ${AU_PROJET[c.id]}` : famille === 'bonnet' ? 'Retour au bonnet' : 'Retour à l’album', icone: V ? 'l-marche' : famille === 'bonnet' ? 'pelote' : 'maison', avant: produit ? S.stock(f, produit) : 0, eu: false }; aller(ecran);
+    but = { ecran, projet: famille, produit, retour: ECRAN_PROJET[famille], nom: V ? window.Projets.idee(c.id).nom : famille === 'bonnet' ? 'Mon bonnet' : 'Mon album', long: V ? `Retour ${AU_PROJET[c.id] || 'à ma commande'}` : famille === 'bonnet' ? 'Retour au bonnet' : 'Retour à l’album', icone: V ? 'l-marche' : famille === 'bonnet' ? 'pelote' : 'maison', avant: produit ? S.stock(f, produit) : 0, eu: false }; aller(ecran);
   }
   /* Le produit que l'on venait chercher est rangé : le retour vers le projet s'allume. */
   function rapporter() {
@@ -259,7 +259,8 @@
 
   /* Les nouveaux lieux et les soins aux animaux gagnés (js/parcours.js), et la route des livraisons. */
   const LIEUX = Object.fromEntries(S.LIEUX.map((id) => [id, { ecran: (jeu) => window.Parcours.ecran(id, jeu), resume: (_, noms, f) => avecNoms(window.Parcours.resume(id, f)) }]));
-  const ATELIERS = { poulailler: window.Poulailler, potager: window.Potager, champs: window.Champs, etable: window.Etable, pre: window.Pre, ...LIEUX, route: window.Route, chat: { ...LIEUX.chat, ecran: window.Petits.ecranChat }, cour: window.Cour, tuyaux: window.Construire.tuyaux, enclos: window.Construire.enclos, remorque: window.Remorque, chien: window.Chien, enquetes: window.Enquetes, amenager: window.Amenager, ...window.Maison.JEUX,
+  const LENTS = (L) => Object.fromEntries(L.map(([id, M, sous]) => { const la = () => (sous ? window[M][sous] : window[M]); return [id, { ecran: (jeu) => la().ecran(jeu), resume: (...x) => la().resume(...x) }]; }));      // arrivés après le premier écran (js/suite.js)
+  const ATELIERS = { poulailler: window.Poulailler, potager: window.Potager, champs: window.Champs, etable: window.Etable, pre: window.Pre, ...LIEUX, chat: { ...LIEUX.chat, ecran: window.Petits.ecranChat }, ...LENTS([['route', 'Route'], ['cour', 'Cour'], ['tuyaux', 'Construire', 'tuyaux'], ['enclos', 'Construire', 'enclos'], ['remorque', 'Remorque'], ['chien', 'Chien'], ['enquetes', 'Enquetes']]), amenager: window.Amenager, ...window.Maison.JEUX,
     /* Les trois projets arrivent à la demande (js/suite.js). */
     ...Object.fromEntries([['village', 'Village'], ['tricot', 'Tricot'], ['paires', 'Paires']].map(([id, M]) => [id, { ecran: (jeu) => window[M].ecran(jeu), resume: (_, n, f) => window.Projets.avancement(f, { village: 'village', tricot: 'bonnet', paires: 'album' }[id]).geste }])), fete: { ecran: (jeu) => window.Fete.ecran(jeu) } };
   /* Un animal qui n'est pas encore arrivé à la ferme n'a pas de soins. */
@@ -285,6 +286,7 @@
   let famille = null, carteVue = null;
   const changerFamille = (id) => { famille = id; carteVue = null; afficher(); jeu.focus({ preventScroll: true }); };
   function ecranLieux() {
+    if (!window.Suite.prete('lieux')) return ecranAttente('lieux');
     const f = ferme(), D = window.Parcours.DEFS, ouverts = (l) => l.filter(peutAller);
     const carte = (id) => {
       const nom = NOMS[id] || D[id].nom, dort = D[id] && D[id].ferme && D[id].ferme(f);

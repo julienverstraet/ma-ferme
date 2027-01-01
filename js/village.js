@@ -52,26 +52,52 @@
   }
 
   /* --- 1. Choisir --- */
+  /* Prendre une commande. S'il y en a déjà une, rien ne change sans un oui. */
+  function commander(jeu, L, id) {
+    const c0 = jeu.ferme.projets.village.cours, niveau = (g) => Math.min(2, g.projets.village.faits); if (!c0) { valider(jeu, L, (g) => S.commander(g, id, niveau(g)), () => jeu.rejouer()); return; }
+    jeu.demander('Changer de commande ?', `Tu laisses « ${P.idee(c0.id).nom} ». Tes produits restent dans ta réserve, et ton étal garde sa décoration.${c0.etape === 'preparer' ? '' : ' Tes caisses seront à ranger de nouveau.'}`, 'Oui, changer', 'retourner', () => valider(jeu, L, (g) => S.remplacerCommande(g, id, niveau(g)), () => jeu.rejouer()));
+  }
+  /* Le marché sur mesure : un habitant donne deux idées, l'enfant cherche un produit pour chacune. Plusieurs réponses sont bonnes, et toutes se font vraiment aujourd'hui. */
+  function composer(jeu) {
+    const f = jeu.ferme, v = f.projets.village, m = P.surMesure(f); if (!m) return choisir(jeu);
+    const decor = fond(); decor.append(...dessinDecor(v.decor)); const L = socle(jeu, decor), pris = [null, null], mot = `${m.familles[0][0]}. Et ${minuscule(m.familles[1][0])}.`;
+    const souhaits = m.familles.map(([nom]) => h('div.souhait', {}, h('span', {}, nom), h('i', {}))), choix = h('div.choix-produits', { role: 'group', 'aria-label': 'Les produits' }), dit = h('p.reponse-mesure', { role: 'status' }, 'Touche deux produits.');
+    const dire = (t) => { dit.textContent = t; window.Voix.dire(t); }, va = (a, b) => m.paires.some((p) => p[0] === a && p[1] === b);
+    const fini = bouton('C’est décidé', 'ok', () => { window.Voix.arreter(); commander(jeu, L, P.composer(pris[0], pris[1], m.trace, m.d)); }, '.premier');
+    function toucher(k) {
+      const i = m.familles.findIndex(([, l]) => l.includes(k)), nom = P.PORTIONS[k][0].replace(/^./, (x) => x.toUpperCase()); window.Sons.jouer('prendre', .5);
+      if (i < 0) { dire(`${nom} ? Ce n’est pas une de ses deux idées. Cherche encore.`); return; }
+      const essai = pris.slice(); essai[i] = pris[i] === k ? null : k; if (essai[0] && essai[1] && !va(...essai)) { dire('Tu ne peux pas préparer les deux en ce moment. Essaie un autre produit.'); return; }
+      pris[i] = essai[i]; dire(pris[0] && pris[1] ? `${P.PORTIONS[pris[0]][0].replace(/^./, (x) => x.toUpperCase())} et ${P.PORTIONS[pris[1]][0]} : c’est une bonne idée !` : pris[i] ? 'Oui ! Cherche l’autre produit.' : 'Touche deux produits.'); maj();
+    }
+    /* Mélangés, toujours dans le même ordre pour la même commande. */
+    const L1 = [...new Set([...m.familles[1][1], ...m.autres, ...m.familles[0][1]])].sort((a, b) => a.localeCompare(b)), T = L1.map((_, i) => L1[(i + v.faits) % L1.length]);
+    choix.append(...T.map((k) => { const b = h('button.produit-mesure', { type: 'button', onclick: () => toucher(k) }, R().dessin(k), h('small', {}, P.PORTIONS[k][0])); b.dataset.k = k; return b; }));
+    function maj() { souhaits.forEach((s, i) => { s.classList.toggle('faite', Boolean(pris[i])); s.lastChild.replaceChildren(pris[i] ? R().dessin(pris[i]) : '?'); }); for (const b of choix.children) b.setAttribute('aria-pressed', String(pris.includes(b.dataset.k))); fini.disabled = !(pris[0] && pris[1]); }
+    maj(); L.consigne.dire('Compose ta commande.'); L.panneau('Un habitant voudrait…', mot, h('div.sur-mesure', {}, h('div.souhaits', {}, souhaits), choix, dit), [bouton('Retour', 'retour', () => { window.Voix.arreter(); jeu.montrer(v.cours ? 'autres' : null); }, '.doux'), fini]);
+    L.e.classList.add('a-composer'); L.e.essai = { m, toucher, pris }; return L.e;
+  }
   let page = 0; const petit = window.matchMedia('(max-height: 599px), (max-width: 899px)');
   function choisir(jeu, autres = false) {
     const f = jeu.ferme, v = f.projets.village, decor = fond(); decor.append(...dessinDecor(v.decor)); const L = socle(jeu, decor);
     const c0 = v.cours, O = P.offres(f); if (!c0 && O.join() !== v.offres.join()) { v.offres = O; jeu.enregistrer(); }
     /* Regarder les autres idées ne change rien : la commande commencée attend, jusqu'à ce que l'enfant dise oui. */
     const T = P.possibles(f).filter((id) => !c0 || id !== c0.id), par = petit.matches ? 2 : 3, pages = Math.max(1, Math.ceil(T.length / par)); page %= pages; const vus = autres ? T.slice(page * par, page * par + par) : O;
-    const question = !autres ? 'Que veux-tu préparer ?' : !T.length ? 'Il n’y a pas d’autre idée en ce moment.' : c0 ? `« ${P.IDEES[c0.id].nom} » t’attend. Voici les autres idées.` : 'Choisis l’idée qui te plaît.'; L.consigne.dire(question);
-    const prendre = (id) => { const niveau = (g) => Math.min(2, g.projets.village.faits); if (!c0) { valider(jeu, L, (g) => S.commander(g, id, niveau(g)), () => jeu.rejouer()); return; } jeu.demander('Changer de commande ?', `Tu laisses « ${P.IDEES[c0.id].nom} ». Tes produits restent dans ta réserve, et ton étal garde sa décoration.${c0.etape === 'preparer' ? '' : ' Tes caisses seront à ranger de nouveau.'}`, 'Oui, changer', 'retourner', () => valider(jeu, L, (g) => S.remplacerCommande(g, id, niveau(g)), () => jeu.rejouer())); };
-    const carte = (id) => { const q = P.IDEES[id], c = P.chemin(f, q.besoin), encore = v.traces.includes(id); return h('button.champ-carte.idee', { type: 'button', onclick: () => { window.Voix.arreter(); prendre(id); } }, h('b', {}, q.nom), image(`images/cartes/village-${id}.webp`, '', 'illustration'), h('span', {}, q.demande), h('small.etat.' + c.etat, {}, trace(c.etat === 'pret' ? 'ok' : 'route'), c.etat === 'pret' ? 'Déjà prêt' : 'À préparer', encore ? null : h('i.cadeau', { title: P.ELEMENTS[q.trace].nom }, trace('cadeau')))); };
+    const question = !autres ? 'Que veux-tu préparer ?' : !T.length ? 'Il n’y a pas d’autre idée en ce moment.' : c0 ? `« ${P.idee(c0.id).nom} » t’attend. Voici les autres idées.` : 'Choisis l’idée qui te plaît.'; L.consigne.dire(question);
+    const prendre = (id) => commander(jeu, L, id);
+    const carte = (id) => { const q = P.idee(id), c = P.chemin(f, q.besoin), encore = v.traces.includes(id); return h('button.champ-carte.idee', { type: 'button', onclick: () => { window.Voix.arreter(); prendre(id); } }, h('b', {}, q.nom), image(`images/cartes/village-${id}.webp`, '', 'illustration'), h('span', {}, q.demande), h('small.etat.' + c.etat, {}, trace(c.etat === 'pret' ? 'ok' : 'route'), c.etat === 'pret' ? 'Déjà prêt' : 'À préparer', encore ? null : h('i.cadeau', { title: P.ELEMENTS[q.trace].nom }, trace('cadeau')))); };
     const mien = h('button.champ-carte.idee', { type: 'button', onclick: () => { window.Voix.arreter(); jeu.montrer('etal'); } }, h('b', {}, 'Mon étal'), image('images/cartes/village-etal.webp', '', 'illustration'), h('span', {}, 'Installe-le comme tu veux.'), h('small.etat.pret', {}, trace('ok'), 'Toujours ouvert'));
-    const tard = P.plusTard(f), attendent = tard.length ? h('details.plus-tard', {}, h('summary', {}, trace('heure'), `Pour plus tard : ${tard.length}`), h('ul', {}, tard.map((t) => h('li', {}, h('b', {}, P.IDEES[t.id].nom), ' ', t.raison)))) : null;
+    const tard = P.plusTard(f), attendent = tard.length ? h('details.plus-tard', {}, h('summary', {}, trace('heure'), `Pour plus tard : ${tard.length}`), h('ul', {}, tard.map((t) => h('li', {}, h('b', {}, P.idee(t.id).nom), ' ', t.raison)))) : null;
     const cartes = autres ? vus.map(carte) : [...vus.map(carte), mien], reste = T.length - O.length, aller = (fn) => () => { window.Voix.arreter(); fn(); };
-    const boutons = autres ? [bouton(c0 ? 'Garder ma commande' : 'Retour', 'retour', aller(() => jeu.rejouer()), c0 ? '.premier' : '.doux'), pages > 1 ? bouton('Encore d’autres', 'idee', aller(() => { page += 1; jeu.montrer('autres'); }), '.doux') : null] : [reste > 0 ? bouton(`Voir les autres : ${reste}`, 'idee', aller(() => { page = 0; jeu.montrer('autres'); }), '.doux') : null];
+    const M1 = P.surMesure(f), mesure = M1 ? bouton('Composer ma commande', 'etoile', aller(() => jeu.montrer('mesure')), '.doux') : null;
+    const boutons = autres ? [bouton(c0 ? 'Garder ma commande' : 'Retour', 'retour', aller(() => jeu.rejouer()), c0 ? '.premier' : '.doux'), pages > 1 ? bouton('Encore d’autres', 'idee', aller(() => { page += 1; jeu.montrer('autres'); }), '.doux') : null, mesure] : [reste > 0 ? bouton(`Voir les autres : ${reste}`, 'idee', aller(() => { page = 0; jeu.montrer('autres'); }), '.doux') : null, mesure];
     L.panneau('Le marché du village', question, [cartes.length ? h('div.trois-champs' + (cartes.length === 1 ? '.un' : cartes.length === 2 ? '.deux' : ''), {}, cartes) : null, attendent], boutons.filter(Boolean));
     return L.e;
   }
 
   /* --- 2. Préparer les produits --- */
   function preparer(jeu) {
-    const f = jeu.ferme, v = f.projets.village, c = v.cours, q = P.IDEES[c.id], decor = fond(); decor.append(...dessinDecor(v.decor)); const L = socle(jeu, decor), p = P.prochain(f, q.besoin), pret = p.etat === 'pret';
+    const f = jeu.ferme, v = f.projets.village, c = v.cours, q = P.idee(c.id), decor = fond(); decor.append(...dessinDecor(v.decor)); const L = socle(jeu, decor), p = P.prochain(f, q.besoin), pret = p.etat === 'pret';
     const reste = Object.entries(p.manque).map(([k, n]) => R().compter(k, n)), quoi = h('ul.a-preparer', {}, Object.entries(q.besoin).map(([k, n]) => { const s = Math.min(n, S.stock(f, k)); return h('li' + (s === n ? '.faite' : ''), {}, R().dessin(k), h('b', {}, `${s} sur ${n}`), s === n ? trace('ok') : null); }));
     /* Le chemin : ce qui devient quoi, et le lieu où cela se fait. */
     const voie = pret || p.etat === 'tard' ? null : h('ol.chemin-produit', {}, p.pas.slice(0, 5).map((x, i) => h('li' + (i ? '' : '.ici'), {}, x.besoin ? h('span.avant', {}, Object.entries(x.besoin).slice(0, 3).map(([k, n]) => h('span', {}, n > 1 ? h('b', {}, `${n}`) : null, R().dessin(k)))) : null, x.besoin ? trace('jouer') : null, h('span.apres', {}, R().dessin(x.produit)), h('small', {}, NOMS_LIEUX[x.lieu]))));
@@ -86,7 +112,7 @@
 
   /* --- 3. Charger la remorque --- plan[place] = numéro de la caisse. */
   function charger(jeu) {
-    const f = jeu.ferme, c = f.projets.village.cours, q = P.IDEES[c.id], C = M().caisses, decor = h('div.decor', {}, image('images/decors/4x3/village-remorque.webp', 'La remorque, vue de côté. Sa porte est à droite.')), L = socle(jeu, decor, '.au-chargement', [.17, .93]);
+    const f = jeu.ferme, c = f.projets.village.cours, q = P.idee(c.id), C = M().caisses, decor = h('div.decor', {}, image('images/decors/4x3/village-remorque.webp', 'La remorque, vue de côté. Sa porte est à droite.')), L = socle(jeu, decor, '.au-chargement', [.17, .93]);
     let tenue = null, occupe = false; const ou = () => (c.niveau === 2 ? ['bas-g', 'bas-d', 'dessus'] : ['fond', 'milieu', 'porte']);
     const HAUT = .585 * C.metre, point = (n) => (n === 'dessus' ? [C.points['bas-g'][0], C.points['bas-g'][1] - HAUT] : C.points[n]), boite = (i, p, t = 1) => { const [x, y, l, k] = C.pos[q.caisses[i].image], [rx, ry] = C.ref; return [p[0] - (rx - x) * t, p[1] - (ry - y) * t, l * t, k * t]; };
     const cadres = h('div.places-remorque', {}), caisses = q.caisses.map((x, i) => { const im = image(`${IMG}caisse-${x.image}.webp`, ''), b = h('button.caisse-village', { type: 'button', 'aria-label': x.nom }, im, x.sorte === 'lourde' ? image(`${IMG}${q.trace}.webp`, '', 'contenu') : null); decor.append(b); glisser(b, decor, { permis: () => !occupe, prendre: () => saisir(i), bouger: (a, d) => poserA(i, [a, d + .06], 900), lacher: (a, d) => deposer(i, a, d), toucher: () => toucher(i) }); return b; });
@@ -97,7 +123,7 @@
     function saisir(i) { window.Sons.jouer('prendre', .5); caisses[i].classList.add('tenue'); }
     function proche(x, y) { let m = -1, d = .16; ou().forEach((_, n) => { const [a, b] = centre(n), e = Math.hypot(a - x, (b - y) * .75); if (e < d) { d = e; m = n; } }); return m; }
     /* Poser à une place déjà prise échange les deux caisses. */
-    function mettre(i, n) { const avant = chez(i), autre = c.plan[n]; if (avant >= 0) c.plan[avant] = autre; c.plan[n] = i; if (c.niveau === 2 && c.plan[2] !== null && c.plan[0] === null) { c.plan[0] = c.plan[2]; c.plan[2] = null; } tenue = null; window.Sons.jouer('poser'); jeu.enregistrer(); dessiner(); }
+    function mettre(i, n) { const avant = chez(i), autre = c.plan[n]; if (avant >= 0) c.plan[avant] = autre; c.plan[n] = i; if (c.niveau === 2 && c.plan[2] !== null && c.plan[0] === null) { c.plan[0] = c.plan[2]; c.plan[2] = null; } tenue = null; window.Sons.jouer('bois'); jeu.enregistrer(); dessiner(); }
     function deposer(i, x, y) { caisses[i].classList.remove('tenue'); if (x === null || x === undefined) { dessiner(); return; } const n = proche(x, y); if (n >= 0) mettre(i, n); else { if (dansPlan(i)) { c.plan[chez(i)] = null; jeu.enregistrer(); } tenue = null; dessiner(); } }
     function toucher(i) { caisses[i].classList.remove('tenue'); if (tenue !== null && tenue !== i && dansPlan(i)) { mettre(tenue, chez(i)); return; } tenue = tenue === i ? null : i; dessiner(); }
     const pret = bouton('En route !', 'route', () => { const r = P.jugerPlan(c.id, c.niveau, c.plan); if (r) { refuser(r); return; } partir(); }, '.valider');
@@ -130,7 +156,7 @@
 
   /* --- 5. Installer l'étal, puis servir --- */
   function installer(jeu) {
-    const f = jeu.ferme, v = f.projets.village, c = v.cours, q = P.IDEES[c.id], el = P.ELEMENTS[q.trace], articles = P.articles(c.id), decor = fond(), L = socle(jeu, decor, '.a-installer', [.13, 1]);
+    const f = jeu.ferme, v = f.projets.village, c = v.cours, q = P.idee(c.id), el = P.ELEMENTS[q.trace], articles = P.articles(c.id), decor = fond(), L = socle(jeu, decor, '.a-installer', [.13, 1]);
     let tenu = null, occupe = false; const SOL = [[.27, .93], [.50, .94], [.73, .93]], deja = { ...v.decor };
     const fixes = h('div.semis', {}), places = h('div.semis', {}), produits = h('div.semis', {}), caisses = h('div.semis', {}); decor.append(fixes, places, produits, caisses);
     const ordre = c.plan, chezQui = (k) => { let vu = articles.slice(0, k).filter((x) => x === articles[k]).length; return q.caisses.findIndex((x) => { const n = x.contient[articles[k]] || 0; if (n > vu) return true; vu -= n; return false; }); };      // la caisse d'où sort chaque produit
@@ -139,7 +165,7 @@
     const vignette = (k, x, y, l) => { const im = R().dessin(k); im.className = 'produit'; Object.assign(im.style, place([x - l / 2, y - l * 1.16, l, l * 4 / 3])); return im; };
     const servir = bouton('Servir', 'ok', () => { const r = P.jugerPoses(c); if (r) { L.consigne.dire(r); return; } const m = P.manquants(f, q.besoin); if (Object.keys(m).length) { manque(m); return; } valider(jeu, L, (g) => S.servir(g, c.no), () => jeu.rejouer()); }, '.valider'); L.e.append(servir);
     function manque(m) { const quoi = liste(Object.entries(m).map(([k, n]) => R().compter(k, n))); L.panneau('Il manque quelque chose', `Il manque ${quoi} dans ta réserve. Ton étal et tes caisses restent en place.`, null, [bouton('Mes projets', 'carnet', () => jeu.aller('projets'), '.doux'), ...(() => { const p = P.prochain(f, q.besoin); return p.pas1 ? [h('button.bouton.premier', { type: 'button', onclick: () => jeu.allerProjet('village', p.pas1.lieu, p.pas1.produit) }, icone(IC_LIEUX[p.pas1.lieu]), NOMS_LIEUX[p.pas1.lieu])] : []; })()]); }
-    function monter() { if (occupe || c.monte) return; occupe = true; const [x, y] = solDe(lourde), ou = deja[q.trace] ? deja[q.trace].ou : P.PLACES[el.type].find((n) => !Object.values(deja).some((z) => z.ou === n)) || P.PLACES[el.type][0], k = cadreElement(q.trace, ou).pos; L.main.faire([{ x, y: y - .06, pose: 'ouverte', objet: null, duree: 350 }, { x: k[0] + k[2] / 2, y: k[1] + k[3] / 2, pose: 'ouverte', objet: { src: `${IMG}${q.trace}.webp`, l: k[2] * .8, k: 1, ax: .5, ay: .4 }, duree: 700, fait: () => { c.monte = true; occupe = false; window.Sons.jouer('poser'); jeu.enregistrer(); dessiner(); } }, { objet: null, duree: 80 }]); dessiner(); }
+    function monter() { if (occupe || c.monte) return; occupe = true; const [x, y] = solDe(lourde), ou = deja[q.trace] ? deja[q.trace].ou : P.PLACES[el.type].find((n) => !Object.values(deja).some((z) => z.ou === n)) || P.PLACES[el.type][0], k = cadreElement(q.trace, ou).pos; L.main.faire([{ x, y: y - .06, pose: 'ouverte', objet: null, duree: 350 }, { x: k[0] + k[2] / 2, y: k[1] + k[3] / 2, pose: 'ouverte', objet: { src: `${IMG}${q.trace}.webp`, l: k[2] * .8, k: 1, ax: .5, ay: .4 }, duree: 700, fait: () => { c.monte = true; occupe = false; window.Sons.jouer('bois'); jeu.enregistrer(); dessiner(); } }, { objet: null, duree: 80 }]); dessiner(); }
     const libre = (n) => !c.poses.includes(n);
     function poser(k, n) { const avant = c.poses[k], autre = c.poses.indexOf(n); if (autre >= 0 && autre !== k) c.poses[autre] = avant; c.poses[k] = n; tenu = null; window.Sons.jouer('poser'); jeu.enregistrer(); dessiner(); }
     function proche(x, y) { let m = -1, d = .13; COMPTOIR.forEach(([a, b], n) => { const e = Math.hypot(a - x, (b - .04 - y) * .75); if (e < d) { d = e; m = n; } }); return m; }
@@ -163,12 +189,12 @@
 
   /* --- 6. C'est servi --- La remise est déjà gardée : rejouer cette scène ne change aucun compte. */
   function fete(jeu) {
-    const f = jeu.ferme, v = f.projets.village, c = v.cours, q = P.IDEES[c.id], decor = fond(), L = socle(jeu, decor, '.a-installer', [0, .95]), articles = P.articles(c.id); decor.append(...dessinDecor(v.decor));
+    const f = jeu.ferme, v = f.projets.village, c = v.cours, q = P.idee(c.id), decor = fond(), L = socle(jeu, decor, '.a-installer', [0, .95]), articles = P.articles(c.id); decor.append(...dessinDecor(v.decor));
     const P0 = articles.map((k, i) => { const l = .07, [x, y] = COMPTOIR[c.poses[i] ?? i], im = R().dessin(k); im.className = 'produit'; Object.assign(im.style, place([x - l / 2, y - l * 1.16 + .022, l, l * 4 / 3]), { zIndex: 7 }); decor.append(im); return im; });
-    const habitant = image(`images/avatars/avatar${voisin(f, c.no)}.webp`, '', 'habitant'); decor.append(habitant); L.consigne.dire(`« ${q.dit} »`, q.dit); window.Sons.jouer('juste');
+    const habitant = image(`images/avatars/avatar${voisin(f, c.no)}.webp`, '', 'habitant' + (P.envie(c) === 'libre-g' ? ' a-gauche' : '')); decor.append(habitant);      /* il vient par le côté laissé libre */ L.consigne.dire(`« ${q.dit} »`, q.dit); window.Sons.jouer('juste');
     L.plusTard(() => habitant.classList.add('la'), 60); P0.forEach((im, i) => L.plusTard(() => { im.classList.add('emporte'); window.Sons.jouer('prendre', .5); }, 1700 + i * 650));
     L.plusTard(() => {
-      const suite = () => { const el = P.ELEMENTS[q.trace]; valider(jeu, L, (g) => S.finirCommande(g, c.no), () => L.panneau('Ton étal est magnifique !', `${el.nom} reste sur ton étal. Tu peux ${/^Le /.test(el.nom) ? 'le' : 'la'} changer de place.`, null, [h('button.bouton.doux', { type: 'button', onclick: () => jeu.aller('projets') }, trace('carnet'), 'Mes projets'), bouton('Autre commande', 'route', () => jeu.rejouer(), '.doux'), bouton('Décorer mon étal', 'fleur', () => jeu.montrer('etal'), '.premier')])); };
+      const suite = () => { const el = P.ELEMENTS[q.trace]; valider(jeu, L, (g) => S.finirCommande(g, c.no), () => L.panneau('Ton étal est magnifique !', q.sur ? 'C’est toi qui as tout choisi, et l’habitant est ravi.' : `${el.nom} reste sur ton étal. Tu peux ${/^Le /.test(el.nom) ? 'le' : 'la'} changer de place.`, null, [h('button.bouton.doux', { type: 'button', onclick: () => jeu.aller('projets') }, trace('carnet'), 'Mes projets'), bouton('Autre commande', 'route', () => jeu.rejouer(), '.doux'), bouton('Décorer mon étal', 'fleur', () => jeu.montrer('etal'), '.premier')])); };
       window.Decouvertes.montrer(L.e, 'village', f.decouvertes.village, () => { jeu.enregistrer(); suite(); });
     }, 2600 + articles.length * 650);
     return L.e;
@@ -180,7 +206,7 @@
     const v = () => f.projets.village, nomPlace = { 'toit-g': 'Sur le toit, à gauche', 'toit-d': 'Sur le toit, à droite', 'comptoir-g': 'Sur le comptoir, à gauche', 'comptoir-d': 'Sur le comptoir, à droite', 'sol-g': 'Derrière, à gauche', 'sol-d': 'Derrière, à droite', 'sol-ag': 'Devant, à gauche', 'sol-ad': 'Devant, à droite', nappe: 'Le comptoir', auvent: 'Le toit' };
     const barre = h('div.rangee.amenager-barre'), liste2 = h('div.catalogue', { role: 'group', 'aria-label': 'Les éléments de ton étal' }); L.e.append(liste2, barre);
     const garder = () => { avant = JSON.stringify(v().decor); };
-    function prendre(id) { const e = P.ELEMENTS[id]; window.Sons.jouer('prendre', .5); if (!P.possede(v(), id)) { if (!e.prix) { L.consigne.dire(`${e.nom} se gagne avec « ${P.IDEES[e.de].nom} ».`); return; } essai = essai === id ? null : id; tenu = null; dessiner(); return; } essai = null; if (P.PLACES[e.type].length === 1) { garder(); if (v().decor[id]) S.retirerElement(f, id); else S.placer(f, id); tenu = null; jeu.enregistrer(); window.Sons.jouer('poser'); dessiner(); return; } tenu = tenu === id ? null : id; dessiner(); }
+    function prendre(id) { const e = P.ELEMENTS[id]; window.Sons.jouer('prendre', .5); if (!P.possede(v(), id)) { if (!e.prix) { L.consigne.dire(`${e.nom} se gagne avec « ${P.idee(e.de).nom} ».`); return; } essai = essai === id ? null : id; tenu = null; dessiner(); return; } essai = null; if (P.PLACES[e.type].length === 1) { garder(); if (v().decor[id]) S.retirerElement(f, id); else S.placer(f, id); tenu = null; jeu.enregistrer(); window.Sons.jouer('poser'); dessiner(); return; } tenu = tenu === id ? null : id; dessiner(); }
     function poser(ou) { garder(); const m = v().decor[tenu] ? v().decor[tenu].m : false; if (S.placer(f, tenu, ou, m)) { window.Sons.jouer('poser'); jeu.enregistrer(); } dessiner(); }
     function acheter() { const id = essai; valider(jeu, L, (g) => S.acheterVillage(g, id, libre(id)), () => { essai = null; window.Sons.jouer('reussite'); dessiner(); L.consigne.dire(`${P.ELEMENTS[id].nom} est à toi. Il te reste ${S.paniers(f)} paniers.`); }); }
     const libre = (id) => P.PLACES[P.ELEMENTS[id].type].find((x) => !Object.values(v().decor).some((q) => q.ou === x)) || P.PLACES[P.ELEMENTS[id].type][0];
@@ -202,6 +228,6 @@
   }
 
   const VUES = { preparer, charger, route: enRoute, installer, servi: fete };
-  const ecran = (jeu) => { const c = jeu.ferme.projets.village.cours; if (jeu.vue === 'etal') return decorer(jeu); if (jeu.vue === 'autres' && !(c && c.etape === 'servi')) return choisir(jeu, true); return c ? VUES[c.etape](jeu) : choisir(jeu); };
-  window.Village = { ecran, vue, arriver, dessinDecor, cadreElement, NOMS_LIEUX, IC_LIEUX, resume: (_, n, f) => P.avancement(f, 'village').geste };
+  const ecran = (jeu) => { const c = jeu.ferme.projets.village.cours; if (jeu.vue === 'etal') return decorer(jeu); if (jeu.vue === 'mesure' && !(c && c.etape === 'servi')) return composer(jeu); if (jeu.vue === 'autres' && !(c && c.etape === 'servi')) return choisir(jeu, true); return c ? VUES[c.etape](jeu) : choisir(jeu); };
+  window.Village = { COMPTOIR, ecran, vue, arriver, dessinDecor, cadreElement, NOMS_LIEUX, IC_LIEUX, resume: (_, n, f) => P.avancement(f, 'village').geste };
 })();

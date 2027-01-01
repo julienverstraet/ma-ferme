@@ -52,6 +52,8 @@
   const FAITS = {
     prendre: () => note(320, .16, .09, undefined, 'sine', 620),
     poser: () => { note(210, .16, .1, undefined, 'sine', 120); frou(900, .8, .05, .08); },
+    bois: () => { const t = ctx.currentTime; note(150, .2, .09, t, 'triangle', 90); frou(520, 1.6, .16, .07, t); frou(1100, 2, .05, .04, t + .05); },
+    rouet: () => { const t = ctx.currentTime; for (let i = 0; i < 9; i++) frou(i % 3 ? 1700 : 1250, 6, .09, .025, t + i * .13); },
     paille: () => { const t = ctx.currentTime; for (let i = 0; i < 4; i++) frou(entre(2200, 4200), 1, .09, .09, t + i * .06); },
     grains: () => { const t = ctx.currentTime; for (let i = 0; i < 7; i++) frou(entre(3500, 6000), 3, .07, .03, t + i * .025 + entre(0, .02)); },
     lait: () => frou(entre(2400, 3000), 1.4, .13, .16),

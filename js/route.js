@@ -112,7 +112,7 @@
       m = C.nouveau(r.m[0], r.m[1], r.m[2]); m.b = r.m[3]; ligne = trajet(r.dest); passes = CARREFOURS.filter((c) => m.x > c.x + 1).length; caisses.forEach((c, i) => { c.im.src = projet ? caisseDuPlan(i) : window.Interface.cheminIcone(dest.objet); c.b.classList.toggle('du-village', Boolean(projet)); }); if (panneau) panneau.remove(); panneau = null; afficher();
     }
     /* Le fond de la remorque est devant, la porte derrière : même rangement que sur le plan. */
-    const caisseDuPlan = (i) => { const x = projet.plan[projet.niveau === 2 ? [1, 2, 0][i] : 2 - i]; return `images/village/caisse-${window.Projets.IDEES[projet.id].caisses[x].image}.webp`; };
+    const caisseDuPlan = (i) => { const x = projet.plan[projet.niveau === 2 ? [1, 2, 0][i] : 2 - i]; return `images/village/caisse-${window.Projets.idee(projet.id).caisses[x].image}.webp`; };
     /* Au village, les caisses sont posées devant l'étal : la suite est dans js/village.js. Rien n'est vendu ici. */
     function auVillage() {
       phase = 'arreter'; lever(); afficher(); consigne.dire('On est arrivés au village !'); window.Sons.jouer('juste');
@@ -213,7 +213,7 @@
     const souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
     function afficher() {
       zone.classList.toggle('actif', roule()); zone.tabIndex = roule() ? 0 : -1; poste.hidden = !roule() || mode === 'suivre'; for (const { b, k } of panneaux) { b.disabled = question !== k; b.classList.toggle('demande', question === k); b.hidden = mode === 'suivre' && k < passes; b.classList.toggle('plus-loin', phase === 'conduire' && k > passes); } sens.forEach((b, i) => b.setAttribute('aria-pressed', String(arriere === Boolean(i)))); bandeau.hidden = !dest;
-      if (dest) bandeau.replaceChildren(icone(dest.icone), h('span', {}, h('b', {}, dest.nom), h('small', {}, projet ? window.Projets.IDEES[projet.id].nom : `Porter ${quoi()}`)));
+      if (dest) bandeau.replaceChildren(icone(dest.icone), h('span', {}, h('b', {}, dest.nom), h('small', {}, projet ? window.Projets.idee(projet.id).nom : `Porter ${quoi()}`)));
       if (projet) e.querySelector('.haut > .droite').replaceChildren(trace(mode === 'suivre' ? 'avancer' : 'route'), mode === 'suivre' ? 'Je conduis' : 'Accompagne-moi');
       caisses.forEach(({ b }, i) => { const oui = (phase === 'charger' && charges[i] === 'sol') || (phase === 'decharger' && charges[i] === 'remorque'); b.disabled = !oui; b.classList.toggle('brille', oui); b.style.display = dest ? '' : 'none'; b.setAttribute('aria-label', `${phase === 'charger' ? 'Charger' : 'Décharger'}, numéro ${i + 1}`); });
       if (!dest) { consigne.dire('Choisis ce que tu veux transporter.'); main.montrer(null); return; }

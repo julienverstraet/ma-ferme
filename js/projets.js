@@ -82,12 +82,40 @@
     cremerie: { nom: 'La crèmerie', demande: 'Prépare un beurre et un fromage.', dit: 'Du bon lait de ta vache, ça se goûte !', besoin: { beurre: 1, fromage: 1 }, trace: 'enseigne', premier: 2, caisses: [c('beurre', 'le beurre, fragile', 'fragile', { beurre: 1 }), c('fromage', 'le panier de fromage', 'panier', { fromage: 1 }), c('enseigne', 'l’enseigne de la vache', 'lourde')] },
     soupe: { nom: 'La soupe du jardin', demande: 'Prépare deux soupes.', dit: 'Elle est toute chaude, merci !', besoin: { soupe: 2 }, trace: 'marmite', premier: 2, caisses: [c('soupe1', 'un pot de soupe', 'panier', { soupe: 1 }), c('soupe2', 'un pot de soupe', 'panier', { soupe: 1 }), c('marmite', 'la marmite et le banc', 'lourde')] },
   };
+  /* --- Le marché sur mesure --- Un habitant donne deux idées, l'enfant choisit les produits. Toute la commande tient dans son nom : sur-<premier>-<second>-<élément déjà gagné>-<demande>. Rien d'autre à garder, et les six commandes ci-dessus ne changent pas.
+     dabord : la caisse à sortir en premier (0 ou 1). Chaque famille : [ce que dit l'habitant, les produits qui vont]. */
+  const PORTIONS = { pain: ['un pain', 'le pain', 'panier'], miel: ['un pot de miel', 'le miel, fragile', 'fragile'], jus: ['un jus', 'le casier de bouteilles', 'bouteilles'], pomme: ['une pomme', 'le panier de pommes', 'panier'], beurre: ['un beurre', 'le beurre, fragile', 'fragile'], fromage: ['un fromage', 'le fromage', 'panier'], soupe: ['une soupe', 'le pot de soupe', 'panier'] };
+  const DEMANDES = [
+    { dabord: 0, dit: 'C’est doux et c’est bon. Merci !', familles: [['Quelque chose de sucré', ['miel', 'jus', 'pomme']], ['Quelque chose fait avec du lait', ['beurre', 'fromage']]] },
+    { dabord: 1, dit: 'J’avais faim ! Tu as bien choisi.', familles: [['Quelque chose qui vient du verger', ['pomme', 'jus']], ['Quelque chose qui sort du four ou de la marmite', ['pain', 'soupe']]] },
+    { dabord: 0, dit: 'Mes enfants vont se régaler !', familles: [['Quelque chose qui se boit', ['jus', 'soupe']], ['Quelque chose qui se coupe en tranches', ['pain', 'fromage']]] },
+    { dabord: 1, dit: 'Quelle belle idée, merci !', familles: [['Quelque chose qui se tartine', ['miel', 'beurre']], ['Quelque chose qui vient du jardin ou du verger', ['soupe', 'pomme', 'jus']]] },
+  ];
+  const faites = new Map();
+  /* Une commande, écrite plus haut ou composée par l'enfant ; null si le nom ne veut rien dire. */
+  function idee(id) {
+    if (Object.hasOwn(IDEES, id)) return IDEES[id]; if (faites.has(id)) return faites.get(id);
+    const m = /^sur-([a-z]+)-([a-z]+)-([a-z]+)-([0-3])$/.exec(String(id)); if (!m) return null; const [, a, b, t, d] = m, D = DEMANDES[d];
+    if (a === b || !D.familles[0][1].includes(a) || !D.familles[1][1].includes(b) || !Object.hasOwn(ELEMENTS, t) || !ELEMENTS[t].de) return null;
+    const q = { nom: 'Ma commande', sur: true, demande: `Prépare ${PORTIONS[a][0]} et ${PORTIONS[b][0]}.`, dit: D.dit, besoin: { [a]: 1, [b]: 1 }, trace: t, premier: D.dabord, caisses: [c(a, PORTIONS[a][1], PORTIONS[a][2], { [a]: 1 }), c(b, PORTIONS[b][1], PORTIONS[b][2], { [b]: 1 }), c(t, ELEMENTS[t].nom.replace(/^./, (x) => x.toLowerCase()), 'lourde')] };
+    faites.set(id, q); return q;
+  }
+  const composer = (a, b, t, d) => `sur-${a}-${b}-${t}-${d}`;
+  /* Ce que l'on peut composer aujourd'hui : une demande dont au moins deux réponses se font vraiment, ou null. Il faut avoir servi une première commande. Les demandes changent à chaque livraison. */
+  function surMesure(f) {
+    const v = f.projets.village, gagnes = Object.keys(ELEMENTS).filter((id) => ELEMENTS[id].de && possede(v, id)); if (!v.faits || !gagnes.length) return null;
+    for (let i = 0; i < DEMANDES.length; i++) {
+      const d = (v.faits + i) % DEMANDES.length, [[, A], [, B]] = DEMANDES[d].familles, paires = A.flatMap((a) => B.filter((b) => a !== b && chemin(f, { [a]: 1, [b]: 1 }).etat !== 'tard').map((b) => [a, b]));
+      if (paires.length > 1) return { d, trace: gagnes[v.faits % gagnes.length], paires, familles: DEMANDES[d].familles.map(([nom], k) => [nom, [...new Set(paires.map((p) => p[k]))]]), autres: Object.keys(PORTIONS).filter((k) => !A.includes(k) && !B.includes(k) && chemin(f, { [k]: 1 }).etat !== 'tard').slice(0, 2) };      // autres : des produits que l'on a, mais qui ne répondent pas à la demande
+    }
+    return null;
+  }
   const ETAL = { nom: 'Mon étal', demande: 'Installe ton étal comme tu veux.' };
   /* Trois façons de charger. Chacune rend '' si le plan est bon, ou la place et la raison : [caisse, phrase]. plan[place] = numéro de caisse, ou null.
      1 : place 0 = au fond, 2 = près de la porte. 2 : place 0 = en bas à gauche, 1 = en bas à droite, près de la porte, 2 = sur la caisse de gauche. */
   const NIVEAUX = ['Je découvre', 'Je choisis', 'J’invente'];
-  function jugerPlan(idee, niveau, plan) {
-    const L = IDEES[idee].caisses, p = IDEES[idee].premier; if (plan.some((x) => x === null)) return ['', 'Il reste une caisse à charger.'];
+  function jugerPlan(id, niveau, plan) {
+    const { caisses: L, premier: p } = idee(id); if (plan.some((x) => x === null)) return ['', 'Il reste une caisse à charger.'];
     if (niveau === 0) { const i = plan.findIndex((x, k) => x !== k); return i < 0 ? '' : [i, 'Regarde le dessin de la place.']; }
     if (niveau === 1) return plan[2] === p ? '' : [plan.indexOf(p), `On décharge d’abord ${L[p].nom}. Mets sa caisse près de la porte.`];
     const [g, , d] = plan.map((i) => L[i]);
@@ -95,12 +123,13 @@
     return g.sorte === 'lourde' ? '' : [0, 'Il faut une caisse solide en dessous.'];
   }
   const PLANS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
-  const plansBons = (idee, niveau) => PLANS.filter((p) => !jugerPlan(idee, niveau, p));
+  const plansBons = (id, niveau) => PLANS.filter((p) => !jugerPlan(id, niveau, p));
   /* Un habitant préfère parfois une place. places : 0 à 3, de gauche à droite sur le comptoir. */
-  const ENVIES = { rien: null, voisins: ['Mets-les l’un à côté de l’autre.', (p) => p.length < 2 || p.every((x) => p.some((y) => Math.abs(x - y) === 1))], gauche: ['Commence par la place à gauche, je suis petit.', (p) => p.includes(0)], droite: ['Remplis la place à droite, c’est là que j’attends.', (p) => p.includes(3)] };
-  const envie = (cours) => ['rien', 'voisins', 'gauche', 'droite'][(cours.no - 1) % 4];
-  const articles = (idee) => Object.entries(IDEES[idee].besoin).flatMap(([k, n]) => Array(n).fill(k));
-  const jugerPoses = (cours) => { const e = ENVIES[envie(cours)], L = cours.poses; if (!cours.monte) return `Installe d’abord ${ELEMENTS[IDEES[cours.id].trace].nom.replace(/^./, (x) => x.toLowerCase())}.`; if (L.some((x) => x === null)) return 'Il reste un produit à poser.'; return !e || e[1](L) ? '' : e[0]; };
+  const ENVIES = { rien: null, voisins: ['Mets-les l’un à côté de l’autre.', (p) => p.length < 2 || p.every((x) => p.some((y) => Math.abs(x - y) === 1))], gauche: ['Commence par la place à gauche, je suis petit.', (p) => p.includes(0)], droite: ['Remplis la place à droite, c’est là que j’attends.', (p) => p.includes(3)],
+    /* au marché sur mesure */ 'libre-d': ['Laisse la place de droite vide, pour que je pose mon panier.', (p) => !p.includes(3)], 'libre-g': ['Laisse la place de gauche vide, pour mon chat.', (p) => !p.includes(0)], ecartes: ['Laisse un espace entre les deux.', (p) => p.length < 2 || p.every((x) => !p.some((y) => Math.abs(x - y) === 1))] };
+  const envie = (cours) => (idee(cours.id).sur ? ['libre-d', 'ecartes', 'libre-g', 'voisins'] : ['rien', 'voisins', 'gauche', 'droite'])[(cours.no - 1) % 4];
+  const articles = (id) => Object.entries(idee(id).besoin).flatMap(([k, n]) => Array(n).fill(k));
+  const jugerPoses = (cours) => { const e = ENVIES[envie(cours)], L = cours.poses; if (!cours.monte) return `Installe d’abord ${ELEMENTS[idee(cours.id).trace].nom.replace(/^./, (x) => x.toLowerCase())}.`; if (L.some((x) => x === null)) return 'Il reste un produit à poser.'; return !e || e[1](L) ? '' : e[0]; };
   /* Les éléments de l'étal. de : l'idée qui le fait gagner ; prix : en paniers. type : où il se pose. */
   const ELEMENTS = {
     presentoir: { nom: 'Le présentoir en bois', de: 'boulangerie', type: 'comptoir' }, nappe: { nom: 'La nappe à carreaux', de: 'gouter', type: 'nappe' }, ardoise: { nom: 'L’ardoise à la pomme', de: 'jus', type: 'sol' }, corbeille: { nom: 'La corbeille de pique-nique', de: 'piquenique', type: 'comptoir' }, enseigne: { nom: 'L’enseigne de la vache', de: 'cremerie', type: 'toit' }, marmite: { nom: 'La marmite et son banc', de: 'soupe', type: 'sol' },
@@ -108,7 +137,7 @@
   };
   const PLACES = { toit: ['toit-g', 'toit-d'], comptoir: ['comptoir-g', 'comptoir-d'], sol: ['sol-g', 'sol-d', 'sol-ag', 'sol-ad'], nappe: ['nappe'], auvent: ['auvent'] };
   const possede = (v, id) => v.traces.includes(ELEMENTS[id].de) || Object.hasOwn(v.achats, id);
-  const signature = (idee) => idee;
+  const signature = (id) => id;
   /* Deux commandes qui se font vraiment, jamais une demande impossible. On écarte les trois dernières quand il en reste d'autres. */
   function offres(f) {
     const v = f.projets.village, ok = Object.keys(IDEES).map((id) => [id, chemin(f, IDEES[id].besoin).etat]).filter((x) => x[1] !== 'tard').map((x) => x[0]), rang = (id) => v.recents.indexOf(id);
@@ -187,7 +216,7 @@
     for (const [id, p] of Object.entries(objet(v.achats))) if (ELEMENTS[id] && ELEMENTS[id].prix && Number.isInteger(p) && p >= 0 && p < 100) e.achats[id] = p;
     const pris = new Set();
     for (const [id, q] of Object.entries(objet(v.decor))) if (ELEMENTS[id] && possede(e, id) && q && PLACES[ELEMENTS[id].type].includes(q.ou) && !pris.has(q.ou)) { pris.add(q.ou); e.decor[id] = { ou: q.ou, m: q.m === true }; }
-    const q = v.cours; if (!q || !ids.includes(q.id) || !ETAPES_VILLAGE.includes(q.etape) || !Number.isInteger(q.no) || q.no < 1) return e;
+    const q = v.cours; if (!q || !idee(q.id) || (idee(q.id).sur && !possede(e, idee(q.id).trace)) || !ETAPES_VILLAGE.includes(q.etape) || !Number.isInteger(q.no) || q.no < 1) return e;
     const plan = Array.isArray(q.plan) && q.plan.length === 3 && q.plan.every((x) => x === null || [0, 1, 2].includes(x)) && new Set(q.plan.filter((x) => x !== null)).size === q.plan.filter((x) => x !== null).length ? q.plan.slice() : [null, null, null];
     const n = articles(q.id).length, poses = Array.isArray(q.poses) && q.poses.length === n && q.poses.every((x) => x === null || [0, 1, 2, 3].includes(x)) && new Set(q.poses.filter((x) => x !== null)).size === q.poses.filter((x) => x !== null).length ? q.poses.slice() : Array(n).fill(null);
     e.cours = { no: q.no, id: q.id, etape: q.etape, niveau: [0, 1, 2].includes(q.niveau) ? q.niveau : 0, plan, poses, monte: q.monte === true, route: verifierRoute(q.route) };
@@ -211,7 +240,7 @@
   const feteOuverte = (f) => { const n = realisations(f), vu = f.projets.fete; return vu ? n >= vu + 3 : n > 0; };
   function avancement(f, famille) {
     const p = f.projets, v = p.village.cours, b = p.bonnet.cours, a = p.album.cours;
-    if (famille === 'village' && v) return { commence: true, nom: IDEES[v.id].nom, geste: { preparer: Object.keys(manquants(f, IDEES[v.id].besoin)).length ? 'Préparer les produits' : 'Charger la remorque', charger: 'Charger la remorque', route: 'Aller au village', installer: 'Installer l’étal', servi: 'Voir ton étal' }[v.etape] };
+    if (famille === 'village' && v) return { commence: true, nom: idee(v.id).nom, geste: { preparer: Object.keys(manquants(f, idee(v.id).besoin)).length ? 'Préparer les produits' : 'Charger la remorque', charger: 'Charger la remorque', route: 'Aller au village', installer: 'Installer l’étal', servi: 'Voir ton étal' }[v.etape] };
     if (famille === 'bonnet' && b) return { commence: true, nom: 'Ton bonnet', geste: { trier: 'Trier la laine', filer: 'Filer la laine', composer: 'Tricoter les rayures', finir: 'Finir le bonnet', fini: b.laine === 'pret' ? 'Garder ton modèle' : 'Essayer ton bonnet' }[b.etape] };
     if (famille === 'album' && a) return { commence: true, nom: SUJETS[a.sujet], geste: a.apres ? 'Chercher la différence' : 'Reprendre la vue' };
     return { commence: false, nom: null, geste: { village: p.village.faits || p.village.traces.length ? 'Préparer une autre commande' : 'Choisir une commande', bonnet: 'Choisir ton bonnet', album: 'Garder une première vue' }[famille] };
@@ -219,6 +248,6 @@
   const actifs = (f) => FAMILLES.filter((k) => avancement(f, k).commence);
   function reprendre(f) { const L = actifs(f), famille = L.includes(f.projets.vu) ? f.projets.vu : L[0]; if (!famille) return null; const q = avancement(f, famille); return { famille, court: q.nom, geste: q.geste, autres: L.length - 1 }; }
 
-  const api = { legume, legumesSoupe, possibles, laineEntiere, realisations, feteOuverte, FAMILLES, RECETTES, LEGUMES, IDEES, ETAL, NIVEAUX, ELEMENTS, PLACES, ENVIES, LAINES, COULEURS, FORMES, REGLES, BRINS, TOURS, FAVORIS, BANDES, SUJETS, PAIRES, PLANS, differencesCoin, differencesEtal, defaire, source, chemin, prochain, manquants, jugerPlan, plansBons, envie, articles, jugerPoses, possede, offres, plusTard, signature, motif, bandesDepart, aCorriger, complet, modele, pareils, nouveaux, verifier, verifierModele, avancement, actifs, reprendre };
+  const api = { idee, composer, surMesure, DEMANDES, PORTIONS, legume, legumesSoupe, possibles, laineEntiere, realisations, feteOuverte, FAMILLES, RECETTES, LEGUMES, IDEES, ETAL, NIVEAUX, ELEMENTS, PLACES, ENVIES, LAINES, COULEURS, FORMES, REGLES, BRINS, TOURS, FAVORIS, BANDES, SUJETS, PAIRES, PLANS, differencesCoin, differencesEtal, defaire, source, chemin, prochain, manquants, jugerPlan, plansBons, envie, articles, jugerPoses, possede, offres, plusTard, signature, motif, bandesDepart, aCorriger, complet, modele, pareils, nouveaux, verifier, verifierModele, avancement, actifs, reprendre };
   racine.Projets = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

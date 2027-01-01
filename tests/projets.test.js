@@ -120,3 +120,28 @@ test('R7 : renoncer fait venir une autre idée, et les six commandes restent acc
   S.commander(f, id); assert.ok(S.remplacerCommande(f, P.possibles(f)[3])); assert.equal(JSON.stringify(f.reserve), avant); assert.ok(!P.offres(f).includes(id)); assert.equal(P.offres(f).length, 2); assert.ok(S.renoncerCommande(f)); assert.equal(S.renoncerCommande(f), false);
   const c = installer(f, id); S.servir(f, c.no); assert.equal(S.remplacerCommande(f, 'jus'), false); assert.ok(f.projets.village.cours);
 });
+
+/* --- Le marché sur mesure --- */
+test('une commande composée se lit dans son nom, et rien d’autre ne passe', () => {
+  for (const [d, D] of P.DEMANDES.entries()) for (const a of D.familles[0][1]) for (const b of D.familles[1][1]) {
+    const q = P.idee(P.composer(a, b, 'nappe', d)); assert.deepEqual(q.besoin, { [a]: 1, [b]: 1 }); assert.equal(D.familles[1][1].includes(a), false, 'un produit ne répond qu’à un souhait');
+    for (const n of [0, 1, 2]) assert.ok(P.plansBons(P.composer(a, b, 'nappe', d), n).length, `${a} ${b} ${n}`);
+    for (const c of q.caisses) assert.ok(fs.existsSync(path.join(__dirname, `../images/village/caisse-${c.image}.webp`)), c.image);
+  }
+  for (const id of ['sur-pain-pain-nappe-0', 'sur-miel-beurre-auvent-0', 'sur-miel-beurre-nappe-9', 'sur-jus-miel-nappe-0', 'sur-or-beurre-nappe-0', '', null, 'constructor']) assert.equal(P.idee(id), null, String(id));
+});
+test('sur mesure : après une première livraison, et seulement avec des produits que l’on peut avoir', () => {
+  const plein = { pain: 2, miel: 2, jus: 2, pomme: 2, beurre: 2, fromage: 2, soupe: 2 }; assert.equal(P.surMesure(avec(plein)), null);
+  const vus = new Set(); for (const saison of ['printemps', 'ete', 'automne', 'hiver']) for (const reserve of [{}, { jus: 1 }, { miel: 1, lait: 9 }, plein]) for (let n = 1; n < 6; n++) {
+    const f = avec({ ...reserve }, { saison }); f.projets.village.faits = n; f.projets.village.traces = ['gouter']; const m = P.surMesure(f); if (!m) continue; vus.add(m.d); assert.ok(m.paires.length > 1);
+    for (const [a, b] of m.paires) { assert.notEqual(P.chemin(f, { [a]: 1, [b]: 1 }).etat, 'tard'); assert.ok(P.idee(P.composer(a, b, m.trace, m.d))); } for (const k of m.autres) assert.ok(!m.paires.flat().includes(k));
+  }
+  assert.equal(vus.size, P.DEMANDES.length, 'chaque demande revient');
+});
+test('sur mesure : une seule dépense, aucun gain en double, et les idées conseillées ne bougent pas', () => {
+  for (let no = 0; no < 4; no++) {
+    const f = avec({ jus: 1, pain: 1 }); f.projets.n = no; f.projets.village.faits = 1; f.projets.village.traces = ['gouter']; f.projets.village.offres = ['jus', 'soupe']; const id = P.composer('jus', 'pain', 'nappe', 1); installer(f, id, 1);
+    const g = relire(f); assert.deepEqual(g.projets.village.cours, f.projets.village.cours); assert.ok(S.servir(g, no + 1)); assert.equal(S.servir(g, no + 1), false); assert.equal(S.stock(g, 'jus') + S.stock(g, 'pain'), 0); assert.deepEqual(g.projets.village.traces, ['gouter']); assert.deepEqual(g.projets.village.offres, ['jus', 'soupe']); assert.equal(g.projets.village.faits, 2);
+  }
+  const f = avec({ jus: 1, pain: 1 }); assert.equal(S.commander(f, P.composer('jus', 'pain', 'nappe', 1)), false, 'un élément jamais gagné');
+});

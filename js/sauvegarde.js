@@ -98,19 +98,19 @@
 
   /* --- « Mes projets » (règles dans js/projets.js) --- Ici, les seuls débits et les seuls gains. Chaque validation demande le numéro de la réalisation : la refaire ne change rien. */
   function commander(f, id, niveau = 0) {
-    const q = f.projets, v = q.village; if (v.cours || !P.IDEES[id]) return false;
-    v.cours = { no: ++q.n, id, etape: 'preparer', niveau, plan: [null, null, null], poses: Array(P.articles(id).length).fill(null), monte: P.possede(v, P.IDEES[id].trace) && Boolean(v.decor[P.IDEES[id].trace]), route: null }; q.vu = 'village'; return true;
+    const q = f.projets, v = q.village; const k = P.idee(id); if (v.cours || !k || (k.sur && !P.possede(v, k.trace))) return false;
+    v.cours = { no: ++q.n, id, etape: 'preparer', niveau, plan: [null, null, null], poses: Array(P.articles(id).length).fill(null), monte: P.possede(v, k.trace) && Boolean(v.decor[k.trace]), route: null }; q.vu = 'village'; return true;
   }
   /* La remise : tout le besoin sort de la réserve d'un seul coup, ou rien. L'élément gagné rejoint l'étal. */
   function servir(f, no) {
-    const v = f.projets.village, c = v.cours; if (!c || c.no !== no || c.etape !== 'installer' || P.jugerPoses(c) || !retirer(f, P.IDEES[c.id].besoin)) return false;
-    c.etape = 'servi'; v.faits += 1; compter(f, 'village'); if (!v.traces.includes(c.id)) v.traces.push(c.id); placer(f, P.IDEES[c.id].trace);
+    const v = f.projets.village, c = v.cours; if (!c || c.no !== no || c.etape !== 'installer' || P.jugerPoses(c) || !retirer(f, P.idee(c.id).besoin)) return false;
+    c.etape = 'servi'; v.faits += 1; compter(f, 'village'); const sur = P.idee(c.id).sur; if (!sur && !v.traces.includes(c.id)) v.traces.push(c.id); placer(f, P.idee(c.id).trace); if (sur) return true;      // sur mesure : aucun élément à gagner, les idées conseillées ne bougent pas
     v.recents = [...v.recents.filter((x) => x !== c.id), c.id].slice(-3); v.offres = v.offres.filter((x) => x !== c.id); return true;
   }
   function finirCommande(f, no) { const v = f.projets.village; if (!v.cours || v.cours.no !== no || v.cours.etape !== 'servi') return false; v.cours = null; return true; }
   /* L'enfant veut autre chose : cette idée laisse sa place à une autre, et ne revient qu'après. */
-  const renoncerCommande = (f) => { const v = f.projets.village, c = v.cours; if (!c || c.etape === 'servi') return false; v.recents = [...v.recents.filter((x) => x !== c.id), c.id].slice(-3); v.offres = v.offres.filter((x) => x !== c.id); v.cours = null; return true; };
-  const remplacerCommande = (f, id, niveau = 0) => Boolean(P.IDEES[id]) && renoncerCommande(f) && commander(f, id, niveau);
+  const renoncerCommande = (f) => { const v = f.projets.village, c = v.cours; if (!c || c.etape === 'servi') return false; if (!P.idee(c.id).sur) v.recents = [...v.recents.filter((x) => x !== c.id), c.id].slice(-3); v.offres = v.offres.filter((x) => x !== c.id); v.cours = null; return true; };
+  const remplacerCommande = (f, id, niveau = 0) => Boolean(P.idee(id)) && renoncerCommande(f) && commander(f, id, niveau);
   /* Pose un élément à la première place libre de son genre. Rend faux s'il n'y en a pas. */
   function placer(f, id, ou = null, m = false) {
     const v = f.projets.village, L = P.PLACES[P.ELEMENTS[id].type], pris = (x) => Object.keys(v.decor).find((k) => k !== id && v.decor[k].ou === x); if (!P.possede(v, id)) return false;

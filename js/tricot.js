@@ -82,7 +82,7 @@
     scene.addEventListener('pointermove', (ev) => { if (!d || occupe) return; const r = scene.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width; if (x - d.x > .12) { d = null; tirer(); } });
     scene.addEventListener('pointerup', (ev) => { if (!d) return; d = null; const r = scene.getBoundingClientRect(); if (ev.clientX - r.left < r.width * .72) tirer(); }); scene.addEventListener('pointercancel', () => { d = null; });
     function tirer() {
-      if (occupe || c.fil >= P.TOURS) return; occupe = true; c.fil += 1; tour += 1; const fini = c.fil >= P.TOURS; if (fini) c.etape = 'composer'; jeu.enregistrer(); window.Sons.jouer('prendre', .5); main.montrer(null);
+      if (occupe || c.fil >= P.TOURS) return; occupe = true; c.fil += 1; tour += 1; const fini = c.fil >= P.TOURS; if (fini) c.etape = 'composer'; jeu.enregistrer(); window.Sons.jouer('rouet'); main.montrer(null);
       roue.style.transform = `rotate(${tour * 360}deg)`; scene.classList.add('file'); L.plusTard(() => { bobine.src = `${IMG}bobine-${c.fil}.webp`; maj(); window.Sons.jouer('poser', .5); }, 700);
       L.plusTard(() => { occupe = false; scene.classList.remove('file'); if (fini) { window.Sons.jouer('juste'); L.consigne.dire('La bobine est pleine ! On peut tricoter.'); L.plusTard(() => jeu.rejouer(), 1500); } else dire(); }, 1400);
     }

@@ -11,7 +11,7 @@
   function etapes(f, famille) {
     const q = f.projets;
     if (famille === 'village') {
-      const c = q.village.cours, i = P.IDEES[c.id], el = P.ELEMENTS[i.trace], quoi = Object.entries(i.besoin).map(([k, n]) => R().compter(k, n)).join(', ').replace(/, ([^,]*)$/, ' et $1');
+      const c = q.village.cours, i = P.idee(c.id), el = P.ELEMENTS[i.trace], quoi = Object.entries(i.besoin).map(([k, n]) => R().compter(k, n)).join(', ').replace(/, ([^,]*)$/, ' et $1');
       const rang = { preparer: 0, charger: 1, route: 2, installer: 3, servi: 4 }[c.etape];
       return [rang, [['Choisir', 'idee', `Tu as choisi « ${i.nom} ». ${i.demande}`], ['Préparer', 'panier', `Tu as préparé ${quoi}. Ils sont dans ta réserve.`], ['Charger', 'entrer', `Tes caisses sont rangées : ${c.plan.map((x) => (x === null ? '' : i.caisses[x].nom)).filter(Boolean).join(', ')}.`], ['Rouler', 'route', 'Ta remorque est arrivée au village.'], ['Installer', 'reposer', `Tu as installé ${minuscule(el.nom)} et posé les produits.`], ['Servir', 'ok', i.dit]], 1];
     }

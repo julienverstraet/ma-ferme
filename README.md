@@ -14,7 +14,7 @@ L'enfant choisit son fermier, donne un nom à ses animaux et s'occupe de sa ferm
 - **Les autres lieux** : moulin, cuisine, fromagerie, marché, verger, rucher, serre, compost, hangar, atelier mécanique et cour de la grange.
 - **Les quatre saisons**, chacune avec ses travaux.
 - **La maison**, où l'on entre pour jouer : mémoire, puzzle, mots à écrire et trois en ligne.
-- **Des projets à inventer** : préparer un marché et décorer son étal au village, tricoter un bonnet que son fermier portera, comparer deux vues de sa ferme pour en faire une devinette.
+- **Des projets à inventer** : préparer un marché ou composer sa commande, décorer son étal au village, faire la fête avec les voisins, tricoter un bonnet que son fermier portera, comparer deux vues de sa ferme pour en faire une devinette.
 - **Des missions facultatives**, des enquêtes de plus en plus difficiles, un chien de berger et un album photo.
 - **Des découvertes** : une devinette ou un « Le savais-tu ? » après chaque atelier, à retrouver dans le carnet du fermier.
 

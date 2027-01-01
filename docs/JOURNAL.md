@@ -65,19 +65,27 @@
 - 2027-01-01 : « Ajoute le test au lancement avec l'écran en mode portrait puis qui passe en paysage. » Sur Vivaldi (iPhone) : « Seulement un fond vert après avoir tourné. »
 
 ## En attente de Julien
-- Essayer la version 14.1 sur Vivaldi (iPhone), lancée debout puis couchée. Regarder surtout « Mes projets » (tableau des missions), le chien et le chat qui se lèvent, et la conduite : rien de tout cela n'a été vu sur un appareil physique. « Pour les parents » montre le numéro de version.
+- Essayer la version 15 sur Vivaldi (iPhone), lancée debout puis couchée. Regarder surtout « Mes projets » (tableau des missions), le chien et le chat qui se lèvent, et la conduite : rien de tout cela n'a été vu sur un appareil physique. « Pour les parents » montre le numéro de version.
 - Essayer la version en ligne avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts. Regarder surtout les repas du chat et du chien et les nouvelles animations.
 - Écouter les sons et la voix sur un vrai appareil : le niveau des sons a été réglé sans écoute, et la prononciation contrôlée par logiciel seulement.
 
 ## En cours
-- Claude : version 15, suite de l'[audit de la 14](AUDIT-14-RECOMMANDATIONS-CLAUDE.md) : R8, R9, R11 et R12.
+- Claude : rien. La version 15 est terminée ; il attend les retours de Julien ou un nouveau document de Codex.
 - Codex : relire `README.md` et `LICENSE` (première version de Claude) et proposer ses corrections.
 
 ## Prochaine étape
-- Claude : variations à rejouer (R8), album (R9), objet créé et sons (R11), poids des scripts de départ (R12). À essayer ensuite par Codex : deux écritures strictement simultanées, et une coupure pendant une mise à jour.
+- Codex : relire la version 15, surtout le marché sur mesure et la fête. À essayer : deux écritures strictement simultanées, et une coupure pendant une mise à jour.
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2027-01-02, Claude : **version 15**, suite de l'[audit de la 14](AUDIT-14-RECOMMANDATIONS-CLAUDE.md) (R8, R9, R11, R12).
+  - *Marché sur mesure (R8)* : après une première livraison, « Composer ma commande ». Un habitant donne deux souhaits, l'enfant cherche un produit pour chacun. Plusieurs réponses sont bonnes, et toutes se font vraiment ce jour-là (`surMesure` dans `js/projets.js`). Toute la commande tient dans son nom, `sur-<premier>-<second>-<élément>-<demande>`, lu par `idee(id)` : rien de neuf dans la sauvegarde. L'habitant demande aussi une place libre et vient par ce côté.
+  - *Fête (R8)* : trois au choix, selon ce qui existe : « Le goûter », « Les créations » (les voisins portent les bonnets de l'enfant), « Les souvenirs » (une paire de l'album).
+  - *Album (R9)* : « Cadrer la grange » pour une première vue réussie ; le carnet dit que « La dernière » n'est pas encore gardée.
+  - *Sons (R11)* : le bois quand on pose une caisse ou monte un élément, le cliquetis du rouet. Réglés sans écoute.
+  - *Démarrage (R12)* : neuf ateliers (`AUTRES` dans `js/suite.js`) arrivent après le premier écran. Connexion simulée à 3 Mbit/s et 140 ms : « Jouer » en 2,2 s au lieu de 2,4 s, ferme en 4,1 s au lieu de 4,4 s. Si l'un manque, « Recommencer » le redemande, avec ceux qui dépendent de lui (`SUIT`).
+  - *Corrigé au passage* : sur tablette, « En route ! » cachait en partie « J'invente ».
+  - *Laissé de côté* : deux bonnets à partir des couleurs de l'étal, et « marquer ce que l'autre doit retrouver » dans l'album. À voir avec des enfants avant d'ajouter.
 - 2027-01-01, Claude : **version 14.1**, première partie de l'[audit de la 14](AUDIT-14-RECOMMANDATIONS-CLAUDE.md) (R1 à R7, R10, une partie de R12).
   - *Soupe (R1)* : une seule règle dit si un légume est possible, `legume()` et `legumesSoupe()` dans `js/projets.js` : réserve, mûr, en terre, à semer avec une graine acquise et un bac libre. Le village et la cuisine choisissent les mêmes trois légumes. Sinon, la commande attend dans « Pour plus tard », avec la raison. Les saisons des semis sont dans `SEMIS` (`js/sauvegarde.js`).
   - *Laine (R2)* : rendue entière tant que le rouet n'a pas tourné (`laineEntiere`). Un ouvrage fini ne se laisse plus par erreur ; un essai propose « Garder ton modèle ».
@@ -86,7 +94,7 @@
   - *Téléphone (R5)* : « C'est tricoté » et les pelotes restaient en partie hors de l'écran, défaut trouvé à la copie sur le PC ; tout est revenu dans le cadre. Pelote en main, la consigne cachait encore des rangs à 568 × 320 : elle est courte sur petit écran (la voix garde la phrase entière), et l'ouvrage commence sous sa hauteur réelle (`--sous`). Deux dessins de bonnet à la fois ; cartes de l'album, fiches, village et missions resserrés ; la fiche de reprise reste au milieu après un défilement.
   - *Reprise (R6)* : « Reprendre : … » sur l'accueil, l'étiquette et le tableau des missions.
   - *Commandes (R7)* : « Voir les autres » montre toutes les commandes possibles sans toucher à celle en cours ; en changer demande un oui.
-  - *Jouet (R10)* : la consigne parle du jeu pendant l'échange, puis revient à l'eau.
+  - *Jouet (R10)* : la consigne parle du jeu pendant l'échange, puis invite à rejouer ; elle revient à l'eau dès que l'enfant reprend la cruche.
   - *Sans internet (R12)* : « Pour les parents » dit si l'appareil est prêt, d'après l'installation vérifiée.
   - *Essais* : 167 tests ; 53 écrans sur trois formats ; 43 vues d'étapes sur six formats, texte normal et grand, chaque bouton visible et touchable en cinq points. Non vérifié : appareils réels.
 - 2027-01-01, Codex — [Audit local de la 14 et recommandations pour Claude](AUDIT-14-RECOMMANDATIONS-CLAUDE.md), 16 captures de fermes fictives, comparaison réseau 13.1 et 14, hors connexion, cinq formats et 162 tests actifs réussis. Édition vérifiée `6e7ccce5951a`. Documentation seule. À confirmer sur appareils réels, particulièrement le toucher, la voix et la fluidité prolongée.
@@ -232,3 +240,4 @@
 - `fichiers.js` ne se met pas à jour tout seul : lancer `python3 outils/fichiers.py` après tout changement dans `css/`, `js/` ou `images/`.
 - Gamelle et bol du chat et du chien : si le décor `chat.webp` change, reprendre `DECOUPES` et `POSES` dans `js/repas.js`.
 - 14.1 — `bonnet.n` est le numéro du prochain motif : il avance même si le bonnet est abandonné. Pour compter les bonnets finis, lire `faits['mon-bonnet']`.
+- 15 — Ne plus lire `IDEES[id]` pour une commande en cours : passer par `idee(id)`, sinon une commande composée par l'enfant fait tout casser. Un nouvel atelier de `AUTRES` qui se sert d'un autre dès son chargement doit être inscrit dans `SUIT`.
