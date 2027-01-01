@@ -172,10 +172,17 @@ test('le dernier légume posé vide le bac et donne un panier, une seule fois', 
   S.solder(lue, 'potager'); assert.deepEqual(lue.dues, {});
 });
 
+test('les prix ont augmenté : une partie commencée garde son solde et le prix déjà payé', () => {
+  const f = S.nouvelleFerme(); f.recoltes = 20; f.recompenses = ['poney', 'lapins', 'fleurs', 'remorque']; delete f.payes; delete f.jeux;
+  const g = S.lire(JSON.stringify({ version: 13, active: 0, fermes: [f, null, null] })).fermes[0];
+  assert.deepEqual(g.payes, { poney: 4, lapins: 3, fleurs: 1, remorque: 3 }); assert.equal(S.paniers(g), 20 - 11, 'le solde d’avant, aux prix d’avant');
+  assert.ok(S.COUTS.poney > 4); const h = S.lire(JSON.stringify({ version: S.VERSION || 14, active: 0, fermes: [g, null, null] })).fermes[0]; assert.equal(S.paniers(h), 9, 'relire ne change rien');
+});
+
 test('la dernière botte donne le gain du champ, deux paniers avec la remorque', () => {
   for (const remorque of [false, true]) {
     const f = S.nouvelleFerme(); f.saison = 'ete';
-    if (remorque) f.recompenses.push('remorque');
+    if (remorque) { f.recompenses.push('remorque'); f.payes.remorque = S.COUTS.remorque; }
     f.champs.parcelles[2] = { culture: 'ble', etape: 'ramasser', stade: 'chaume', fait: '', bottes: [true, true, true, true], ou: null };
     assert.deepEqual([0, 1, 2, 2].map((n) => S.chargerBotte(f, 2, n)), [0, 0, 0, 0]);
     const gain = S.chargerBotte(f, 2, 3);

@@ -5,13 +5,14 @@ import numpy as np
 from PIL import Image, ImageFilter
 S, F = (os.path.abspath(p) for p in sys.argv[1:3]); O = f'{F}/images/amenagement'; os.makedirs(O, exist_ok=True); P = json.load(open(f'{S}/amenagement.json')); J = {}
 W, H = 1600, 1200
+GAGNES = 'fanions arche piquenique charrette tipi balancoire bassin pigeonnier fontaine eolienne kiosque cabane montgolfiere'.split()      # aussi montrés en grand dans « Mes surprises »
 for n, p in P.items():
     im = Image.open(f'{S}/amenagement-{n}.png').convert('RGBA'); a = np.asarray(im).astype(np.float32); A = a[..., 3]; A = np.clip((A - 26) * 255 / 229, 0, 255); a[..., 3] = A; im = Image.fromarray(a.astype(np.uint8))      # l'ombre très légère du ciel dessinait un rectangle
     b = im.getchannel('A').point(lambda v: 255 * (v > 5)).getbbox(); w, h = im.size; x, y, l, k = p['pos']; im = im.crop(b); pos = [x + b[0] / w * l, y + b[1] / h * k, (b[2] - b[0]) / w * l, (b[3] - b[1]) / h * k]
     im = im.resize((max(1, round(pos[2] * W * 1.5)), max(1, round(pos[3] * H * 1.5))), Image.LANCZOS); im.save(f'{O}/{n}.webp', quality=86, method=5); J[n] = dict(pos=[round(v, 5) for v in pos], pied=p['pied'], corps=p['corps'])
     base = n[:-4] if n.endswith('-ete') else n
     if '-' not in base:      # vignette de la liste : l'objet sans son ombre portée
-        q = np.asarray(im).copy(); q[..., 3] = np.where(q[..., 3] > 215, 255, np.clip((q[..., 3].astype(int) - 165) * 5, 0, 255)); v = Image.fromarray(q); b = v.getchannel('A').point(lambda t: 255 * (t > 120)).getbbox(); v = v.crop(b); v.thumbnail((150, 120), Image.LANCZOS); v.save(f'{O}/i-{base}.webp', quality=88)
+        q = np.asarray(im).copy(); q[..., 3] = np.where(q[..., 3] > 215, 255, np.clip((q[..., 3].astype(int) - 165) * 5, 0, 255)); v = Image.fromarray(q); b = v.getchannel('A').point(lambda t: 255 * (t > 120)).getbbox(); v = v.crop(b); v.thumbnail((300, 260) if base in GAGNES else (150, 120), Image.LANCZOS); v.save(f'{O}/i-{base}.webp', quality=88)
 # la grange repeinte : seulement les planches rouges du mur
 X0, Y0, X1, Y1 = 530, 415, 866, 522; TEINTES = {'bleu': (.56, .62, .92), 'vert': (.36, .55, .80), 'jaune': (.115, .82, 1.45)}
 import colorsys

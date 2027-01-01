@@ -13,7 +13,8 @@ L'enfant choisit son fermier, donne un nom à ses animaux et s'occupe de sa ferm
 - **Les cultures** : un potager de six bacs, trois champs, un tracteur et une moissonneuse à conduire du doigt.
 - **Les autres lieux** : moulin, cuisine, fromagerie, marché, verger, rucher, serre, compost, hangar, atelier mécanique et cour de la grange.
 - **Les quatre saisons**, chacune avec ses travaux.
-- **Des missions facultatives**, de petites enquêtes, un chien de berger et un album photo.
+- **La maison**, où l'on entre pour jouer : mémoire, puzzle, mots à écrire et trois en ligne.
+- **Des missions facultatives**, des enquêtes de plus en plus difficiles, un chien de berger et un album photo.
 - **Des découvertes** : une devinette ou un « Le savais-tu ? » après chaque atelier, à retrouver dans le carnet du fermier.
 
 Les consignes et les devinettes peuvent être écoutées, avec la voix française de l'appareil.

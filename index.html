@@ -13,10 +13,27 @@
 <link rel="stylesheet" href="css/jeu.css">
 </head>
 <body>
-<main id="jeu" tabindex="-1"></main>
+<!-- L'écran d'attente : il reste là jusqu'au premier écran du jeu. Sans lui, un chargement lent ne montre qu'un fond vert. -->
+<main id="jeu" tabindex="-1"><div class="ecran attente depart" role="status"><img src="images/icones/maison.png" alt=""><p>La ferme arrive…</p><i></i><button type="button" class="bouton" hidden>Recommencer</button></div></main>
 <div id="tourne"><img src="images/icones/maison.png" alt=""><p>Tourne ton écran sur le côté pour voir toute la ferme.</p></div>
 <noscript>Ce jeu a besoin de JavaScript.</noscript>
-<!-- Scripts classiques, sans module : le jeu s'ouvre ainsi d'un double-clic, sans serveur. -->
+<script>
+/* Un fichier qui n'arrive pas : on recharge tout seul, deux fois au plus, puis on propose « Recommencer ». Écrit ici, et non dans js/, pour marcher même si un fichier manque. */
+(function () {
+  var CLE = 'ma-ferme-depart', bouton = document.querySelector('.depart button');
+  function arrive() { return !document.querySelector('.depart'); }
+  function proposer() { if (arrive()) return; document.querySelector('.depart p').textContent = 'La ferme met du temps à arriver.'; bouton.hidden = false; }
+  bouton.onclick = function () { location.reload(); };
+  window.addEventListener('load', function () {
+    var n = 2;
+    try { if (arrive()) { sessionStorage.removeItem(CLE); return; } n = Number(sessionStorage.getItem(CLE)) || 0; if (n < 2) sessionStorage.setItem(CLE, String(n + 1)); } catch (e) { n = 2; }
+    if (arrive()) return;
+    if (n < 2) setTimeout(function () { location.reload(); }, 1500 * (n + 1)); else proposer();
+  });
+  setTimeout(proposer, 30000);
+})();
+</script>
+<!-- Scripts classiques, sans module : le jeu s'ouvre ainsi d'un double-clic, sans serveur. Les pièces 3D (js/*-donnees.js des engins, 4 Mo) n'y sont pas : js/engins3d.js les charge après le premier écran. -->
 <script src="js/donnees.js"></script>
 <script src="js/conduite.js"></script>
 <script src="js/fourche.js"></script>
@@ -43,10 +60,6 @@
 <script src="js/chemins.js"></script>
 <script src="js/poulailler.js"></script>
 <script src="js/potager.js"></script>
-<script src="js/engins-donnees.js"></script>
-<script src="js/remorque-donnees.js"></script>
-<script src="js/chargeur-donnees.js"></script>
-<script src="js/construire-donnees.js"></script>
 <script src="js/engins3d.js"></script>
 <script src="js/champs.js"></script>
 <script src="js/morceaux-saisons.js"></script>
@@ -69,8 +82,11 @@
 <script src="js/construire.js"></script>
 <script src="js/remorque.js"></script>
 <script src="js/troupeau.js"></script>
-<script src="js/chien-donnees.js"></script>
 <script src="js/chien.js"></script>
+<script src="js/mysteres.js"></script>
+<script src="js/jeux.js"></script>
+<script src="js/maison.js"></script>
+<script src="js/enquetes-plus.js"></script>
 <script src="js/enquetes.js"></script>
 <script src="js/album.js"></script>
 <script src="js/amenagement-morceaux.js"></script>

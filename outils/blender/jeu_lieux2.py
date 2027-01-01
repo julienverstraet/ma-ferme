@@ -245,7 +245,7 @@ def serre(k):
     b = M(); pa = mat('sachet', (.86, .78, .58), .8); b.box((0, 0, .11), (.17, .022, .22), pa); b.box((0, -.0125, .135), (.13, .003, .10), mat('image_s', (.20, .42, .10), .7)); b.ball((0, -.013, .135), .034, mat('tomate_s', (.70, .05, .02), .4), 14, (1, .12, 1)); J['sachet'] = [pose(b, 'sachet', (1.38, -.55, .0), .25, 1.25)]
     J['arrosoir'] = [add(watering_can(), 'arrosoir', (1.75, .12, 0), 2.7, 1.0)]; 
     import jeu_lieux as L1
-    J['pelle'] = [pose(L1.pelle_a_main(terreau), 'pelle', (-1.28, -.72, .02), 2.7, 1.5)]
+    J['pelle'] = [pose(L1.pelle_a_main(), 'pelle', (-1.28, -.72, .02), 2.7, 1.5)]
     b = M(); b.lathe([(.001, 0), (.30, 0), (.30, .001)], al, 4); add(cagette(1.02, .40, .13), 'caisse', (.05, .42, 0))
     for i in range(4): J[f'range{i}'] = [add(pot, 'pot', (.05 - .36 + i * .24, .42, .03), 0, .95), add(pousse(1), 'g', (.05 - .36 + i * .24, .42, .18), i * 1.7, 1.35)]
     camera((0, -3.75, 1.95), (0, .12, .30), 38); pts = dict(terreau=(-1.62, .15, .42), pelle=(-1.28, -.72, .06), sachet=(1.38, -.55, .15), arrosoir=(1.75, .12, .2), **{f'pot{i}': (x, PY, .26) for i, x in enumerate(PX)}, **{f'case{i}': (.05 - .36 + i * .24, .42, .2) for i in range(4)})

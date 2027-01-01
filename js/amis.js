@@ -40,7 +40,7 @@
     cibles: () => ({ ...sales(), recipient: { nom: 'La brouette', piece: 'brouette0', pt: 'brouette' }, mangeoire: { nom: 'La mangeoire', r: [.125, .085] }, bassine: { nom: 'La bassine', r: [.095, .06] },
       ...Object.fromEntries([0, 1, 2, 3].map((i) => [`sabot${i}`, { nom: `Le sabot numéro ${i + 1}`, r: [.022, .032] }])) }),
     voir: (v) => [...salete(v), ...etalee(v), 'brouette' + v.n('fumier'), ...niveau('foin', v.n('foin')), v.n('eau') ? 'eau' : ''],
-    animaux: () => [{ piece: 'bete', nom: '{poney}', cri: ['sabots', 1], repas: (v) => v.n('foin') > 0, ...os('poney'), vie: { baisse: .60, nez: .20, leve: .07, queue: .16 }, queueSeule: true }],
+    animaux: () => [{ piece: 'bete', nom: '{poney}', cri: ['sabots', 1], repas: (v) => v.n('foin') > 0, ...os('poney'), vie: { baisse: .60, nez: .20, leve: .07, queue: .16 }}],
     fin: '{poney} est propre et content. Merci !',
   });
 

@@ -56,7 +56,11 @@
 - 2026-12-28 — Julien souhaite des portraits plus réalistes et légers, des petits pour les animaux de la ferme sauf le chien, et un chat adulte seul. Claude intègre les visuels et la gestion des petits.
 - 2026-12-28 : mettre en ligne la version à jour avec sa documentation, et retirer des dossiers ce qui ne sert plus.
 
+- 2027-01-01 : vingt retours sur le jeu en ligne (bugs d'abord, puis améliorations) : prix des surprises augmentés sans toucher au solde des parties en cours, enquêtes plus nombreuses et plus difficiles, missions en plus, entrer dans la maison pour jouer.
+- 2027-01-01 : « Ajoute le test au lancement avec l'écran en mode portrait puis qui passe en paysage. » Sur Vivaldi (iPhone) : « Seulement un fond vert après avoir tourné. »
+
 ## En attente de Julien
+- Essayer la version 13 sur Vivaldi (iPhone), lancée debout puis couchée. « Pour les parents » montre le numéro de version.
 - Essayer la version en ligne avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts. Regarder surtout les repas du chat et du chien et les nouvelles animations.
 - Écouter les sons et la voix sur un vrai appareil : le niveau des sons a été réglé sans écoute, et la prononciation contrôlée par logiciel seulement.
 
@@ -67,6 +71,10 @@
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2027-01-01, Claude : **version 13, vingt retours de Julien**.
+  - *Bugs* : arrosoir et petite pelle qui agissent du premier coup ; tracteur et neige au nettoyage de la cour ; poulailler sous la neige ; queues de la vache, du poney et du veau ; ambiance de la chèvre ; veau posé au sol ; agneau qui respire sans onduler ; carottes du lapereau ; ombres du ballon ; objets livrés rangés dans la remorque ; « poney » bien prononcé ; carrés noirs des poutres effacés (`effacer_carres.py`).
+  - *Ajouts* : sachets de graines illustrés en hiver ; chien et enclos vus de plus près (vue `PRES` de `js/champs.js`) ; objets à gagner et nouveaux prix (`COUTS`, prix payé gardé dans `payes`) ; dix enquêtes de plus en plus difficiles (`js/mysteres.js`, `js/enquetes-plus.js`) ; 48 missions ; la maison (`js/maison.js`) et ses quatre jeux, mémoire, puzzle, mots et trois en ligne (`js/jeux.js` calcule).
+  - *Écran vert après la rotation* : deux défauts reproduits. 1. Le jeu n'avait pas fini d'arriver : 5,9 Mo de scripts avant le premier écran, rien à voir en attendant. Il y a maintenant un écran « La ferme arrive… » dans `index.html`, une relance si un fichier manque, et les pièces 3D (4 Mo) viennent après le premier écran (`Engins3D.charger`). 2. Les mesures de l'écran arrivaient trop tard : on surveille tant que le message est affiché. En plus, sur iPhone et iPad, un jeu lancé debout et jamais touché se recharge une fois après la rotation. Tests : `rotation.test.js`, `depart.test.js`. Reste à confirmer sur l'iPhone.
 - 2026-12-28, Claude : **jeu sans connexion**. Sur une connexion lente, la réserve hors connexion s'arrêtait vers 5 minutes, avant la fin, puis repartait de zéro. `sw.js` s'arrête maintenant de lui-même à 200 secondes, garde ce qu'il a déjà, et `js/plein-ecran.js` le relance jusqu'à ce que tout y soit. `fichiers.js` donne aussi l'empreinte de chaque fichier (`EMPREINTES`) : une nouvelle édition reprend de l'ancienne les fichiers inchangés, sans les retélécharger, et refuse un fichier d'une autre édition.
 - 2026-12-28, Claude : **ménage**. Retirés après contrôle des images réellement demandées par chaque atelier et chaque saison : 20 images du jeu (`tenu-*` jamais prises en main, `seau-absent`, `brouette-main`, doublon de la chèvre en hiver), les 9 anciens décors `.jpg` en 1600 × 900, le dossier `images-inutiles`, deux scripts remplacés (`preparer_etable`, `preparer_jeu`) et les anciennes sauvegardes de `outils/versions/`. Les documents, les planches et les images d'origine de Codex restent en place : les scripts s'en servent. Attention : `tenu-<nom>` est aussi demandé par les étapes « cueillir » et « porter », une recherche de texte ne le montre pas.
 - 2026-12-28, Claude : **animations de Codex reprises et contrôlées** (`ANIMATIONS-PASSATION-CLAUDE.md`). Point 1 réglé : `js/repas.js` remplace le pli du corps dans `vivre()`. Le chat et le chien vont à leur gamelle ou à leur bol en deux bonds, mangent la tête dedans, puis reviennent s'asseoir pour la brosse, les caresses et le jeu. Pose, tête à part et boue pour les sept pelages : `outils/blender/preparer_repas.py`, à partir des images assises. Les bords de la gamelle et du bol sont découpés dans le décor par `clip-path`, sans image en plus. Six essais dans `tests/repas.test.js`. Les autres animaux ont été rejoués sans défaut. Veau et poulain : la barrière prévue devant eux ne s'affichait pas, ils marchaient sur la mangeoire ; corrigé. Devinettes : un loup à la place de la lune, et des symboles justes pour le chocolat, les ciseaux, le fer à cheval, la cane… (`preparer_devinettes.py`). Restent les points 2 à 4 de la passation, dont l'essai sur de vrais iPhone et iPad.
@@ -120,6 +128,9 @@
 - 2026-12-28, Claude : fin de l'étape 7. `outils/publier.ps1` envoie le jeu seul vers le dépôt public `ma-ferme`. Seau de lait détouré en entier, brassées et graines visibles dans la main, levier « Reculer » au-dessus du volant sur tablette.
 
 ## Pièges
+- Ne jamais ajouter un gros fichier de données à `index.html` : tout ce qui y est retarde le premier écran (`depart.test.js` limite à 2,6 Mo). Un lieu en 3D s'ajoute à `EN_3D` dans `js/jeu.js`.
+- `h()` passe `style` par `Object.assign` : une variable CSS (`--x`) n'y marche pas, utiliser `style.setProperty`.
+- `cour.webp` est écrit par deux scripts, `preparer_lieux.py` et `preparer_saisons.py` : le dernier lancé gagne.
 - Les compagnons sont dessinés assis. Un pivot trop marqué affine le poitrail. Contrôler ensemble le corps, la boue, les pattes, la cible de caresse et l’ombre.
 - Les repères du profil de la vache dans `tests/appuis.test.js` dépendent du contour actuel en coordonnées 1000 × 750. Les revoir si le dessin change.
 - Les pattes du troupeau sont animées dans le programme WebGL activé par le troisième argument de `Engins3D.creer`. Les autres ateliers 3D conservent leur rendu. Les positions des sabots de la vache et des pattes des compagnons dépendent du cadrage des images actuelles. Les revoir après toute nouvelle découpe.

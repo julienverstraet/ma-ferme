@@ -7,7 +7,7 @@
 
   const CLE = 'ferme.sauvegarde';
   const CLE_ABIMEE = 'ferme.sauvegarde.abimee';
-  const VERSION = 13;   // 2 : poulailler et découvertes ; 3 : potager ; 4 : champs ; 5 : étable et pré ; 6 : saisons ; 7 : récompenses ; 8 : fumier, paille, mauvaises herbes, et repos des animaux ; 9 : ateliers comptés à part des paniers, découvertes en attente, place de l'engin ; 10 : réserve, nouveaux lieux, missions et compteurs ; 11 : la cour et la fourche du tracteur, le fumier et le compost séparés, les tuyaux, l'enclos et la météo ; 12 : chaque légume, œuf, pot de lait ou laine compte dès qu'il est rangé (direct) ; 13 : petits des animaux, chat, soins du chien, animaux rencontrés
+  const VERSION = 14;   // 2 : poulailler et découvertes ; 3 : potager ; 4 : champs ; 5 : étable et pré ; 6 : saisons ; 7 : récompenses ; 8 : fumier, paille, mauvaises herbes, et repos des animaux ; 9 : ateliers comptés à part des paniers, découvertes en attente, place de l'engin ; 10 : réserve, nouveaux lieux, missions et compteurs ; 11 : la cour et la fourche du tracteur, le fumier et le compost séparés, les tuyaux, l'enclos et la météo ; 12 : chaque légume, œuf, pot de lait ou laine compte dès qu'il est rangé (direct) ; 13 : petits des animaux, chat, soins du chien, animaux rencontrés
   const PLACES = 3;
   const LONGUEUR_NOM = 16;
 
@@ -20,17 +20,22 @@
 
   /* Prix de chaque récompense, en paniers. Un atelier terminé donne un panier. */
   const COUTS = {
-    fleurs: 1, nichoir: 1, guirlande: 2, girouette: 2,
-    lapins: 3, oies: 3, chat: 3, chevre: 3, poney: 4,
-    radis: 1, fraise: 2, pois: 2, tournesol: 2,
-    'grand-arrosoir': 2, 'tracteur-bleu': 2, remorque: 3, 'grande-charrue': 3,
+    fleurs: 2, nichoir: 2, guirlande: 3, girouette: 3,
+    lapins: 5, oies: 5, chat: 6, chevre: 6, poney: 8,
+    radis: 2, fraise: 3, pois: 3, tournesol: 3,
+    'grand-arrosoir': 4, 'tracteur-bleu': 5, remorque: 6, 'grande-charrue': 6,
+    fanions: 3, arche: 4, piquenique: 4, charrette: 5, tipi: 6, balancoire: 6, bassin: 7, pigeonnier: 8, fontaine: 8, eolienne: 9, kiosque: 10, cabane: 12, montgolfiere: 15,
   };
+  /* Prix d'avant la version 14. Les surprises déjà prises gardent leur prix : changer COUTS n'enlève jamais un panier à une partie commencée. */
+  const ANCIENS_COUTS = { fleurs: 1, nichoir: 1, guirlande: 2, girouette: 2, lapins: 3, oies: 3, chat: 3, chevre: 3, poney: 4, radis: 1, fraise: 2, pois: 2, tournesol: 2, 'grand-arrosoir': 2, 'tracteur-bleu': 2, remorque: 3, 'grande-charrue': 3 };
   /* recoltes compte tous les paniers gagnés depuis le début ; ceux qui restent s'en déduisent. */
   const a = (f, id) => f.recompenses.includes(id);
-  const paniers = (f) => Math.max(0, f.recoltes - f.recompenses.reduce((n, id) => n + COUTS[id], 0));
+  const prixPaye = (f, id) => (Number.isInteger(f.payes[id]) ? f.payes[id] : COUTS[id]);      // f.payes : { surprise: prix payé ce jour-là }
+  const paniers = (f) => Math.max(0, f.recoltes - f.recompenses.reduce((n, id) => n + prixPaye(f, id), 0));
+  const verifierPayes = (q, L) => Object.fromEntries(L.map((id) => [id, q && Number.isInteger(q[id]) && q[id] >= 0 && q[id] < 100 ? q[id] : ANCIENS_COUTS[id] || COUTS[id]]));
   function obtenir(f, id) {
     if (!Object.hasOwn(COUTS, id) || a(f, id) || paniers(f) < COUTS[id]) return false;
-    f.recompenses.push(id);
+    f.recompenses.push(id); f.payes[id] = COUTS[id];
     return true;
   }
 
@@ -133,7 +138,7 @@
   function finirCour(f, e) { garderCour(f, e); gagner(f, 'cour'); compter(f, 'cour'); }
 
   /* --- Les tuyaux du jardin et l'enclos (js/construire.js), et la remorque (js/remorque.js) : le travail fini donne un panier, une seule fois --- */
-  function finirConstruction(f, id) { if (f[id].fini) return false; f[id].fini = true; gagner(f, id); compter(f, id); return true; }
+  function finirConstruction(f, id, gain = 1) { if (f[id].fini) return false; f[id].fini = true; gagner(f, id, gain); compter(f, id); return true; }
   /* Le chien : robe choisie, leçons apprises (0 à 3), n : partie, t : moutons laissés en route [x, y, rentré], avec : il se promène dans la ferme. */
   const nouveauChien = () => ({ robe: null, lecon: 0, n: 0, fini: false, t: null, avec: true });
   function verifierChien(q) {
@@ -141,6 +146,9 @@
     Object.assign(e, { robe: q.robe, lecon: entier(q.lecon, 3), n: entier(q.n, 1e6), fini: q.fini === true, avec: q.avec !== false });
     if (Array.isArray(q.t) && q.t.length === (e.n ? 3 : 1) && q.t.every((m) => Array.isArray(m) && m.length === 3 && m.every(Number.isFinite) && Math.abs(m[0]) < 12 && m[1] >= 0 && m[1] < 12)) e.t = q.t.map(([x, y, d]) => [x, y, d ? 1 : 0]); return e;
   }
+  /* Les jeux de la maison (js/jeux.js, js/maison.js) : nombre de parties finies, un panier à chacune. */
+  const JEUX = ['memoire', 'puzzle', 'mots', 'ligne'], nouveauxJeux = (j) => Object.fromEntries(JEUX.map((id) => [id, entier(j && j[id], 1e6)]));
+  function finirJeu(f, id) { f.jeux[id] += 1; f.recoltes += 1; f.ateliers += 1; compter(f, id); return 1; }
   function nouvelleConstruction(f, id) { f[id] = id === 'tuyaux' ? R.nouvelleEau(f[id].n + 1) : id === 'remorque' ? R.nouvelleRemorque(f[id].n + 1) : id === 'enquetes' ? { n: f.enquetes.n + 1, vus: [], fini: false } : id === 'chien' ? { ...f.chien, n: f.chien.n + 1, fini: false, t: null } : R.nouvelEnclos(f[id].n + 1); }
 
   /* --- La météo --- Le temps suit toujours le même ordre dans une saison : la prévision ne change pas quand on recharge la page. */
@@ -237,7 +245,8 @@
     return { lieu: p.lieu, saison: p.saison, temps: typeof p.temps === 'string' && /^[a-z]{1,12}$/.test(p.temps) ? p.temps : 'soleil', cadre: p.cadre, fond: p.fond, couches };
   }
   /* L'aménagement : la couleur de la grange et les objets posés sur l'herbe (js/amenager.js), pied en fraction du décor. */
-  const POSES = 16, OBJETS = ['pommier', 'sapin', 'buisson', 'fleurs', 'barriere', 'dalles', 'banc', 'puits', 'epouvantail', 'meule', 'lanterne', 'bain'];
+  const POSES = 24, GAGNES = ['fanions', 'arche', 'piquenique', 'charrette', 'tipi', 'balancoire', 'bassin', 'pigeonnier', 'fontaine', 'eolienne', 'kiosque', 'cabane', 'montgolfiere'];      // GAGNES : objets à gagner avec des paniers, puis à poser
+  const OBJETS = ['pommier', 'sapin', 'buisson', 'fleurs', 'barriere', 'dalles', 'banc', 'puits', 'epouvantail', 'meule', 'lanterne', 'bain', ...GAGNES];
   const verifierAmenagement = (a) => ({ grange: a && ['rouge', 'bleu', 'vert', 'jaune'].includes(a.grange) ? a.grange : 'rouge', objets: a && Array.isArray(a.objets) ? a.objets.filter((o) => o && OBJETS.includes(o.id) && o.x >= 0 && o.x <= 1 && o.y >= .3 && o.y <= .85).slice(0, POSES).map(({ id, x, y, miroir }) => ({ id, x, y, miroir: miroir === true })) : [] });
   /* La livraison en cours (js/route.js) : destination, étape, caisses déjà chargées ou déchargées, place du tracteur [x, y, cap, cap de la remorque]. */
   const verifierRoute = (r) => (r && ['moulin', 'marche', 'etable'].includes(r.dest) && ['charger', 'conduire', 'decharger'].includes(r.phase) && Array.isArray(r.charges) && r.charges.length === 3 && Array.isArray(r.m) && r.m.length === 4 && r.m.every((v) => Number.isFinite(v) && Math.abs(v) < 40)
@@ -247,7 +256,7 @@
   const sansDecouverte = () => Object.fromEntries(ATELIERS.map((a) => [a, { vues: [], tour: [] }]));
 
   function nouvelleFerme() {
-    return { direct: true, avatar: 1, prenom: '', aide: 'apprenti', noms: { ...NOMS_PROPOSES }, connus: [], saison: 'printemps', recoltes: 0, recompenses: [], poulailler: nouveauPoulailler(), potager: nouveauPotager(), champs: nouveauxChamps(), etable: nouvelleEtable(), pre: nouveauPre(), hiver: nouvelHiver(), decouvertes: sansDecouverte(), ateliers: 0, dues: {}, reserve: { ble: 3, paille: 3, lait: 2 }, faits: {}, lieux: Object.fromEntries(LIEUX.map((id) => [id, nouveauLieu()])), missions: nouvellesMissions(), cour: nouvelleCour(), tuyaux: R.nouvelleEau(), enclos: R.nouvelEnclos(), remorque: R.nouvelleRemorque(), chien: nouveauChien(), petits: sansPetits(), chat: nouveauChat(), enquetes: { n: 0, vus: [], fini: false }, meteo: { n: 0, calme: false }, album: [], souvenirs: [], amenagement: verifierAmenagement(null), route: null, choix: verifierChoix(null), modifiee: new Date().toISOString() };
+    return { direct: true, avatar: 1, prenom: '', aide: 'apprenti', noms: { ...NOMS_PROPOSES }, connus: [], saison: 'printemps', recoltes: 0, recompenses: [], payes: {}, poulailler: nouveauPoulailler(), potager: nouveauPotager(), champs: nouveauxChamps(), etable: nouvelleEtable(), pre: nouveauPre(), hiver: nouvelHiver(), decouvertes: sansDecouverte(), ateliers: 0, dues: {}, reserve: { ble: 3, paille: 3, lait: 2 }, faits: {}, lieux: Object.fromEntries(LIEUX.map((id) => [id, nouveauLieu()])), missions: nouvellesMissions(), cour: nouvelleCour(), tuyaux: R.nouvelleEau(), enclos: R.nouvelEnclos(), remorque: R.nouvelleRemorque(), chien: nouveauChien(), petits: sansPetits(), chat: nouveauChat(), enquetes: { n: 0, vus: [], fini: false }, jeux: nouveauxJeux(), meteo: { n: 0, calme: false }, album: [], souvenirs: [], amenagement: verifierAmenagement(null), route: null, choix: verifierChoix(null), modifiee: new Date().toISOString() };
   }
 
   /* Passe à la saison suivante. Rien ne se perd : un travail en retard attend, une plante qui n'a pas été arrosée pousse avec la pluie. */
@@ -427,9 +436,9 @@
       noms, connus: verifierConnus(f, textes(f.recompenses)),
       saison: SAISONS.includes(f.saison) ? f.saison : 'ete',
       recoltes, ateliers: Number.isInteger(f.ateliers) && f.ateliers >= 0 ? f.ateliers : recoltes, dues,
-      recompenses: textes(f.recompenses).filter((id) => Object.hasOwn(COUTS, id)),
+      recompenses: [...new Set(textes(f.recompenses))].filter((id) => Object.hasOwn(COUTS, id)), payes: verifierPayes(f.payes, [...new Set(textes(f.recompenses))].filter((id) => Object.hasOwn(COUTS, id))),
       poulailler: verifierPoulailler(f.poulailler), potager: verifierPotager(f.potager), champs: verifierChamps(f.champs), etable: verifierEtable(f.etable), pre: verifierPre(f.pre), hiver: verifierHiver(f.hiver),
-      reserve: compteurs(f.reserve, PLEIN, PRODUITS), faits: compteurs(f.faits, 1e6), lieux: Object.fromEntries(LIEUX.map((id) => [id, verifierLieu(f.lieux && f.lieux[id])])), missions: verifierMissions(f.missions), cour: verifierCour(f.cour), tuyaux: verifierEau(f.tuyaux), enclos: verifierEnclos(f.enclos), remorque: verifierRemorque(f.remorque), chien: verifierChien(f.chien), petits: verifierPetits(f.petits), chat: verifierChat(f.chat), enquetes: { n: entier(f.enquetes && f.enquetes.n, 1e6), vus: f.enquetes && Array.isArray(f.enquetes.vus) ? [...new Set(f.enquetes.vus.filter((v) => typeof v === 'string' && v.length < 9))].slice(0, 6) : [], fini: Boolean(f.enquetes && f.enquetes.fini === true) }, meteo: { n: entier(f.meteo && f.meteo.n, 1e6), calme: Boolean(f.meteo && f.meteo.calme === true) }, choix: verifierChoix(f.choix),
+      reserve: compteurs(f.reserve, PLEIN, PRODUITS), faits: compteurs(f.faits, 1e6), lieux: Object.fromEntries(LIEUX.map((id) => [id, verifierLieu(f.lieux && f.lieux[id])])), missions: verifierMissions(f.missions), cour: verifierCour(f.cour), tuyaux: verifierEau(f.tuyaux), enclos: verifierEnclos(f.enclos), remorque: verifierRemorque(f.remorque), chien: verifierChien(f.chien), petits: verifierPetits(f.petits), chat: verifierChat(f.chat), enquetes: { n: entier(f.enquetes && f.enquetes.n, 1e6), vus: f.enquetes && Array.isArray(f.enquetes.vus) ? [...new Set(f.enquetes.vus.filter((v) => typeof v === 'string' && v.length < 9))].slice(0, 6) : [], fini: Boolean(f.enquetes && f.enquetes.fini === true) }, jeux: nouveauxJeux(f.jeux), meteo: { n: entier(f.meteo && f.meteo.n, 1e6), calme: Boolean(f.meteo && f.meteo.calme === true) }, choix: verifierChoix(f.choix),
       amenagement: verifierAmenagement(f.amenagement), route: verifierRoute(f.route), album: Array.isArray(f.album) ? f.album.map(verifierPhoto).filter(Boolean).slice(0, PHOTOS) : [], souvenirs: [...new Set(textes(f.souvenirs))].filter((s) => /^[a-z]{1,12}$/.test(s)).slice(0, 40),
       decouvertes: Object.fromEntries(ATELIERS.map((a) => {
         const d = (f.decouvertes && f.decouvertes[a]) || {};
@@ -468,7 +477,7 @@
     try { stock.setItem(CLE, ecrire(etat)); return true; } catch (e) { return false; }
   }
 
-  const api = { ESPECES, PELAGES, accueillir, rencontrer, attentePetit, attendrePetit, ramasser, POSES, OBJETS, PHOTOS, IMAGE, DESSIN, LIEUX_PHOTO, CLE, CLE_ABIMEE, VERSION, PLACES, LONGUEUR_NOM, NOMS_PROPOSES, texte, vide, nouvelleFerme, nouveauPoulailler, nouveauPotager, nouveauxChamps, nouvelleEtable, nouveauPre, nouvelHiver, REPOS, attente, finirAtelier, gagner, solder, ranger, estMur, finirTravail, chargerBotte, reveiller, PRODUITS, LIEUX, PLEIN, stock, assez, recolter, retirer, compter, nouvelleCour: (f, n) => { f.cour = nouvelleCour(n); }, temps, changerTemps, garderCour, lireCour, finirConstruction, nouvelleConstruction, finirCour, nouveauLieu, commencer, abandonner, finirLieu, accepter, renoncer, finirMission, depuis, choisir, nourrirTerre, EN_PLUS, HERBES, COUTS, a, paniers, obtenir, SAISONS, suivante, changerSaison, apresTravail, GRAINES, PLANTS, ETAPES, CASES, FROTTE, plier, deplier, lire, ecrire, charger, enregistrer };
+  const api = { ESPECES, PELAGES, accueillir, rencontrer, attentePetit, attendrePetit, ramasser, POSES, OBJETS, GAGNES, PHOTOS, IMAGE, DESSIN, LIEUX_PHOTO, CLE, CLE_ABIMEE, VERSION, PLACES, LONGUEUR_NOM, NOMS_PROPOSES, texte, vide, nouvelleFerme, nouveauPoulailler, nouveauPotager, nouveauxChamps, nouvelleEtable, nouveauPre, nouvelHiver, REPOS, attente, finirAtelier, gagner, solder, ranger, estMur, finirTravail, chargerBotte, reveiller, PRODUITS, LIEUX, PLEIN, stock, assez, recolter, retirer, compter, nouvelleCour: (f, n) => { f.cour = nouvelleCour(n); }, temps, changerTemps, garderCour, lireCour, finirConstruction, nouvelleConstruction, finirJeu, finirCour, nouveauLieu, commencer, abandonner, finirLieu, accepter, renoncer, finirMission, depuis, choisir, nourrirTerre, EN_PLUS, HERBES, COUTS, a, paniers, obtenir, SAISONS, suivante, changerSaison, apresTravail, GRAINES, PLANTS, ETAPES, CASES, FROTTE, plier, deplier, lire, ecrire, charger, enregistrer };
   racine.Sauvegarde = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -71,11 +71,11 @@
         jouer('ballon', .42, `Touche le ballon pour jouer avec ${nom}.`, `${nom} s’est bien amusé !`, 'ballon')];
     },
     objets: (f, e) => ({ paille: { nom: 'La paille', piece: 'ballot', reserve: true, fond: true, tenu: { src: 'images/icones/brassee-paille.png', l: .15, ax: .5, ay: .22 } },
-      ...(LAIT.includes(e) ? { brosse: BROSSE, biberon: { nom: 'Le biberon', piece: 'biberon', prise: { ay: .72, bout: [.5, .02], tourne: -72 } } } : e === 'lapereau' ? { legumes: { nom: 'Le panier de légumes', piece: 'legumes', reserve: true, fond: true, tenu: { src: 'images/icones/carotte.png', l: .07, ax: .5, ay: .2 } } } : { graines: { nom: 'Le seau de graines', piece: 'graines' } }) }),
+      ...(LAIT.includes(e) ? { brosse: BROSSE, biberon: { nom: 'Le biberon', piece: 'biberon', prise: { ay: .72, bout: [.5, .02], tourne: -72 } } } : e === 'lapereau' ? { legumes: { nom: 'Le panier de légumes', piece: 'legumes', reserve: true, tenu: { src: 'images/icones/carotte.png', l: .07, ax: .5, ay: .2 } } } : { graines: { nom: 'Le seau de graines', piece: 'graines' } }) }),
     cibles: (f, e) => ({ ...Object.fromEntries([0, 1, 2].map((i) => [`lit${i}`, { nom: `Le sol, endroit numéro ${i + 1}`, r: [.10, .05] }])), gamelle: { nom: 'La gamelle', r: [.085, .05] }, nez: { nom: `La bouche de ${petit(f, e).nom}`, r: [.05, .06] }, corps: CORPS(petit(f, e).nom, [.075, .085]), ballon: { nom: 'Le ballon' } }),
     derriere: ['paille0', 'paille1', 'paille2'],
     voir: (v, f, e) => [...[0, 1, 2].filter((i) => v.fait('paille', i)).map((i) => 'paille' + i), 'ballot', 'ballon', ...(repasDe(e) === 'graines' && v.n('repas') ? ['grain' + v.n('repas')] : []), ...(e === 'lapereau' ? ['legumes', ...[0, 1, 2].filter((i) => i < v.n('repas')).map((i) => 'mange' + i)] : [])],
-    animaux: (f) => { const e = choisi(f), s = sceneDe(f), bol = !LAIT.includes(e); return [bete(s, petit(f, e).nom, 'bete', INFOS[e].cri[0] === 'oiseaux' ? ['piou', 1] : INFOS[e].cri, { baisse: { lapereau: .32, oison: .85, poussin: .5 }[e] || .4, nez: .12, leve: .09, queue: .3, souffle: .005 }, bol ? (v) => v.n('repas') > 0 : null)]; },
+    animaux: (f) => { const e = choisi(f), s = sceneDe(f), bol = !LAIT.includes(e); return [bete(s, petit(f, e).nom, 'bete', INFOS[e].cri[0] === 'oiseaux' ? ['piou', 1] : INFOS[e].cri, { baisse: { lapereau: .32, oison: .85, poussin: .5 }[e] || .4, nez: .12, leve: .09, queue: .3, souffle: e === 'agneau' ? .002 : .005 }, bol ? (v) => v.n('repas') > 0 : null)]; },
     fin: (f, e) => { const q = petit(f, e); return `${q.nom} est content. ${['Il est encore tout petit.', 'Il a déjà bien grandi !', 'Bientôt, il sera grand !'][Math.min(2, q.age)]}`; },
   });
 
@@ -157,7 +157,7 @@
   const dit = (f, e) => PAROLES[tour++ % PAROLES.length](petit(f, e).nom);
   /* Dans l'atelier de ses parents, le petit regarde le travail. Il ne gêne aucun geste.
      Milieu, sol, largeur, tourné vers la gauche ; barriere : le petit est derrière, et l'image de la barrière se pose devant lui. */
-  const ATELIER = { etable: [.868, .560, .215, true, ['etable/barriere', [.7, .3417, .3, .3417]]], pre: [.580, .478, .11, false], poulailler: [.475, .79, .055, false], poney: [.135, .612, .25, false, ['lieux/poney/barriere', [0, .3333, .4375, .3333]]], chevre: [.885, .395, .13, true], lapins: [.455, .79, .085, true], oies: [.545, .850, .078, true] };
+  const ATELIER = { etable: [.868, .600, .215, true, ['etable/barriere', [.7, .3417, .3, .3417]]], pre: [.580, .478, .11, false], poulailler: [.475, .79, .055, false], poney: [.135, .612, .25, false, ['lieux/poney/barriere', [0, .3333, .4375, .3333]]], chevre: [.885, .395, .13, true], lapins: [.455, .79, .085, true], oies: [.545, .850, .078, true] };
   function dansLAtelier(id, f) {
     const e = Object.keys(S.ESPECES).find((k) => S.ESPECES[k].chez === id), q = ATELIER[id]; if (!e || !q || !f.petits.la[e]) return [];
     const [x, y, l, gauche, barriere] = q, im = larg(e, x, y, l * (barriere ? 1 : TAILLES[Math.min(2, petit(f, e).age)]));

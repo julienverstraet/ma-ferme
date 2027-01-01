@@ -5,6 +5,8 @@
   const { h, trace, image, bouton } = window.Interface;
   const A = window.Atelier, S = window.Sauvegarde, T = window.Terrain, M = window.MorceauxAmenagement;
   const OBJETS = [['pommier', 'Un pommier'], ['sapin', 'Un sapin'], ['buisson', 'Un buisson'], ['fleurs', 'Des fleurs'], ['barriere', 'Une barrière'], ['dalles', 'Un petit chemin'], ['banc', 'Un banc'], ['puits', 'Un puits'], ['epouvantail', 'Un épouvantail'], ['meule', 'Une botte ronde'], ['lanterne', 'Une lanterne'], ['bain', 'Un bain d’oiseaux']];
+  /* Les grands objets, à gagner dans « Mes surprises » (js/recompenses.js). Pas encore gagnés, ils sont montrés avec leur prix. */
+  const GAGNES = window.Recompenses.TOUTES.filter((r) => S.GAGNES.includes(r.id)).map((r) => [r.id, r.nom]); OBJETS.push(...GAGNES);
   const NOMS = Object.fromEntries(OBJETS), COULEURS = [['rouge', 'Rouge'], ['bleu', 'Bleue'], ['vert', 'Verte'], ['jaune', 'Jaune']];
   /* L'image de la saison, si elle existe. */
   const forme = (id, saison) => [`${id}-${saison}`, id].find((n) => M.objets[n]) || `${id}-ete`;
@@ -19,7 +21,7 @@
   function ecran(jeu) {
     const f = jeu.ferme, a = f.amenagement, D = tailles(f.saison); let tenu = null, couleur = null, doigt = null;      // tenu : { id, x, y, miroir, rang } ; rang : place dans la liste s'il était déjà posé
     const consigne = A.consigne(), sol = image(window.Saisons.decor(f.saison), 'La ferme vue d’en haut'), decor = h('div.decor', {}, sol, h('div.poses', {}), h('button.zone.terrain', { type: 'button', tabindex: '-1', 'aria-hidden': 'true' })), poses = decor.children[1], zone = decor.children[2];
-    const liste = h('div.catalogue', { role: 'group', 'aria-label': 'Les objets à poser' }, h('button.outil', { type: 'button', onclick: peindre }, image(lien('grange-choix')), h('span', {}, 'La grange')), OBJETS.map(([id, nom]) => h('button.outil', { type: 'button', 'data-id': id, onclick: () => prendre(id) }, image(lien('i-' + id)), h('span', {}, nom))));
+    const liste = h('div.catalogue', { role: 'group', 'aria-label': 'Les objets à poser' }, h('button.outil', { type: 'button', onclick: peindre }, image(lien('grange-choix')), h('span', {}, 'La grange')), [...OBJETS.filter(([id]) => S.GAGNES.includes(id) && S.a(f, id)), ...OBJETS.filter(([id]) => !S.GAGNES.includes(id)), ...OBJETS.filter(([id]) => S.GAGNES.includes(id) && !S.a(f, id))].map(([id, nom]) => { const loin = S.GAGNES.includes(id) && !S.a(f, id); return h('button.outil' + (loin ? '.a-gagner' : ''), { type: 'button', 'data-id': id, onclick: () => (loin ? promettre(id, nom) : prendre(id)) }, image(lien('i-' + id)), loin ? h('b.prix', { 'aria-label': `${nom} : à gagner, ${S.COUTS[id]} paniers` }, trace('panier'), S.COUTS[id]) : h('span', {}, nom)); }));
     const barre = h('div.rangee.amenager-barre'), e = h('section.ecran.scene.atelier.panneau.amenager', {}, decor, h('header.haut', {}, jeu.retour, consigne), liste, barre);
     const fantome = h('button.fantome', { type: 'button', 'aria-label': 'L’objet à poser. Les flèches le déplacent.' }, image(''));
 
@@ -29,6 +31,7 @@
       if (a.objets.length >= S.POSES && !(tenu && tenu.rang !== undefined)) { finir(); consigne.dire('Ta ferme est bien remplie ! Touche un objet, puis « Ranger ».'); return; }
       const p = T.libre(D, id, a.objets) || [.42, .76]; couleur = null; tenu = { id, x: p[0], y: p[1], miroir: false }; window.Sons.jouer('prendre'); dessiner(); fantome.focus({ preventScroll: true });
     }
+    function promettre(id, nom) { if (tenu || couleur) finir(); const n = S.COUTS[id], j = S.paniers(f); consigne.dernier = ''; window.Sons.jouer('prendre', .5); consigne.dire(j >= n ? `${nom} : tu as assez de paniers ! Va dans « Mes surprises ».` : `${nom} : il faut ${n} paniers. Tu en as ${j}.`); }
     function reprendre(i) { couleur = null; tenu = { ...a.objets[i], rang: i }; window.Sons.jouer('prendre'); dessiner(); fantome.focus({ preventScroll: true }); }
     function finir() { tenu = null; couleur = null; doigt = null; dessiner(); }
     function valider() { if (!tenu || pourquoi()) return; const { rang, ...o } = tenu, neuf = { id: o.id, x: Math.round(o.x * 1e4) / 1e4, y: Math.round(o.y * 1e4) / 1e4, miroir: Boolean(o.miroir) }; if (rang === undefined) a.objets.push(neuf); else a.objets[rang] = neuf; jeu.enregistrer(); window.Sons.jouer('poser'); finir(); consigne.dire('C’est posé ! Choisis un autre objet, ou touche un objet pour le déplacer.'); }

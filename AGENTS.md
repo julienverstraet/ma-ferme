@@ -44,6 +44,11 @@ Jeu calme pour un enfant de 6 ans qui lit déjà. Répondre à Julien en frança
 - La main : `main.faire([étapes])` fait un geste (aucun ne se perd si l'enfant touche vite), `main.montrer([étapes])` mime le geste attendu après un moment réglé par le niveau d'aide, `main.apres(fn)` attend la fin du geste, `main.suivre()` la fait suivre le doigt. Poses : `ouverte`, `poing`, `pince`, `doigt`. Tout nouveau geste du jeu passe par elle.
 - Un outil agit par son bout visible : `TENUS` dans `js/atelier.js`, et `bout: true` dans les étapes de la main.
 - Un travail suit toujours le même ordre : la consigne nomme l'objet, il brille, l'enfant le prend, la cible brille, l'enfant agit. Un atelier fini passe par `finirAtelier()` et se repose (`REPOS`) ; le potager, les champs et l'hiver passent par `gagner()`, puis `solder()` après la découverte. Le message de fin passe par `repos()` : court, à fermer, et l'enfant peut rester regarder.
+- Maison : `js/jeux.js` calcule les quatre jeux (fonctions pures, testées), `js/maison.js` dessine la pièce et les jeux. Un jeu fini passe par `finirJeu()` et donne un panier.
+- Enquêtes : règles et indices dans `js/mysteres.js`, outils (grille des suspects, loupe, comptage) dans `js/enquetes-plus.js`.
+- Lancement : `index.html` montre « La ferme arrive… » jusqu'au premier `afficher()`. Pièces 3D chargées ensuite par `Engins3D.charger()` ; les lieux de `EN_3D` (`js/jeu.js`) les attendent. Ne jamais laisser `#jeu` vide.
+- Prix des surprises : `COUTS`. En changer un : mettre l'ancien dans `ANCIENS_COUTS`, pour que le solde des parties en cours ne bouge pas.
+- Version : `VERSION` dans `js/donnees.js`, à changer avant chaque mise en ligne ; elle s'affiche dans « Pour les parents ».
 - Réserve et missions : tout ce qui est ramassé compte au geste, par `ranger()` ou `ramasser()` (`js/sauvegarde.js`), jamais à la fin de l'atelier.
 - Vue de la ferme : aucune étiquette `.lieu` sur une récompense posée. Sur téléphone, première touche pour lire le lieu en grand en haut, seconde pour entrer (`deuxTouches()` dans `js/jeu.js`) ; une seule touche sur tablette et PC.
 - Petit écran : `(max-height: 599px), (max-width: 899px)`, toujours les deux. À essayer aussi en 568 × 320 et 740 × 340 (Safari avec sa barre). Rien ne doit cacher le champ : les boutons s'effacent avec la classe `roule`.
@@ -102,6 +107,11 @@ python3 outils/blender/preparer_devinettes.py docs/animaux-realistes .  # loup, 
 python3 outils/blender/preparer_tenus.py .                        # après preparer_lieux.py : objets portés entiers, œufs des oies posés
 python outils/blender/jeu_etable2.py rendus 1600 40 outils-poulailler c-pelle      # une seule découpe (créer un fichier vide pour celles à ne pas refaire), puis :
 python3 outils/blender/reprendre_objets.py rendus . poulailler objets-poulailler c-pelle=pelle   # la remplace dans le jeu, avec sa place et son contour
+python3 outils/blender/preparer_maison.py textures /tmp/tex ; python outils/blender/jeu_maison.py rendus 1600 48 ; python3 outils/blender/preparer_maison.py rendus   # la pièce de la maison
+python outils/blender/jeu_table.py rendus 1600 48                 # la table des jeux, à convertir en images/decors/4x3/table.webp
+python outils/blender/jeu_amenagement.py rendus 1600 48           # objets à poser et à gagner (formes dans objets_gagnes.py), puis preparer_amenagement.py
+python outils/blender/jeu_enquetes.py .                           # indices des enquêtes, images/icones/e-*.png
+python3 outils/blender/preparer_ballon.py . ; python3 outils/blender/preparer_cartes_missions.py ; python3 outils/blender/effacer_carres.py
 python outils/blender/jeu_poulailler.py rendus 1600 56 fond       # le décor du poulailler, sans panier
 ```
 Animaux dans `animaux.py`, tracteur et moissonneuse dans `engins.py`, le reste dans `ferme_lib.py`.

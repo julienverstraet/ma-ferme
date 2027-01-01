@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   const { h, trace, image, icone, bouton } = window.Interface;
-  const A = window.Atelier, S = window.Sauvegarde, T = window.Troupeau, G = window.Engins3D, { image2, sol, CAM } = window.Champs, { calme, borner, entre } = A;
+  const A = window.Atelier, S = window.Sauvegarde, T = window.Troupeau, G = window.Engins3D, { image2, sol, CAM } = window.Champs.PRES, { calme, borner, entre } = A;
   const { suite, bouger, grandir, tx, ty, tz } = G, C = 3.5, X0 = -11.5, K = C / 2.6, QUART = Math.PI / 2;
   const PIVOTS = { tete: [.33, 0, .60], queue: [-.33, 0, .50], av: [.23, .085, .36], ar: [-.23, .085, .36] }, TAILLE = 2.15, DEVANT = { x: -2.2, y: 1.2 };
-  const ROBES = [['noir', 'Noir et blanc'], ['brun', 'Brun et blanc'], ['fauve', 'Fauve']];
+  const PORTE = T.PORTAIL, ROBES = [['noir', 'Noir et blanc'], ['brun', 'Brun et blanc'], ['fauve', 'Fauve']];
   const LECONS = [
     { ordre: 'viens', dire: 'Appelle {chien}. Touche « Viens ».', bravo: 'Bravo ! {chien} vient quand tu l’appelles.' },
     { ordre: 'assis', dire: 'Demande à {chien} de s’asseoir.', bravo: '{chien} est assis. Il attend sagement.' },
@@ -33,6 +33,12 @@
     return P;
   }
   const T_VITE = 5.4;
+  /* Un mouton qui marche sur ses quatre pattes, ou qui broute. Sert aussi à l'enclos (js/construire.js). */
+  function mouton(m, t) {
+    const phase = m.pas + m.i * .31, amplitude = calme() ? 0 : m.appui || 0, haut = amplitude * .012 * Math.sin(phase * 2 * Math.PI) ** 2;
+    const pas = T.patte(phase, T.PAS_MOUTON / 1.75, .066, amplitude), autre = T.patte(phase + .5, T.PAS_MOUTON / 1.75, .066, amplitude), broute = calme() ? 0 : (1 - amplitude) * .03 * (Math.sin(t * 1.3 + m.i * 2) - 1);
+    return { engin: 'construire', piece: 'mouton', allure: 1, haut, pas, autre, broute, M: suite(bouger(m.x, m.y, haut * 1.75), tz(m.a), grandir(1.75)) };
+  }
 
   function ecran(jeu) {
     const f = jeu.ferme, e = f.chien, saison = f.saison === 'ete' ? '' : '-' + f.saison, souris = matchMedia('(hover: hover) and (pointer: fine)').matches, dire = (x) => jeu.avecNoms(x);
@@ -108,12 +114,7 @@
     function liste(t) {
       const P = barrieres.map((q) => ({ engin: 'construire', piece: 'barriere', M: clos(q) })); P.push({ engin: 'construire', piece: 'portail', M: porte }, { engin: 'construire', piece: 'vantail', M: suite(porte, tz(-ouvert * 1.75 * -1)) }, { engin: 'construire', piece: 'abreuvoir', M: suite(bouger(7.4, 1.5), grandir(1.2)) });
       for (const m of troupe) {
-        const phase = m.pas + m.i * .31, amplitude = calme() ? 0 : m.appui || 0;
-        const haut = amplitude * .012 * Math.sin(phase * 2 * Math.PI) ** 2;
-        const pas = T.patte(phase, T.PAS_MOUTON / 1.75, .066, amplitude);
-        const autre = T.patte(phase + .5, T.PAS_MOUTON / 1.75, .066, amplitude);
-        const broute = calme() ? 0 : (1 - amplitude) * .03 * (Math.sin(t * 1.3 + m.i * 2) - 1);
-        P.push({ engin: 'construire', piece: 'mouton', allure: 1, haut, pas, autre, broute, M: suite(bouger(m.x, m.y, haut * 1.75), tz(m.a), grandir(1.75)) });
+        P.push(mouton(m, t));
       }
       if (e.robe) P.push(...morceaux(e.robe, c, t));
       if (balle) { const v = balle.etat === 'vol' ? 3.4 * Math.sin(Math.PI * balle.t) : 0, g = balle.etat === 'gueule', u = .66 * TAILLE; P.push({ engin: 'chien', piece: 'balle', M: suite(g ? bouger(c.x + Math.cos(c.a) * u, c.y + Math.sin(c.a) * u, .48 * TAILLE) : bouger(balle.x, balle.y, v), grandir(1.9)) }); }
@@ -125,7 +126,13 @@
       if (secours) { secours.style.display = perdu ? '' : 'none'; if (perdu) { const k = secours.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, secours.width, secours.height); k.setTransform(res, 0, 0, res, 0, 0); plat(k); } } if (!perdu) moteur.dessiner(liste(temps));
       const k = effets.getContext('2d'); k.setTransform(res, 0, 0, res, 0, 0); k.clearRect(0, 0, W, Ht); if (phase !== 'garder' || f.aide === 'expert') return;
       /* Le but : l'entrée de l'enclos s'éclaire. Sous le doigt, un rond montre où le chien va. */
-      const bat = calme() ? .9 : .6 + .3 * Math.sin(temps * 3), P = [[2.5, 3.7], [5.6, 3.7], [5.6, 6.8], [2.5, 6.8]].map(([x, y]) => image2(x, y, .05)); k.beginPath(); P.forEach((q, i) => k[i ? 'lineTo' : 'moveTo'](q.x * W, q.y * Ht)); k.closePath(); k.lineJoin = 'round'; k.globalAlpha = bat * .22; k.fillStyle = '#ffd02e'; k.fill(); k.globalAlpha = bat; k.lineWidth = Math.max(3, W * .004); k.strokeStyle = '#ffd02e'; k.stroke();
+      const suivre = (L, ferme) => { k.beginPath(); L.forEach(([x, y], i) => { const q = image2(x, y, .05); k[i ? 'lineTo' : 'moveTo'](q.x * W, q.y * Ht); }); if (ferme) k.closePath(); };
+      k.lineJoin = k.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {      // trois flèches couchées dans l'herbe, qui s'allument l'une après l'autre vers l'intérieur
+        const x = 1.5 + i * 1.25, y = PORTE.y, v = calme() ? .85 : .30 + .65 * Math.max(0, Math.sin(temps * 3.4 - i * 1.1));
+        suivre([[x, y - .95], [x + .62, y - .95], [x + 1.3, y], [x + .62, y + .95], [x, y + .95], [x + .68, y]], true); k.globalAlpha = v * .92; k.fillStyle = '#ffe27a'; k.fill(); k.lineWidth = Math.max(1.5, W * .0018); k.strokeStyle = 'rgba(120, 84, 10, .75)'; k.stroke();
+      }
+      k.lineWidth = Math.max(3, W * .004); k.strokeStyle = '#ffd02e';
       if (but && !auto) { const q = image2(but.x, but.y, .05); k.globalAlpha = .9; k.beginPath(); k.ellipse(q.x * W, q.y * Ht, q.m * W * .55, q.m * W * .38, 0, 0, 7); k.stroke(); } k.globalAlpha = 1;
     }
     function boucle(t) { if (!vivant) return; const dt = Math.min(.05, (t - (dernier || t)) / 1000); dernier = t; temps += dt; vivre(dt); dessiner(); trame = requestAnimationFrame(boucle); }
@@ -136,5 +143,5 @@
     return el;
   }
 
-  window.Chien = { ecran, resume: (_, noms, f) => (!f.chien.robe ? 'Choisir ton chien' : f.chien.lecon < LECONS.length ? `Apprendre avec ${noms.chien}` : `Rentrer les moutons avec ${noms.chien}`) };
+  window.Chien = { ecran, mouton, resume: (_, noms, f) => (!f.chien.robe ? 'Choisir ton chien' : f.chien.lecon < LECONS.length ? `Apprendre avec ${noms.chien}` : `Rentrer les moutons avec ${noms.chien}`) };
 })();

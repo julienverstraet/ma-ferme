@@ -337,7 +337,7 @@ def poulailler(k='printemps'):
     # grains et gamelle
     gr = M(); gr.ball((0, 0, 0), .009, mat('grain', (.72, .45, .12), .6, (.85, .6, .2), 60), 8, (1.3, 1, .8)); scatter(gr.mesh(), [(R.gauss(.75, .42), R.gauss(-.62, .14), .022, R.uniform(.8, 1.3)) for _ in range(520)], tilt=.4)
     b = M(); z = mat('zinc', (.42, .47, .47), .35, (.55, .60, .60), 14, metal=.85); b.lathe([(.001, .02), (.17, .02), (.2, .09), (.21, .09), (.18, 0), (.001, 0)], z, 32); b.lathe([(.001, .07), (.185, .07)], mat('eau_g', (.03, .08, .09), .03, spec=1, coat=1), 32); b.obj('g', (1.35, -.72, .0))
-    g = tuft(herbe(S, k), 20, 1, .04, .5, .7); scatter(g, [(R.uniform(-3.4, 3.4), R.uniform(-1.75, -1.15), 0, R.uniform(.06, .17)) for _ in range(420)] + [(R.choice((-1, 1)) * R.uniform(1.9, 3.4), R.uniform(-1.4, 1.1), 0, R.uniform(.06, .16)) for _ in range(260)], tilt=.1)
+    g = tuft(herbe(S, k), 20, 1, .04, .5, .7); scatter(g, [(R.uniform(-3.4, 3.4), R.uniform(-1.75, -1.15), 0, R.uniform(.06, .17)) for _ in range(420 if k != 'hiver' else 70)] + [(R.choice((-1, 1)) * R.uniform(1.9, 3.4), R.uniform(-1.4, 1.1), 0, R.uniform(.06, .16)) for _ in range(260)], tilt=.1)
     camera((.08, -3.9, 1.45), (.08, .3, .57), 35, 6.3)
 
 def poulailler_jeu(k='printemps', robe={}):
@@ -371,7 +371,13 @@ def poulailler_jeu(k='printemps', robe={}):
     b = M(); z = mat('zinc', (.42, .47, .47), .35, (.55, .60, .60), 14, metal=.85); b.lathe([(.001, .02), (.17, .02), (.2, .09), (.21, .09), (.18, 0), (.001, 0)], z, 32); b.obj('g', (1.35, -.72, .0), 0, 1.25)
     for n, h, c, ru in (('propre', .078, (.03, .10, .12), .03), ('sale', .045, (.085, .065, .025), .25)): b = M(); b.lathe([(.001, h), (.172 + h * .17, h)], mat('eau_' + n, c, ru, spec=1, coat=1), 40); J[n] = [b.obj('eau_' + n, (1.35, -.72, 0), 0, 1.25)]
     J['sale'].append(scatter(vieux, [(1.35 + R.uniform(-.12, .12), -.72 + R.uniform(-.12, .12), .06, .35) for _ in range(5)]))
-    g = tuft(herbe(S, k), 20, 1, .04, .5, .7); scatter(g, [(R.uniform(-3.4, 3.4), R.uniform(-1.75, -1.15), 0, R.uniform(.06, .17)) for _ in range(420)] + [(R.choice((-1, 1)) * R.uniform(1.9, 3.4), R.uniform(-1.4, 1.1), 0, R.uniform(.06, .16)) for _ in range(260)], tilt=.1)
+    g = tuft(herbe(S, k), 20, 1, .04, .5, .7); scatter(g, [(R.uniform(-3.4, 3.4), R.uniform(-1.75, -1.15), 0, R.uniform(.06, .17)) for _ in range(420 if k != 'hiver' else 70)] + [(R.choice((-1, 1)) * R.uniform(1.9, 3.4), R.uniform(-1.4, 1.1), 0, R.uniform(.06, .16)) for _ in range(260)], tilt=.1)
+    if k == 'hiver':      # dehors, la neige est tombée : devant la paille, sur les côtés et sur le toit des nids
+        ne = mat('neige_p', (.80, .84, .92), .75, (.90, .93, .98), .8, .3, 12)
+        def tapis(x, y): n = N(V((x * 1.5, y * 1.5, 7))); return min(.15, max((-1.02 - y + .13 * n) * .42, (abs(x) - 2.15 + .25 * n) * .22)) * (1 + .22 * n) + .010 * N(V((x * 7, y * 7, 2))) - .012
+        grid(9, 7, .03, tapis, ne, (0, 0, .02), 'neige')
+        def toit(x, y): u, v = 1 - abs(x / 1.44) ** 8, 1 - abs(y / .47) ** 6; return .085 * max(0, u * v) ** .35 * (1 + .28 * N(V((x * 2.2, y * 2.2, 5)))) - .006
+        o = grid(2.88, .94, .025, toit, ne, (0, .84, 1.262), 'neige_toit'); (o or bpy.context.scene.objects['neige_toit']).rotation_euler.x = .16
     camera((.08, -3.9, 1.45), (.08, .3, .57), 35, 9)
     return J
 

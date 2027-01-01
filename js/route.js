@@ -29,6 +29,26 @@
   const trajet = (id) => { const l = CHEMINS[id], t = CHEMINS.tronc.slice(); if (id === 'etable') t.length = t.findIndex(([x]) => x > -4.9); return [...t, ...l]; };
   function viser(L, x, y) { let c = 0, d = 1e9; L.forEach(([a, b], i) => { const e = Math.hypot(a - x, b - y); if (e < d) { d = e; c = i; } }); while (c < L.length - 1 && Math.hypot(L[c][0] - x, L[c][1] - y) < 3.6) c++; return L[c]; }
 
+  /* Rangées possibles pour poser le chargement, en fraction du décor : au pied du bâtiment, sur la cour ou dans l'herbe à côté. */
+  const RANGEES = {
+    moulin: [[[.765, .345], [.800, .375], [.765, .415]], [[.640, .350], [.655, .395], [.690, .340]], [[.752, .455], [.784, .480], [.812, .450]]],
+    marche: [[[.765, .445], [.800, .430], [.775, .400]], [[.690, .650], [.725, .665], [.760, .650]]],
+    etable: [[[.200, .345], [.232, .352], [.264, .362]], [[.395, .365], [.390, .405], [.365, .345]], [[.290, .530], [.255, .540], [.220, .530]]],
+  };
+  /* L'engin vu à l'écran : des points du nez du tracteur au bout de la remorque, à deux hauteurs. */
+  function silhouette(m) {
+    const L = [], pt = (x, y) => { for (const z of [.2, 1.3, 2.3]) L.push(image2(x, y, z)); }, c = Math.cos(m.a), s = Math.sin(m.a), C2 = Math.cos(m.b), S2 = Math.sin(m.b);
+    for (let u = -1; u <= 3; u += .8) for (const v of [-.9, 0, .9]) pt(m.x + c * u - s * v, m.y + s * u + c * v);
+    for (let u = -E.crochet - 2.6; u <= -1; u += .9) for (const v of [-1, 0, 1]) { const k = E.remorque, x = m.x - c * E.attache, y = m.y - s * E.attache; pt(x + (C2 * u - S2 * v) * k, y + (S2 * u + C2 * v) * k); }
+    return L;
+  }
+  function choisirRangee(dest, m) {
+    const id = Object.keys(DESTS).find((k) => DESTS[k] === dest), L = silhouette(m);
+    const note = (R) => Math.min(...R.map(([x, y]) => Math.min(...L.map((q) => Math.hypot(q.x - x, (q.y - y + .035) * .75)))));
+    const R = RANGEES[id].map((r) => [r, note(r)]), loin2 = R.find(([, n]) => n > .055) || R.reduce((a, b) => (b[1] > a[1] ? b : a));
+    return loin2[0].map(([x, y]) => { const q = sol(x, y); return [q.x, q.y]; });
+  }
+
   function ecran(jeu) {
     const f = jeu.ferme, saison = f.saison === 'ete' ? '' : '-' + f.saison;
     let vivant = true, dest = null, phase = 'choix', m = null, arriere = false, doigt = null, cible = null, trame = 0, temps = 0, dernier = 0, panneau = null, compris = false, herbe = 0, arrive = false, mode = 'conduire', ligne = null, passes = 0, question = null, derriere = true;
@@ -50,7 +70,8 @@
     /* Place d'une caisse sur le plateau de la remorque. */
     const surPlateau = (i) => { const c = Math.cos(m.b), s = Math.sin(m.b), hx = m.x - Math.cos(m.a) * E.attache, hy = m.y - Math.sin(m.a) * E.attache, u = (-E.crochet - 1.75 + i * 1.75) * E.remorque; return image2(hx + c * u, hy + s * u, 1.55); };
     const auSol = (i) => image2(...CAISSES[i], .5);
-    const livree = (i) => image2(dest.x + (dest === DESTS.marche ? .6 : -1.1 + i * 1.1), dest.y + (dest === DESTS.marche ? 1.4 + i * .1 : 2.1), .5);
+    /* Où l'on décharge : la rangée la plus éloignée du tracteur et de sa remorque, là où ils se sont arrêtés. Elle ne change plus ensuite. */
+    let rangee = null; const livree = (i) => { if (!rangee) rangee = choisirRangee(dest, m); return image2(...rangee[i], .5); };
     function placer(i) {
       if (!m || !dest) return; const c = charges[i], q = c === 'remorque' ? surPlateau(i) : c === 'arrive' ? livree(i) : auSol(i), l = 1.75 * q.m;
       Object.assign(caisses[i].b.style, place([q.x - l / 2, q.y - l * .85, l, l * 4 / 3]));
@@ -84,7 +105,7 @@
       jeu.enregistrer();
     }
     function reprendre() {
-      const r = f.route; dest = DESTS[r.dest]; mode = r.mode; phase = r.phase; r.charges.forEach((c, i) => { charges[i] = phase === 'charger' ? (c ? 'remorque' : 'sol') : phase === 'conduire' ? 'remorque' : c ? 'arrive' : 'remorque'; });
+      const r = f.route; dest = DESTS[r.dest]; rangee = null; mode = r.mode; phase = r.phase; r.charges.forEach((c, i) => { charges[i] = phase === 'charger' ? (c ? 'remorque' : 'sol') : phase === 'conduire' ? 'remorque' : c ? 'arrive' : 'remorque'; });
       m = C.nouveau(r.m[0], r.m[1], r.m[2]); m.b = r.m[3]; ligne = trajet(r.dest); passes = CARREFOURS.filter((c) => m.x > c.x + 1).length; for (const c of caisses) c.im.src = `images/icones/${dest.objet}.png`; if (panneau) panneau.remove(); panneau = null; afficher();
     }
     function quiConduit() {
@@ -111,7 +132,7 @@
       ouvrir('Les livraisons', texte, [h('p.question', {}, texte), h('div.trois-champs', {}, Object.entries(DESTS).map(([id, d]) => h('button.champ-carte' + (conseil && conseil[0].includes(d.ici) ? '.premier' : ''), { type: 'button', onclick: () => partir(id) }, icone(d.objet), h('b', {}, d.nom), h('span', {}, id === 'moulin' ? (window.Sauvegarde.stock(f, 'ble') < 3 ? 'Porter le blé du voisin' : 'Porter le blé de ta réserve') : `Porter ${d.quoi}`))))], []);
     }
     function partir(id) {
-      window.Voix.arreter(); panneau.remove(); panneau = null; dest = DESTS[id]; mode = 'conduire'; ligne = trajet(id); passes = 0; question = null; phase = 'charger'; arriere = false; compris = false; charges.fill('sol'); m = C.nouveau(...DEPART); m.b = 0;
+      window.Voix.arreter(); panneau.remove(); panneau = null; dest = DESTS[id]; rangee = null; mode = 'conduire'; ligne = trajet(id); passes = 0; question = null; phase = 'charger'; arriere = false; compris = false; charges.fill('sol'); m = C.nouveau(...DEPART); m.b = 0;
       for (const c of caisses) { c.im.src = `images/icones/${dest.objet}.png`; } garder(); afficher();
     }
 
@@ -200,5 +221,5 @@
     return e;
   }
 
-  window.Route = { ecran, trajet, viser, CHEMINS, loin, DESTS, E, BORDS, DEPART, resume: (_, noms, f) => (f && f.route ? `Une livraison t’attend : ${DESTS[f.route.dest].nom.toLowerCase()}` : 'Porter le blé, les légumes ou la paille') };
+  window.Route = { ecran, choisirRangee, silhouette, trajet, viser, CHEMINS, loin, DESTS, E, BORDS, DEPART, resume: (_, noms, f) => (f && f.route ? `Une livraison t’attend : ${DESTS[f.route.dest].nom.toLowerCase()}` : 'Porter le blé, les légumes ou la paille') };
 })();

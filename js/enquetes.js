@@ -13,6 +13,10 @@
     oie(c) { c.beginPath(); c.moveTo(0, .32); c.lineTo(-.36, -.22); c.quadraticCurveTo(-.16, -.16, 0, -.36); c.quadraticCurveTo(.16, -.16, .36, -.22); c.closePath(); c.save(); c.globalAlpha *= .55; c.fill(); c.restore(); c.lineWidth = .065; c.lineCap = 'round'; for (const [x, y] of [[-.34, -.22], [0, -.34], [.34, -.22]]) { c.beginPath(); c.moveTo(0, .30); c.lineTo(x, y); c.stroke(); } },
     poule(c) { c.lineWidth = .075; c.lineCap = 'round'; for (const [x, y] of [[-.28, -.18], [0, -.34], [.28, -.18], [.04, .34]]) { c.beginPath(); c.moveTo(0, .10); c.lineTo(x, y); c.stroke(); } },
     poney(c) { c.lineWidth = .15; c.lineCap = 'round'; c.beginPath(); c.arc(0, -.04, .25, Math.PI * .72, Math.PI * 2.28); c.stroke(); c.beginPath(); c.moveTo(-.09, .20); c.lineTo(0, -.02); c.lineTo(.09, .20); c.closePath(); c.fill(); },
+    vache(c) { PAS.chevre(c); },
+    canard(c) { c.save(); c.scale(.85, .85); PAS.oie(c); c.restore(); },
+    chat(c) { ovale(c, 0, .12, .17, .14); for (const [x, y] of [[-.22, -.08], [-.08, -.22], [.08, -.22], [.22, -.08]]) ovale(c, x, y, .065, .085); },
+    chien(c) { c.save(); c.scale(1.2, 1.2); PAS.chat(c); for (const [x, y] of [[-.235, -.20], [-.085, -.34], [.085, -.34], [.235, -.20]]) ovale(c, x, y, .016, .04); c.restore(); },
     mouton(c) { c.save(); c.scale(.85, .85); PAS.chevre(c); c.restore(); },
   };
   const BETES = {
@@ -20,8 +24,9 @@
     chevre: { nom: 'La chèvre', pas: 'Un sabot fendu en deux.', trouve: 'Des poils blancs, longs et raides.', touffe: '#f1ece0' },
     oie: { nom: 'L’oie', pas: 'Un pied palmé : il y a de la peau entre les doigts.', trouve: 'Une grande plume blanche.', plume: '#ffffff' },
     poule: { nom: 'La poule', pas: 'Trois doigts fins devant, et un derrière.', trouve: 'Une petite plume rousse.', plume: '#b5642c' },
-    poney: { nom: 'Le poney', pas: 'Un sabot rond, d’un seul morceau.', trouve: 'De longs crins, comme ceux d’une queue.', crin: '#5b3a20' },
+    poney: { nom: 'Le poney', pas: 'Un sabot rond, d’un seul morceau.', trouve: 'De longs crins, comme ceux d’une queue.', crin: '#d8bd8c' },
     mouton: { nom: 'Le mouton', pas: 'Un petit sabot fendu en deux.', trouve: 'De la laine blanche, toute frisée.', laine: '#f0eadb' },
+    vache: { touffe: '#f4f1ea', tache: '#1d1b1a' }, canard: { plume: '#9aa0a3' }, chat: { touffe: '#8d8f92' }, chien: { touffe: '#3a3532' },
   };
   /* chemin : où passent les empreintes ; touffe et preuve : les deux autres indices ; fin : où apparaît le coupable [x, y du bas, largeur]. */
   const CAS = [
@@ -31,7 +36,8 @@
     { id: 'grain', decor: 'etable', titre: 'Qui a renversé le grain ?', suspects: ['poule', 'poney', 'mouton'], chemin: [[.30, .755], [.37, .772], [.45, .760], [.52, .775]], touffe: [.745, .44], preuve: [.70, .755], reste: ['seau-grain', 'Le seau de grain a été bousculé. Il en manque !'], fin: [.86, .81, .20], alt: 'L’étable, avec la paille et le bidon de lait',
       mot: { poule: 'La poule cherchait son goûter. On range le seau plus haut !', poney: 'Le poney a poussé le seau avec son nez. Il voulait jouer !', mouton: 'Le mouton était pressé de manger. On lui donne sa part !' } },
   ];
-  const casDe = (e) => CAS[e.n % CAS.length], solution = (e) => { const k = casDe(e), t = Math.floor(e.n / CAS.length); return k.cache ? (t * 2 + 2) % k.lieux.length : k.suspects[t % 3]; };
+  /* Les trois premières enquêtes sont ici ; la liste complète et les suivantes sont dans js/mysteres.js et js/enquetes-plus.js. */
+  const Y = window.Mysteres, casDe = (e) => CAS.find((k) => k.id === Y.casDe(e.n).id), solution = (e) => { const k = casDe(e), t = Y.tour(e.n); return k.cache ? (t * 2 + 2) % k.lieux.length : k.suspects[t % 3]; };
 
   function dessinPas(id, l = 96) { const t = h('canvas.pas', { width: l * 2, height: l * 2, 'aria-hidden': 'true' }), c = t.getContext('2d'); c.translate(l, l); c.scale(l * 2, l * 2); c.fillStyle = c.strokeStyle = '#4a3420'; PAS[id](c); return t; }
   function dessinTouffe(id, l = 96) {
@@ -40,18 +46,28 @@
       c.translate(.5, .5); c.rotate(.7); c.shadowColor = 'rgba(40,25,10,.5)'; c.shadowBlur = 6; c.shadowOffsetY = 4; c.fillStyle = b.plume; c.beginPath(); c.moveTo(0, -.42); c.bezierCurveTo(.17, -.26, .15, .12, .02, .24); c.lineTo(-.02, .24); c.bezierCurveTo(-.15, .10, -.15, -.24, 0, -.42); c.fill(); c.shadowColor = 'transparent';
       c.strokeStyle = 'rgba(70,45,20,.35)'; c.lineWidth = .006; for (let i = 0; i < 17; i++) { const y = -.30 + i * .032, e = .12 * Math.sin(Math.PI * Math.min(1, (y + .42) / .62)); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, y + .05); c.quadraticCurveTo(s * e * .6, y + .01, s * e, y - .03); c.stroke(); } } c.strokeStyle = id === 'oie' ? '#cbb98f' : '#6d3a16'; c.lineWidth = .016; c.beginPath(); c.moveTo(0, -.38); c.quadraticCurveTo(.012, 0, 0, .43); c.stroke();
     } else for (let i = 0; i < (b.crin ? 26 : 70); i++) {
-      const a = hasard(i) * 6.28, r = hasard(i + 99) * (b.crin ? .05 : .15), x = .5 + Math.cos(a) * r, y = .5 + Math.sin(a) * r * .7; c.strokeStyle = b.touffe || b.crin || b.laine; c.lineWidth = b.laine ? .022 : .010; if (i % 5 === 0) c.strokeStyle = 'rgba(50,35,20,.45)'; c.beginPath();
+      const a = hasard(i) * 6.28, r = hasard(i + 99) * (b.crin ? .05 : .15), x = .5 + Math.cos(a) * r, y = .5 + Math.sin(a) * r * .7; c.strokeStyle = b.tache && i % 2 ? b.tache : b.touffe || b.crin || b.laine; c.lineWidth = b.laine ? .022 : .010; if (i % 5 === 0) c.strokeStyle = 'rgba(50,35,20,.45)'; c.beginPath();
       if (b.laine) c.arc(x, y, .045 + .03 * hasard(i + 7), a, a + 4.2); else if (b.crin) { c.moveTo(.16 + r, .30 + hasard(i + 5) * .1); c.bezierCurveTo(.4, .2 + r * 3, .5 + r * 3, .8 - r, .86 - r, .55 + hasard(i + 3) * .16); } else { const l2 = .10 + .10 * hasard(i + 31), t2 = -.7 + hasard(i + 51) * 1.1; c.moveTo(x - Math.cos(t2) * l2, y - Math.sin(t2) * l2); c.quadraticCurveTo(x, y - .05, x + Math.cos(t2) * l2, y + Math.sin(t2) * l2); } c.stroke();
     }
     return t;
   }
 
+  /* Les empreintes s'enfoncent dans le sol, plus petites au loin. */
+  function tracerPas(sable, decor, P, id) {
+    const W = decor.clientWidth, H = decor.clientHeight, r = Math.min(2, devicePixelRatio || 1), c = sable.getContext('2d'); sable.width = W * r; sable.height = H * r; const N = id === 'lapin' ? 4 : 7;
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1) * (P.length - 1), a = Math.min(P.length - 2, Math.floor(u)), t = u - a, x = P[a][0] + (P[a + 1][0] - P[a][0]) * t, y = P[a][1] + (P[a + 1][1] - P[a][1]) * t, ang = Math.atan2((P[a + 1][1] - P[a][1]) * .75, P[a + 1][0] - P[a][0]) + Math.PI / 2, l = W * ({ poney: .050, vache: .052, lapin: .060 }[id] || .043), cote = id === 'lapin' ? 0 : (i % 2 ? 1 : -1) * W * .010;
+      for (const [d, q] of [[l * .035, 'rgba(255,250,235,.55)'], [0, 'rgba(52,34,16,.72)']]) { c.setTransform(r, 0, 0, r * .62, 0, 0); c.translate(x * W + d, (y * H + cote + d) / .62); c.rotate(ang); c.scale(l, l); c.fillStyle = c.strokeStyle = q; PAS[id](c); }
+    }
+  }
+
   function ecran(jeu) {
+    const q = Y.casDe(jeu.ferme.enquetes.n); if (q.genre !== 'traces') return window.EnquetesPlus.GENRES[q.genre](jeu, q, { dessinPas, dessinTouffe, tracerPas });
     const f = jeu.ferme, e = f.enquetes, k = casDe(e), sol = solution(e); let vivant = true, occupe = e.fini, avis = '', panneau = null;
     const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms), saison = k.decor === 'potager' && (f.saison === 'automne' || f.saison === 'printemps') ? '-' + f.saison : '';
     const sable = h('canvas.couche.effets.empreintes', { 'aria-hidden': 'true' }), decor = h('div.decor', {}, image(`images/decors/4x3/${k.decor}${saison}.webp`, k.alt), sable), consigne = A.consigne(), carnet = h('div.indices', { role: 'group', 'aria-label': 'Tes indices' });
     if (k.objet) { const o = image(`images/${k.decor}/${k.objet}.webp`, '', 'morceau visible'); Object.assign(o.style, place(window.Morceaux[k.decor][k.objet].pos)); decor.append(o); }      // le panier n'est pas peint dans le décor
-    const savoir = bouton('Je sais !', 'idee', accuser, '.principal'), el = h('section.ecran.scene.atelier.panneau.enquete', {}, decor, h('header.haut', {}, jeu.retour, consigne), carnet, h('div.poste', {}, savoir));
+    const savoir = bouton('Je sais !', 'idee', accuser, '.principal'), el = h('section.ecran.scene.atelier.panneau.enquete', {}, decor, h('header.haut', {}, jeu.retour, consigne), carnet, h('div.poste', {}, savoir), window.EnquetesPlus.fiche(e));
 
     const INDICES = k.cache ? k.lieux.map(([x, y, nom], i) => ({ id: String(i), nom, x, y, l: .15, haut: .17 })) : [
       { id: 'pas', nom: 'Des traces par terre', x: (k.chemin[0][0] + k.chemin[3][0]) / 2, y: (k.chemin[0][1] + k.chemin[3][1]) / 2, l: .25, haut: .13, titre: 'Des traces de pas', texte: BETES[sol].pas, dessin: () => dessinPas(sol) },
@@ -64,14 +80,7 @@
     }
     const zones = INDICES.map((d) => { const b = h('button.zone.indice', { type: 'button', 'aria-label': d.nom, style: { ...place([d.x - d.l / 2, d.y - d.haut / 2, d.l, d.haut]), zIndex: 20 }, onclick: () => (k.cache ? chercher(d) : regarder(d)) }); decor.append(b); return b; });
 
-    /* Les empreintes s'enfoncent dans le sol, plus petites au loin. */
-    function tracer() {
-      if (k.cache) return; const W = decor.clientWidth, H = decor.clientHeight, r = Math.min(2, devicePixelRatio || 1), c = sable.getContext('2d'); sable.width = W * r; sable.height = H * r; const P = k.chemin, N = sol === 'lapin' ? 4 : 7;
-      for (let i = 0; i < N; i++) {
-        const u = i / (N - 1) * (P.length - 1), a = Math.min(P.length - 2, Math.floor(u)), t = u - a, x = P[a][0] + (P[a + 1][0] - P[a][0]) * t, y = P[a][1] + (P[a + 1][1] - P[a][1]) * t, ang = Math.atan2((P[a + 1][1] - P[a][1]) * .75, P[a + 1][0] - P[a][0]) + Math.PI / 2, l = W * (sol === 'poney' ? .050 : sol === 'lapin' ? .060 : .043), cote = sol === 'lapin' ? 0 : (i % 2 ? 1 : -1) * W * .010;
-        for (const [d, q] of [[l * .035, 'rgba(255,250,235,.55)'], [0, 'rgba(52,34,16,.72)']]) { c.setTransform(r, 0, 0, r * .62, 0, 0); c.translate(x * W + d, (y * H + cote + d) / .62); c.rotate(ang); c.scale(l, l); c.fillStyle = c.strokeStyle = q; PAS[sol](c); }
-      }
-    }
+    function tracer() { if (!k.cache) tracerPas(sable, decor, k.chemin, sol); }
     const observateur = new ResizeObserver(tracer); observateur.observe(decor);
 
     function fermer() { window.Voix.arreter(); if (panneau) panneau.remove(); panneau = null; maj(); }
@@ -112,5 +121,5 @@
     return el;
   }
 
-  window.Enquetes = { ecran, CAS, solution, resume: (_, noms, f) => casDe(f.enquetes).titre };
+  window.Enquetes = { ecran, CAS, solution, resume: (_, noms, f) => Y.casDe(f.enquetes.n).titre };
 })();

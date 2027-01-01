@@ -109,6 +109,8 @@
     poulailler: { de: [['poule', .45], ['poule', .3]], delai: [6, 13] },
     etable: { de: [['vache', .3]], delai: [16, 30] },
   };
+  /* Chez la chèvre, les lapins et les oies, les mêmes saisons, sans vache ni mouton au loin : on croirait que c'est l'animal que l'on soigne. */
+  for (const s of ['printemps', 'ete', 'automne', 'hiver']) AMBIANCES['amis-' + s] = { ...AMBIANCES[s], de: AMBIANCES[s].de.filter(([n]) => n !== 'vache' && n !== 'mouton') };
   function ambiance(nom) {
     clearTimeout(hasard);
     const a = AMBIANCES[nom]; decor = a ? nom : '';

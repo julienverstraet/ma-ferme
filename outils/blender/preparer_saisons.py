@@ -51,12 +51,17 @@ def poser(nom, source, fond, P, cible, seuil=10, k=5, frotte=None):
     J[nom] = d
 S = {'hiver': {}}
 decor('pre-hiver-decor', 'pre-hiver', 87)      # les autres saisons du pré viennent de preparer_objets.py
-J = S['hiver']; fond = decor('hangar-decor', 'cour', 87)
+J = S['hiver']; fond = decor('hangar-decor', 'lavage', 87)      # « cour » est la cour de la grange (jeu_cour.py) : ne pas réutiliser ce nom
 if fond:
     P = json.load(open(trouver('hangar.json')))['morceaux']
     for i, n in enumerate(('sale-tracteur', 'sale-moissonneuse')): poser(f'sale{i}', n, fond, P, f'hiver/sale{i}', 26, 5, False)
 fond = decor('graines-decor', 'graines', 87)
 if fond:
+    import cv2, numpy as np      # les deux montants noirs sous la fenêtre : on y prolonge les planches voisines
+    b = np.array(fond); W_ = b.shape[1]; z = b[int(.19 * b.shape[0]):int(.2675 * b.shape[0])]; sombre = cv2.dilate((z.max(2) < 30).astype(np.uint8), np.ones((9, 9), np.uint8)); z[:] = cv2.inpaint(z, sombre, 7, cv2.INPAINT_TELEA); fond = Image.fromarray(b); fond.save(f'{D}/decors/4x3/graines.webp', quality=87, method=5)
+    for g in ('citrouille', 'carotte', 'mais', 'salade', 'tomate'):
+        p = trouver(f'loupe-{g}.jpg')
+        if p: im = Image.open(p).convert('RGB'); q = im.height; im.crop(((im.width - q) // 2, 0, (im.width + q) // 2, q)).resize((360, 360), Image.LANCZOS).save(f'{D}/hiver/loupe-{g}.webp', quality=86, method=5)
     j = json.load(open(trouver('graines.json'))); W, H = fond.size
     for n in j['morceaux']:
         poser(n, n, fond, j['morceaux'], f'hiver/{n}'); g = n[5:]; x, y = j['points']['bol-' + g]; r = .034 * W      # une poignée, prise au milieu du tas
@@ -68,6 +73,9 @@ for q in ('debout', 'picore'):
 for i in (1, 2):
     p = trouver(f'avatar{i}.png')
     if p: Image.open(p).save(f'{D}/avatars/avatar{i}.png')
+if S['hiver'] and os.path.exists(f'{F}/js/morceaux-saisons.js'):      # un seul des deux rendus : garder l'autre tel quel
+    import re
+    S['hiver'] = {**{n: json.loads(v) for n, v in re.findall(r"^    '([^']+)': (.+),$", open(f'{F}/js/morceaux-saisons.js').read(), re.M)}, **S['hiver']}
 if S['hiver'].get('points') and 'sale0' in S['hiver']:
     lignes = lambda M: ''.join(f"    '{n}': {json.dumps(v)},\n" for n, v in M.items())
     with open(f'{F}/js/morceaux-saisons.js', 'w') as f:

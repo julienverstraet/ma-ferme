@@ -9,15 +9,20 @@
 
   /* --- Du sol à l'image, et retour. x : vers la droite, y : vers le fond, z : hauteur, en mètres. Valeurs de champs.json --- */
   const L = 24, P = 16, CAM = { x: -1, y: -20, z: 28, vise: 7, focale: 33 / 36 };
-  const N = Math.hypot(CAM.vise - CAM.y, CAM.z), AY = (CAM.vise - CAM.y) / N, AZ = CAM.z / N;   // direction visée
-  function image2(x, y, z = 0) {
-    const vy = y - CAM.y, vz = CAM.z - z, d = vy * AY + vz * AZ;
-    return { x: .5 + (x - CAM.x) / d * CAM.focale, y: .5 - (vy * AZ - vz * AY) / d * CAM.focale * 4 / 3, m: CAM.focale / d };   // m : largeur d'un mètre
+  /* Une vue : ce que voit une caméra. Les champs, la cour et le jardin ont la même ; l'enclos est vu d'un peu plus près (js/construire.js, js/chien.js). */
+  function vue(CAM) {
+    const N = Math.hypot(CAM.vise - CAM.y, CAM.z), AY = (CAM.vise - CAM.y) / N, AZ = CAM.z / N;   // direction visée
+    return { CAM,
+      image2(x, y, z = 0) {
+        const vy = y - CAM.y, vz = CAM.z - z, d = vy * AY + vz * AZ;
+        return { x: .5 + (x - CAM.x) / d * CAM.focale, y: .5 - (vy * AZ - vz * AY) / d * CAM.focale * 4 / 3, m: CAM.focale / d };   // m : largeur d'un mètre
+      },
+      sol(u, v) {
+        const a = (u - .5) / CAM.focale, b = (.5 - v) * .75 / CAM.focale, dy = AY + b * AZ, dz = -AZ + b * AY, t = CAM.z / -dz;
+        return { x: CAM.x + a * t, y: CAM.y + dy * t };
+      } };
   }
-  function sol(u, v) {
-    const a = (u - .5) / CAM.focale, b = (.5 - v) * .75 / CAM.focale, dy = AY + b * AZ, dz = -AZ + b * AY, t = CAM.z / -dz;
-    return { x: CAM.x + a * t, y: CAM.y + dy * t };
-  }
+  const { image2, sol } = vue(CAM), PRES = vue({ ...CAM, focale: 44 / 36 });
 
   /* Partie du décor redessinée : le champ et un petit bord. Même cadre dans preparer_champs.py. */
   const CADRE = [.17, .25, .71, .46], TOILE = [1300, 632];
@@ -450,5 +455,5 @@
     return e;
   }
 
-  window.Champs = { ecran, resume, TRAVAUX, image2, sol, CAM, BOTTES, BORDS };
+  window.Champs = { ecran, resume, TRAVAUX, image2, sol, CAM, PRES, BOTTES, BORDS };
 })();

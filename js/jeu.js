@@ -218,7 +218,7 @@
 
   /* Les nouveaux lieux et les soins aux animaux gagnés (js/parcours.js), et la route des livraisons. */
   const LIEUX = Object.fromEntries(S.LIEUX.map((id) => [id, { ecran: (jeu) => window.Parcours.ecran(id, jeu), resume: (_, noms, f) => avecNoms(window.Parcours.resume(id, f)) }]));
-  const ATELIERS = { poulailler: window.Poulailler, potager: window.Potager, champs: window.Champs, etable: window.Etable, pre: window.Pre, ...LIEUX, route: window.Route, chat: { ...LIEUX.chat, ecran: window.Petits.ecranChat }, cour: window.Cour, tuyaux: window.Construire.tuyaux, enclos: window.Construire.enclos, remorque: window.Remorque, chien: window.Chien, enquetes: window.Enquetes, amenager: window.Amenager };
+  const ATELIERS = { poulailler: window.Poulailler, potager: window.Potager, champs: window.Champs, etable: window.Etable, pre: window.Pre, ...LIEUX, route: window.Route, chat: { ...LIEUX.chat, ecran: window.Petits.ecranChat }, cour: window.Cour, tuyaux: window.Construire.tuyaux, enclos: window.Construire.enclos, remorque: window.Remorque, chien: window.Chien, enquetes: window.Enquetes, amenager: window.Amenager, ...window.Maison.JEUX };
   /* Un animal qui n'est pas encore arrivé à la ferme n'a pas de soins. */
   const AMIS = ['poney', 'chevre', 'lapins', 'oies', 'chat'], peutAller = (id) => Boolean(ATELIERS[id] || ECRANS[id]) && (!AMIS.includes(id) || S.a(ferme(), id)) && (id !== 'niche' || Boolean(ferme().chien.robe));
   const sousLieux = (f) => (AMIS.some((id) => S.a(f, id) && !S.attente(f, id)) ? 'Tes amis t’attendent' : 'Moulin, cuisine, marché…');
@@ -265,9 +265,17 @@
   /* En hiver, le potager et les champs dorment sous la neige : on prépare le printemps. */
   const enHiver = (id, f) => f.saison === 'hiver' && window.Hiver[id];
   const resume = (id, f) => (enHiver(id, f) ? window.Hiver[id].resume(f.hiver) : ATELIERS[id].resume(f[id], f.noms, f));
+  /* Ces lieux montrent des engins ou des animaux en 3D : leurs pièces finissent parfois d'arriver (js/engins3d.js). */
+  const EN_3D = ['champs', 'route', 'cour', 'tuyaux', 'enclos', 'chien'];
+  function ecranAttente() {
+    const texte = h('p', {}, 'On prépare le matériel…'), refaire = bouton('Recommencer', 'retourner', () => lancer(), '.principal'), e = h('section.ecran.attente', { role: 'status' }, h('div.haut', {}, but ? retour('missions', 'Ma mission') : retour()), image('images/icones/maison.png', ''), texte, h('i', {}), refaire);
+    const lancer = () => { refaire.hidden = true; texte.textContent = 'On prépare le matériel…'; window.Engins3D.charger().then(() => { if (jeu.firstChild === e) afficher(); }, () => { texte.textContent = 'Le matériel n’est pas arrivé. Vérifie la connexion.'; refaire.hidden = false; }); };
+    lancer(); return e;
+  }
   function ecranAtelier(id) {
+    if (EN_3D.includes(id) && !enHiver(id, ferme()) && !window.Engins3D.pretes()) return ecranAttente();
     window.Atelier.regler(ferme().aide);
-    const jeuAtelier = { ferme: ferme(), but, retour: but ? retour('missions', 'Ma mission') : id === 'amenager' ? retour('maison', 'La maison') : S.LIEUX.includes(id) || ['route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes'].includes(id) ? retour('lieux', 'Les lieux') : retour(), avecNoms, portrait, enregistrer, rejouer: afficher, aller, peutAller };
+    const jeuAtelier = { ferme: ferme(), but, retour: but ? retour('missions', 'Ma mission') : id === 'amenager' || window.Maison.JEUX[id] ? retour('maison', 'La maison') : S.LIEUX.includes(id) || ['route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes'].includes(id) ? retour('lieux', 'Les lieux') : retour(), avecNoms, portrait, enregistrer, rejouer: afficher, aller, peutAller };
     const e = (enHiver(id, ferme()) || ATELIERS[id]).ecran(jeuAtelier); window.Atelier.cadrer(e, id);
     const stop = window.Noms.rencontre(e, id, jeuAtelier), quitter = e.quitter;
     e.quitter = () => { stop(); if (quitter) quitter(); };
@@ -296,20 +304,13 @@
 
   /* ---------- Maison, fermes, fermier ---------- */
 
-  /* Tout est image et mot : on touche la carte entière. */
+  /* La maison : on entre dans la pièce et on touche les objets (js/maison.js). Les quatre jeux sont sur la table. */
   function ecranMaison() {
-    const f = ferme(), libres = S.paniers(f);
-    const vues = Object.values(f.decouvertes).reduce((n, d) => n + d.vues.length, 0);
-    const carte = (img, titre, texte, vers) => h('button.carte.ferme.tactile', { type: 'button', onclick: () => aller(vers) }, img, h('div', {}, h('h2', {}, titre), h('p', {}, texte)));
-    return page('La maison', h('div.corps', {}, h('div.corps.quatre.cinq.six', {},
-      carte(avatar(f.avatar, 'portrait'), 'Mon fermier', f.prenom || 'Mon prénom', 'fermier'),
-      carte(h('div.dessin', {}, portrait('marguerite')), 'Mes animaux', f.connus.length ? `${f.connus.length + window.Petits.presents(f).length} à la ferme` : 'À rencontrer', 'animaux'),
-      carte(image('images/cartes/carnet.webp'), 'Mon carnet', vues ? `${vues} découverte${vues > 1 ? 's' : ''}` : 'Mes découvertes', 'carnet'),
-      carte(image('images/cartes/album.webp'), 'Mon album', window.Album.resume(f), 'album'),
-      carte(image(window.Saisons.decor(f.saison)), 'Les saisons', SAISONS[f.saison], 'saisons'),
-      carte(image('images/cartes/surprises.webp'), 'Mes surprises', Recompenses.nombre(libres), 'recompenses')),
-    h('div.rangee.milieu', {}, h('button.pastille.premier', { type: 'button', onclick: () => aller('amenager') }, trace('fleur'), 'Aménager ma ferme'), h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes'),
-      h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents'))), retour());
+    const f = ferme(), M = window.Maison; let e = null;
+    e = scene({ decor: 'images/decors/4x3/maison.webp', alt: 'La pièce à vivre de la ferme, avec quatre jeux sur la grande table', points: [], couches: [...M.couches(f, avatar(f.avatar, 'portrait')), ...M.zones(aller, () => e)] }, [
+      retour(), h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes'), h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents'),
+    ], M.etiquettes(aller));
+    e.classList.add('vue-maison', 'panneau'); window.Atelier.cadrer(e, 'maison'); return e;
   }
 
   const ecranAnimaux = () => page('Mes animaux', window.Noms.page(ferme(), { ferme: ferme(), portrait, enregistrer, rejouer: afficher }), retour('maison', 'La maison'));
@@ -424,7 +425,8 @@
           etat.fermes[i] = null;
           if (etat.active === i) etat.active = null;
           enregistrer(false, true); dire('La ferme est effacée.');
-        }), '.doux')))) : null), ferme() && venuDe !== 'accueil' && venuDe !== 'fermes' ? retour('maison', 'La maison') : retour('accueil', 'Accueil'));
+        }), '.doux')))) : null,
+      h('p.version', {}, `Ma ferme, version ${window.Donnees.VERSION}.`)), ferme() && venuDe !== 'accueil' && venuDe !== 'fermes' ? retour('maison', 'La maison') : retour('accueil', 'Accueil'));
   }
 
   /* ---------- Navigation ---------- */
@@ -447,13 +449,14 @@
     if (nom !== 'parents') messageParents = '';
     const haut = precedent === nom && jeu.firstChild ? jeu.firstChild.scrollTop : 0;
     jeu.replaceChildren(ECRANS[nom] ? ECRANS[nom]() : ecranAtelier(nom));
-    if (ferme() && window.Meteo.DEHORS.includes(nom)) { const e = jeu.firstChild, arreter = window.Meteo.ciel(e, ferme(), nom === 'ferme' ? 1 : .55), quitter = e.quitter; e.quitter = () => { arreter(); if (quitter) quitter(); }; }
+    if (ferme() && window.Meteo.DEHORS.includes(nom) && !(nom === 'potager' && ferme().saison === 'hiver')) {      // en hiver, on trie les graines dans la cabane : la neige n'y tombe pas
+      const e = jeu.firstChild, arreter = window.Meteo.ciel(e, ferme(), nom === 'ferme' ? 1 : .55), quitter = e.quitter; e.quitter = () => { arreter(); if (quitter) quitter(); }; }
     if (nom === 'parents' || nom === 'animaux') jeu.firstChild.scrollTop = haut;
     if (precedent !== null && precedent !== nom) jeu.focus({ preventScroll: true });
     const vue = nom === 'lieux' && carteVue && precedent !== nom && jeu.querySelector(`[data-lieu="${carteVue}"]`);
     if (vue) { vue.scrollIntoView({ block: 'center' }); vue.focus({ preventScroll: true }); }
     precedent = nom; dessineDebout = window.Rotation.debout();
-    Sons.ambiance(!ferme() ? '' : ['accueil', 'ferme', 'potager', 'champs', 'pre', 'route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes', 'verger', 'rucher', 'chevre', 'lapins', 'oies', 'marche'].includes(nom) ? ferme().saison : nom);
+    Sons.ambiance(!ferme() ? '' : ['accueil', 'ferme', 'potager', 'champs', 'pre', 'route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes', 'verger', 'rucher', 'marche'].includes(nom) ? ferme().saison : ['chevre', 'lapins', 'oies'].includes(nom) ? 'amis-' + ferme().saison : nom);
   }
 
   window.addEventListener('hashchange', afficher);
@@ -473,4 +476,6 @@
   /* Au lancement : l'accueil, puis la dernière ferme en une touche. */
   history.replaceState(null, '', '#accueil');
   afficher();
+  /* Le premier écran est là : les pièces 3D peuvent venir, sans gêner. */
+  window.addEventListener('load', () => window.Engins3D.charger().catch(() => {}));
 })();

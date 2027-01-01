@@ -3,7 +3,8 @@
 (function () {
   'use strict';
   const { h, trace, image, icone, bouton } = window.Interface;
-  const A = window.Atelier, S = window.Sauvegarde, R = window.Reseau, G = window.Engins3D, { image2, sol, CAM } = window.Champs, { calme, borner } = A;
+  const A = window.Atelier, S = window.Sauvegarde, R = window.Reseau, G = window.Engins3D, { calme, borner } = A;
+  let { image2, sol, CAM } = window.Champs;      // l'enclos est vu de plus près que le jardin : voir ecran()
   const C = 3.5, X0 = -11.5, Y0 = 0, L = 6, H = 3, K = C / 2.6, QUART = Math.PI / 2;
   const { suite, bouger, grandir, tz } = G, milieu = (c, r) => [X0 + (c + .5) * C, Y0 + (r + .5) * C];
   const piece = (nom, M) => ({ engin: 'construire', piece: nom, M });
@@ -11,8 +12,9 @@
   /* Ce que les deux écrans partagent : le décor, le dessin 3D, le choix des pièces et le doigt.
      def : { id, alt, icone, outils : [[id, nom, trace, reste()]], viser(x, y) : place touchée, agir(place, outil), action : [nom, trace, fn], liste(t) : pièces 3D, effets(c, t, W, H), cadre(place) : points à entourer, consigne(), dt(dt), places : pour le clavier } */
   function ecran(jeu, creerDef) {
+    ({ image2, sol, CAM } = jeu.id === 'enclos' ? window.Champs.PRES : window.Champs);
     const f = jeu.ferme, souris = matchMedia('(hover: hover) and (pointer: fine)').matches; let vivant = true, trame = 0, temps = 0, dernier = 0, outil = null, vise = null, panneau = null, occupe = false, dit = '', curseur = -1, W = 0, Ht = 0, res = 1, secours = null;
-    const toile = h('canvas.couche.vehicules', { 'aria-hidden': 'true' }), effets = h('canvas.couche.effets', { 'aria-hidden': 'true' }), moteur = G.creer(toile, CAM), consigne = A.consigne();
+    const toile = h('canvas.couche.vehicules', { 'aria-hidden': 'true' }), effets = h('canvas.couche.effets', { 'aria-hidden': 'true' }), moteur = G.creer(toile, CAM, jeu.id === 'enclos'), consigne = A.consigne();
     const lieu = { f, e: f[jeu.id], get temps() { return temps; }, get occupe() { return occupe; }, set occupe(v) { occupe = v; maj(); }, get outil() { return outil; }, maj: () => maj(), garder: () => jeu.enregistrer(), plusTard: (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms), finir, souris, jeu };
     if (jeu.id === 'tuyaux' && f.saison === 'hiver') {      // l'eau gèle : on attend le printemps
       const e = h('section.ecran.scene.atelier', {}, h('div.decor', {}, image('images/decors/4x3/eau-hiver.webp', 'Le jardin sous la neige')), h('header.haut', {}, jeu.retour)), mot = A.repos(jeu, 'tuyaux', e, 'En hiver, l’eau gèle dans les tuyaux. Reviens au printemps.');
@@ -63,7 +65,7 @@
       if (!plat) moteur.dessiner(P);
       const c = effets.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, effets.width, effets.height); c.setTransform(res, 0, 0, res, 0, 0);
       if (!lieu.e.fini) {      // le quadrillage, à peine visible
-        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(1.2, W * .0013); c.setLineDash([W * .006, W * .006]); c.beginPath();
+        c.strokeStyle = f.saison === 'hiver' ? 'rgba(52,78,110,.50)' : 'rgba(255,255,255,.62)'; c.lineWidth = Math.max(1.2, W * .0015); c.setLineDash([W * .006, W * .006]); c.beginPath();
         for (let i = 0; i <= L; i++) { const a = image2(X0 + i * C, Y0, .06), b = image2(X0 + i * C, Y0 + H * C, .06); c.moveTo(a.x * W, a.y * Ht); c.lineTo(b.x * W, b.y * Ht); }
         for (let j = 0; j <= H; j++) { const a = image2(X0, Y0 + j * C, .06), b = image2(X0 + L * C, Y0 + j * C, .06); c.moveTo(a.x * W, a.y * Ht); c.lineTo(b.x * W, b.y * Ht); }
         c.stroke(); c.setLineDash([]);
@@ -145,8 +147,9 @@
   function enclos(lieu) {
     const { e } = lieu, chute = {}, w = R.abreuvoir(e); let avis = null, cases = [], ouvert = 0, veutOuvert = 0, moutons = [], montre = 0;
     const bout = (t) => { const c = +t[1], r = +t[3]; return t[0] === 'h' ? [[X0 + c * C, Y0 + r * C], [X0 + (c + 1) * C, Y0 + r * C]] : [[X0 + c * C, Y0 + r * C], [X0 + c * C, Y0 + (r + 1) * C]]; }, centre = (t) => { const [a, b] = bout(t); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
-    const PORTE = [-8.5, 13.0], change = () => { avis = null; cases = []; if (!lieu.occupe) moutons = []; };
-    const mouton = (pts, retard, v = 3.4, fini = null) => ({ pts, i: 0, x: pts[0][0], y: pts[0][1], a: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]), retard, v, pas: retard * 3, fini });
+    /* Les trois moutons attendent au fond, devant le chemin. */
+    const ATTENTE = [[-9.6, 12.3, -.5], [-6.3, 12.7, -2.3], [-2.6, 12.2, -1.2]], change = () => { avis = null; cases = []; if (!lieu.occupe) moutons = []; };
+    const mouton = (pts, retard, v = 3.4, fini = null) => ({ pts, i: 0, x: pts[0][0], y: pts[0][1], a: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]), retard, v, pas: 0, fini });
     if (e.fini) { cases = R.verifier(e).cases; [0, 2, 4].forEach((i) => { const [x, y] = milieu(...cases[i % cases.length]); moutons.push({ ...mouton([[x, y], [x + 1, y + .4 * (i - 2)]], 1e9), y: y + (i - 2) * .3 }); }); }
     const def = {
       decor: 'enclos', icone: 'l-enclos', alt: 'Un pré à l’herbe courte, devant une petite bergerie en pierre', clavier: 'Le pré. Flèches pour choisir une place, Entrée pour poser ou enlever une barrière.', fin: ['L’enclos est réussi !', 'Les trois moutons sont bien gardés, avec de la place pour marcher.'],
@@ -173,8 +176,8 @@
         for (const k of Object.keys(chute)) { chute[k] -= dt * 4; if (chute[k] <= 0) delete chute[k]; }
         ouvert += borner(veutOuvert - ouvert, -dt * 1.6, dt * 1.6); montre = Math.max(0, montre - dt);
         for (const m of moutons) {
-          if (m.retard > 0) { m.retard -= dt; continue; } if (m.i >= m.pts.length - 1) { if (m.fini) { const g = m.fini; m.fini = null; g(); } continue; }
-          const p = m.pts[m.i + 1], d = Math.hypot(p[0] - m.x, p[1] - m.y), pas = m.v * dt * (calme() ? 3 : 1), a = Math.atan2(p[1] - m.y, p[0] - m.x); m.a += borner(Math.atan2(Math.sin(a - m.a), Math.cos(a - m.a)), -dt * 6, dt * 6); m.pas += dt * 9;
+          if (m.retard > 0) { m.retard -= dt; continue; } if (m.i >= m.pts.length - 1) { m.appui = Math.max(0, (m.appui || 0) - dt * 4); if (m.fini) { const g = m.fini; m.fini = null; g(); } continue; }
+          const p = m.pts[m.i + 1], d = Math.hypot(p[0] - m.x, p[1] - m.y), pas = m.v * dt * (calme() ? 3 : 1), a = Math.atan2(p[1] - m.y, p[0] - m.x); m.a += borner(Math.atan2(Math.sin(a - m.a), Math.cos(a - m.a)), -dt * 6, dt * 6); m.appui = Math.min(1, (m.appui || 0) + dt * 5); m.pas += Math.min(pas, d) / window.Troupeau.PAS_MOUTON;
           if (d <= pas) { m.x = p[0]; m.y = p[1]; m.i++; } else { m.x += (p[0] - m.x) / d * pas; m.y += (p[1] - m.y) / d * pas; }
         }
       },
@@ -183,7 +186,7 @@
         for (const b of e.b) P.push(piece('barriere', poser('barriere', b, Math.max(0, chute[b] || 0) ** 2 * 1.8)));
         if (e.portail) { const M = poser('portail', e.portail, Math.max(0, chute[e.portail] || 0) ** 2 * 1.8); P.push(piece('portail', M), piece('vantail', suite(M, tz(sens() * ouvert * 1.5)))); }
         if (w) { const [x, y] = milieu(...w); P.push(piece('abreuvoir', suite(bouger(x, y), grandir(1.25)))); }
-        for (const m of moutons) { const marche = m.retard <= 0 && m.i < m.pts.length - 1, saute = calme() ? 0 : marche ? Math.abs(Math.sin(m.pas)) * .10 : .012 * Math.sin(t * 2 + m.x); P.push(piece('mouton', suite(bouger(m.x, m.y, saute), tz(m.a + (marche && !calme() ? .05 * Math.sin(m.pas) : 0)), grandir(1.75)))); }
+        for (const m of moutons.length || e.fini ? moutons : ATTENTE.map(([x, y, a]) => ({ x, y, a, pas: 0, appui: 0 }))) P.push(window.Chien.mouton({ ...m, i: 0 }, t));
         return P;
       },
       plat(c, W, Ht) { c.lineCap = 'round'; for (const t of [...e.b, e.portail].filter(Boolean)) { const [a, b] = bout(t).map((p) => image2(...p, .8)); c.lineWidth = W * .006; c.strokeStyle = t === e.portail ? '#b8261a' : '#a87545'; c.beginPath(); c.moveTo(a.x * W, a.y * Ht); c.lineTo(b.x * W, b.y * Ht); c.stroke(); } for (const m of moutons) { const p = image2(m.x, m.y, .8); c.fillStyle = '#efe9da'; c.beginPath(); c.ellipse(p.x * W, p.y * Ht, W * .022, W * .016, 0, 0, 7); c.fill(); } },
@@ -201,7 +204,7 @@
       if (q.ok) {
         cases = q.cases.sort(lire); montre = 4; lieu.occupe = true; window.Sons.jouer('juste'); veutOuvert = 1;
         const [dans, dehors] = dedans(), route = R.trajet(e, [0, H], dehors).map((p) => milieu(...p)), places = [...cases].sort((a, b) => Math.hypot(b[0] - dans[0], b[1] - dans[1]) - Math.hypot(a[0] - dans[0], a[1] - dans[1])).filter((p) => !w || p + '' !== w + '');
-        let n = 0; for (let i = 0; i < 3; i++) { const fin = R.trajet(e, dans, places[i]).map((p) => milieu(...p)); moutons.push(mouton([PORTE, ...route, ...fin], 1 + i * 1.1, 4.6, () => { if (++n === 3) { veutOuvert = 0; window.Sons.jouer('mouton'); lieu.plusTard(() => { lieu.occupe = false; lieu.finir(...def.fin); }, 900); } })); }
+        let n = 0; for (let i = 0; i < 3; i++) { const fin = R.trajet(e, dans, places[i]).map((p) => milieu(...p)); moutons.push(mouton([ATTENTE[i].slice(0, 2), ...route, ...fin], .8 + i * .9, 4.6, () => { if (++n === 3) { veutOuvert = 0; window.Sons.jouer('mouton'); lieu.plusTard(() => { lieu.occupe = false; lieu.finir(...def.fin); }, 900); } })); }
         return;
       }
       if (q.avis === 'trou') {

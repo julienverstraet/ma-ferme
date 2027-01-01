@@ -20,10 +20,11 @@
   function consigne() {
     const e = h('div.consigne', { role: 'status' });
     let dite = '';
-    e.dire = (texte) => {
-      if (texte === dite) return;
-      window.Voix.arreter(); dite = texte;
-      e.replaceChildren(h('p', {}, texte), ecouter(texte, 'la consigne'),
+    /* lu : ce que dit la voix, quand elle en dit plus que l'écran (une devinette affichée ailleurs). */
+    e.dire = (texte, lu) => {
+      if (texte + (lu || '') === dite) return;
+      window.Voix.arreter(); dite = texte + (lu || '');
+      e.replaceChildren(h('p', {}, texte), ecouter(lu || texte, 'la consigne'),
         h('button.ecouter.aide', { type: 'button', 'aria-label': 'Aide : montre-moi', onclick: demanderAide }, trace('idee')));
     };
     return e;
@@ -476,7 +477,7 @@
 
   /* --- Le cadrage : tout ce qu'on touche reste à l'écran, à côté des boutons ---
      Part du décor à garder visible, du haut vers le bas. Le CSS (.cadree) en tire la taille de l'image ; le décor flou habille ce qui reste autour. */
-  const CADRES = { moulin: [.05, .93], etable: [.12, .93], pre: [.13, .95], poulailler: [.10, .93], potager: [.10, .93], verger: [.13, .97], chat: [.13, .95], niche: [.13, .95], oies: [.13, .95] };
+  const CADRES = { moulin: [.05, .93], etable: [.12, .93], pre: [.13, .95], poulailler: [.10, .93], potager: [.10, .93], verger: [.13, .97], chat: [.13, .95], niche: [.13, .95], oies: [.13, .95], maison: [.10, .82] };
   function cadrer(e, id) {
     const decor = e.querySelector(':scope > .decor'), fond = decor && decor.querySelector(':scope > img'); if (!fond || !e.matches('.panneau:not(.amenager)')) return;
     const [haut, bas] = CADRES[id] || [.13, .93]; e.classList.add('cadree'); e.style.setProperty('--y0', haut); e.style.setProperty('--y1', bas);

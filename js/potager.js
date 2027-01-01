@@ -274,7 +274,7 @@
 
     /* --- Arroser --- */
     const eauBac = BACS.map(() => null);
-    let geste = null, ignorer = false;
+    let geste = null, ignorer = false, pousse = false, attend = -1;      // attend : bac touché pendant que la plante du précédent pousse
     const dansDecor = (ev) => { const c = decor.getBoundingClientRect(); return { x: (ev.clientX - c.left) / c.width, y: (ev.clientY - c.top) / c.height }; };
     /* La terre fonce autour des plants arrosés : les endroits clairs sont encore secs. */
     function imbiber(i) {
@@ -294,7 +294,7 @@
     }
     function pousser(i) {
       const b = p.bacs[i];
-      eauBac[i] = null; b.stade += 1; geste = null; occupe = true; boit = -1;
+      eauBac[i] = null; b.stade += 1; geste = null; occupe = pousse = true; attend = -1; boit = -1;
       const herbe = b.stade === 2 && !mur(b); if (herbe) b.herbes = b.herbes.map(() => true);
       main.lacher(); jeu.enregistrer();
       consigne.dire(mur(b) ? 'C’est mûr !' : PLANTES[b.plante].stades[b.stade - 1].endsWith('-3') ? 'Oh, des fleurs !' : 'Ça pousse !');
@@ -302,35 +302,39 @@
       plusTard(() => { toutDessiner(i, true); if (herbe) dessinerHerbes(i, true); }, 350);
       plusTard(() => { mouille[i].style.opacity = 0; }, 3200);
       plusTard(() => {
-        occupe = false;
+        occupe = pousse = false;
         if (etat(b) === 'arroser' && p.bacs.some((_, k) => k !== i && k !== boit && etat(p.bacs[k]) !== 'preparer')) boit = i;
         bacActif = i; if (boit === i) bacActif = -1;
         outil = etat(b) === 'arroser' && boit === i ? (combien('arroser') ? 'arroser' : prochain()) : etat(b);
         if (prises.tenu && prises.tenu !== OBJET[outil]) prises.ranger();
         afficher();
-      }, 1900);
+        /* Une touche faite pendant que la plante poussait n'est pas perdue. */
+        if (attend >= 0 && attend !== i) { const k = attend; attend = -1; if (etat(p.bacs[k]) === outil) toucher(k, { detail: 0 }); }
+      }, 1100);
     }
     function debut(i, ev) {
       ignorer = false;
       if (occupe || etat(p.bacs[i]) !== 'arroser' || main.occupee || !ev.isPrimary) return;
       if (i === boit || prises.tenu !== 'arrosoir') return;
       if (choix || outil !== 'arroser') choisir('arroser');
-      bacActif = i; geste = { i, depart: dansDecor(ev), bouge: false };
+      bacActif = i; geste = { i, depart: dansDecor(ev), bouge: false, large: 0, t: performance.now() };
       if (zones[i].setPointerCapture) try { zones[i].setPointerCapture(ev.pointerId); } catch { /* pointeur déjà relâché */ }
     }
     function suite(i, ev) {
       if (!geste || geste.i !== i) return;
       const pt = dansDecor(ev), [hg, , bd, bg] = BACS[i].coins;
       if (!geste.bouge && Math.hypot(pt.x - geste.depart.x, pt.y - geste.depart.y) < .012) return;
-      geste.bouge = true;
+      geste.bouge = true; geste.large = Math.max(geste.large, Math.hypot(pt.x - geste.depart.x, pt.y - geste.depart.y));
       pt.x = borner(pt.x, bg[0], bd[0]); pt.y = borner(pt.y, hg[1], bg[1]);
       main.suivre({ ...auDessus(pt), pose: 'poing', objet: ARROSOIR, tourne: 28 });
       verser(i, pt);
     }
     function fin(i, annule) {
       if (!geste || geste.i !== i) return;
+      /* Un doigt d'enfant glisse toujours un peu : un geste court est une touche, et la main arrose tout le bac. */
+      const touche = geste.bouge && !annule && (geste.large < .05 || performance.now() - geste.t < 350);
       ignorer = geste.bouge || Boolean(annule); geste = null;
-      main.lacher(); if (!occupe) afficher();
+      main.lacher(); if (occupe) return; if (touche) arroserTout(i); else afficher();
     }
     /* Une simple touche : la main arrose tout le bac. */
     function arroserTout(i) {
@@ -411,7 +415,7 @@
     function toucher(i, ev) {
       if (ignorer) { ignorer = false; return; }
       const quoi = etat(p.bacs[i]);
-      if (occupe) return;
+      if (occupe) { if (pousse) attend = i; return; }
       if (choix) fermerChoix();
       if (quoi === 'arroser' && i === boit) { if (combien('arroser') + combien('desherber') + combien('recolter') + combien('semer')) { bacActif = i; outil = 'arroser'; afficher(); return; } boit = -1; }
       if (quoi === 'preparer') { preparer(i); return; }

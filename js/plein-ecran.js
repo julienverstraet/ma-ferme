@@ -29,26 +29,42 @@
 
   /* Le jeu se joue l'écran couché. Tenu debout, il montre « Tourne ton écran » ; une fois recouché, il se redessine.
      Safari donne parfois les nouvelles mesures en retard, laisse la page décalée, ou ne repeint pas ce que le message cachait :
-     il ne restait alors que le fond vert, jusqu'au rechargement. On remesure donc plusieurs fois, et on repeint. */
-  const doigts = matchMedia('(pointer: coarse)'), suites = []; let debout = null, minuteurs = [];
-  const mesurer = () => doigts.matches && window.innerHeight > window.innerWidth;
+     il ne restait alors que le fond vert, jusqu'au rechargement. On remesure donc plusieurs fois, et on repeint.
+     Les autres navigateurs de l'iPhone (Vivaldi, Chrome…) préviennent avant d'avoir les bonnes mesures, et parfois ne préviennent plus ensuite
+     (bug WebKit 267545) : tant que le message est affiché, on regarde toutes les 400 ms si l'écran est couché. Essayé par tests/rotation.test.js. */
+  const doigts = matchMedia('(pointer: coarse)'), portrait = matchMedia('(orientation: portrait)'), suites = []; let debout = null, minuteurs = [], veille = 0, touche = false;
+  /* Debout seulement si tout le monde est d'accord : une seule mesure « couchée » suffit à enlever le message. */
+  const mesurer = () => doigts.matches && portrait.matches && window.innerHeight > window.innerWidth;
   function repeindre() {
     window.scrollTo(0, 0); document.body.scrollTop = 0;
     const jeu = document.getElementById('jeu'), ecran = jeu && jeu.firstElementChild;
     if (!ecran || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;      // un prénom en cours d'écriture : on n'y touche pas
     const haut = ecran.scrollTop; jeu.style.display = 'none'; void jeu.offsetHeight; jeu.style.display = ''; ecran.scrollTop = haut;
   }
+  /* Sur iPhone et iPad, l'image peut rester vide après la rotation alors que tout semble en ordre pour le script : Julien ne voyait que le fond vert, et seul un rechargement le guérissait.
+     Si le joueur n'a encore rien touché, il n'a rien à perdre : on recharge donc une fois, l'écran bien couché. En cours de jeu, on ne recharge que si l'écran n'est vraiment pas en place ;
+     la ferme est déjà enregistrée. Jamais deux fois en dix secondes, et jamais sans mémoire pour s'en souvenir. */
+  const MARQUE = 'ma-ferme-recharge', enPlace = () => { const jeu = document.getElementById('jeu'), b = jeu && jeu.getBoundingClientRect(), l = window.innerWidth, h = window.innerHeight; return !b || (Math.abs(b.left) < l * .1 && Math.abs(b.top) < h * .1 && b.width > l * .9 && b.height > h * .9); };
+  function recharger() {
+    if (!safariTactile || dansUnCadre || mesurer()) return;
+    try { const avant = Number(sessionStorage.getItem(MARQUE)) || 0; if (Date.now() - avant < 10000) return; sessionStorage.setItem(MARQUE, String(Date.now())); } catch { return; }
+    location.reload();
+  }
+  document.addEventListener('pointerdown', () => { if (!debout) touche = true; }, true);
   function verifier() {
     const d = mesurer(); if (d === debout) return;
     const recouche = debout === true; debout = d; page.dataset.sens = d ? 'debout' : 'couche';
-    if (recouche) { repeindre(); for (const fn of suites) fn(); }
+    if (d && !veille) veille = setInterval(surveillerDebout, 400); else if (!d && veille) { clearInterval(veille); veille = 0; }
+    if (recouche) { const neuf = !touche && !document.querySelector('.attente'); repeindre(); for (const fn of suites) fn(); setTimeout(() => { if (neuf) recharger(); }, 700); setTimeout(() => { if (!enPlace() && !document.querySelector('.attente')) recharger(); }, 2500); }
   }
+  const surveillerDebout = () => { if (!mesurer()) surveiller(); };
   /* Tout de suite, puis quand la rotation est finie. */
   function surveiller() {
     minuteurs.forEach(clearTimeout); const avant = debout; verifier();
-    minuteurs = [120, 400, 900].map((ms) => setTimeout(() => { verifier(); if (ms === 900 && avant && !debout) repeindre(); }, ms));
+    minuteurs = [120, 400, 900, 2000].map((ms) => setTimeout(() => { verifier(); if (ms >= 900 && avant && !debout) repeindre(); }, ms));
   }
   for (const ev of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, surveiller);
+  if (portrait.addEventListener) portrait.addEventListener('change', surveiller);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', surveiller);
   window.PleinEcran.suivre(surveiller); verifier();
   window.Rotation = { debout: () => debout, recouche(fn) { suites.push(fn); } };
@@ -67,7 +83,9 @@
         reg.onupdatefound = () => suivre(reg); suivre(reg);
         if (essais && reg.active && !reg.installing) return reg.update();
       }).catch(() => {});
-      garder();
+      /* Après le premier écran et les pièces 3D : la réserve télécharge tout le jeu, et ne doit pas ralentir son arrivée. */
+      const apres = () => (window.Engins3D ? window.Engins3D.charger() : Promise.resolve()).then(garder, garder);
+      if (document.readyState === 'complete') apres(); else window.addEventListener('load', apres);
     }
   }
 })();

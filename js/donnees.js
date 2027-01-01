@@ -6,7 +6,9 @@
   'use strict';
   const D = 'images/decors/4x3/';
 
+  /* À changer à chaque mise en ligne : c'est ce que montre « Pour les parents », pour savoir quelle version a l'appareil. */
   window.Donnees = {
+    VERSION: '13, du 1er janvier 2027',
     ANIMAUX: [
       { id: 'marguerite', espece: 'La vache noire et blanche' },
       { id: 'caramel', espece: 'La poule rousse' },
@@ -28,7 +30,7 @@
     FERME: {
       decor: D + 'ferme.webp', alt: 'Vue d’ensemble de la ferme en été',
       lieux: [
-        { id: 'maison', nom: 'Maison', sous: 'Mon fermier', icone: 'maison', x: .136, y: .285 },
+        { id: 'maison', nom: 'Maison', sous: 'Entrer et jouer', icone: 'maison', x: .136, y: .285 },
         { id: 'etable', nom: 'Étable et pré', icone: 'vache', x: .475, y: .318 },
         { id: 'poulailler', nom: 'Poulailler', icone: 'poule', x: .10, y: .63 },
         { id: 'potager', nom: 'Potager', icone: 'carotte', x: .36, y: .765 },

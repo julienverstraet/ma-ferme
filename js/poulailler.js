@@ -90,7 +90,7 @@
     const sol = h('button.sol', { type: 'button', 'aria-label': 'Le sol : lancer du grain', onclick: toucherSol });
     const sales = crottes.map((_, i) => { const [x, y, l, k] = M['crotte' + i].pos; return h('button.zone', { type: 'button', style: { ...place([x - .02, y - .02, l + .04, k + .04]), zIndex: 899 }, 'aria-label': `Crottes ${i + 1} : ramasser à la pelle`, onclick: () => pelleterTas(i) }); });
     const toile = h('canvas.grains', { 'aria-hidden': 'true' });
-    const decor = h('div.decor', {}, image('images/decors/4x3/poulailler.webp', 'Trois nids garnis de paille contre le mur du poulailler, un panier et une gamelle d’eau.'), A.pile(f, 'poulailler', [[.885, .445, .14], [.90, .368, .13]]), window.Petits.dansLAtelier('poulailler', f),
+    const decor = h('div.decor', {}, image(`images/decors/4x3/poulailler${f.saison === 'hiver' ? '-hiver' : ''}.webp`, 'Trois nids garnis de paille contre le mur du poulailler, un panier et une gamelle d’eau.'), A.pile(f, 'poulailler', [[.885, .445, .14], [.90, .368, .13]]), window.Petits.dansLAtelier('poulailler', f),
       crottes, objets.pelle, objets.botte, pailles, oeufs, couveuse, objets.arrosoir, objets.grain, sol, toile, paniers, eaux, bacs, nids, gamelle, sales, bac);
 
     const consigne = window.Atelier.consigne(), barre = window.Atelier.barre(OUTILS, choisir);

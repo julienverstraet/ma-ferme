@@ -5,9 +5,10 @@
   const FIN = '(?![\\p{L}])', SUJETS = { il: 'til', ils: 'til', elle: 'telle', elles: 'telle', on: 'thon' };      // « thon » et non « ton », qui ajoute un « n » devant une voyelle
   const LIAISON = new RegExp(`(?:-t-|(?<=[td])-)(ils?|elles?|on)${FIN}`, 'giu');       // « a-t-il », « peut-on » : le « t » s'entend avec le mot d'après
   const TRAIT = new RegExp(`(?<=[\\p{L}\\d])-(?!ce${FIN})(?=[\\p{L}\\d])`, 'giu');
+  const PONEY = new RegExp(`(?<![\\p{L}])(p)oney(s?)${FIN}`, 'giu');      // « poney » se lisait « ponnè »
   function prononcer(phrase) {
     return String(phrase).normalize('NFC').replace(/[\u2010\u2011]/g, '-').replace(/œ/g, 'oe').replace(/Œ/g, 'Oe')
-      .replace(LIAISON, (_, s) => ` ${SUJETS[s.toLowerCase()]}`).replace(TRAIT, ' ')
+      .replace(PONEY, (_, p, fin) => `${p}oné${fin}`).replace(LIAISON, (_, s) => ` ${SUJETS[s.toLowerCase()]}`).replace(TRAIT, ' ')
       .replace(/[«»]/g, ' ').replace(/[ \u00a0\u202f]+/g, ' ').trim();
   }
   racine.Prononcer = prononcer;

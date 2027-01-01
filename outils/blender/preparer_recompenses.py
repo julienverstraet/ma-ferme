@@ -24,7 +24,7 @@ for s in ('ferme', 'pre'):
     for n, v in M[s].items():
         im = Image.open(f'{R}/{s}-plus-{n}.png').convert('RGBA'); ecrire(im.resize((round(v['pos'][2] * 2000), round(v['pos'][3] * 1500)), Image.LANCZOS) if im.width > v['pos'][2] * 2000 else im, f'recompenses/{s}-{n}')
 # Tracteur bleu là où il est dessiné dans un décor : la vue de printemps, et la cour en hiver.
-for nom, dec, (x, y, l, k) in (('tracteur-ferme', 'ferme-printemps', (1080, 355, 130, 80)), ('tracteur-cour', 'cour', (40, 360, 665, 510))):
+for nom, dec, (x, y, l, k) in (('tracteur-ferme', 'ferme-printemps', (1080, 355, 130, 80)), ('tracteur-cour', 'lavage', (40, 360, 665, 510))):
     d = Image.open(f'{IM}/decors/4x3/{dec}.webp'); W, H = d.size; c = bleu(d.crop((x, y, x + l, y + k))); ecrire(c.convert('RGB'), f'recompenses/{nom}', 90); M[nom] = {'pos': [x / W, y / H, l / W, k / H]}
 ecrire(bleu(Image.open(f'{IM}/hiver/sale0.webp')), 'hiver/sale0-bleu')
 for f in glob.glob(f'{R}/*.png'):

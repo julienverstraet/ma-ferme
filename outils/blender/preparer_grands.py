@@ -9,7 +9,7 @@ sys.argv = [sys.argv[0], '/nulle-part', '/tmp/prep-vide']; os.makedirs('/tmp/pre
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from preparer_objets import cases, contour
 import betes_communes
-from betes_communes import rogne, cadre, place, ombre, boue, data, icone
+from betes_communes import rogne, cadre, couper, place, ombre, boue, data, icone
 betes_communes.regler(S, F)
 # coupe : tracé de la queue, posée derrière le corps ; elle bouge ainsi sans entraîner la patte. l : largeur dans le décor ; x : milieu ; y : sol. Points en fraction de l'animal rogné. e : demi-largeur de chaque os (fraction de l'animal). dos : l'animal regarde à gauche.
 VACHE = dict(src='marguerite', l=.43, x=.508, y=.735, cou=((.66, .38), (.84, .15)), tete=((.79, .16), (.97, .34)), oreille=((.785, .135), (.71, .125)), machoire=((.89, .31), (.97, .355)), queue=((.095, .27), (.03, .79)), corps=(.42, .42), nez=(.96, .34),
@@ -42,8 +42,7 @@ def poser(a, o, cle, sale=None, graine=1, m=betes_communes.MARGE):
     if o.get('dos') is True: a = a[:, ::-1]
     q, o['c'] = cadre(a, m); pos, pt = place(q, o); im = Image.fromarray(q); corps = q.copy()
     if 'coupe' in o:
-        g, t, l, h = o['c']; z = np.zeros(q.shape[:2], np.uint8); cv2.fillPoly(z, [np.array([(g + u * l, t + v * h) for u, v in o['coupe']], np.int32)], 255); queue = q.copy(); queue[..., 3] = np.minimum(q[..., 3], cv2.GaussianBlur(cv2.dilate(z, np.ones((7, 7), np.uint8)), (0, 0), 1)); B[cle + '-queue.webp'] = data(Image.fromarray(queue), 88)
-        corps[..., 3] = np.minimum(q[..., 3], 255 - cv2.GaussianBlur(z, (0, 0), .8))
+        corps, queue = couper(q, o); B[cle + '-queue.webp'] = data(Image.fromarray(queue), 88)
     B[cle + '.webp'] = data(Image.fromarray(corps), 88); B[cle + '-ombre.webp'] = data(ombre(q, o), 70)
     r = dict(pos=pos, bord=contour(im, pos), points=points(o, pt, NOMS), os={k: round(v * o['l'], 4) for k, v in o['e'].items()})
     if sale: b = boue(q, o, graine); B[sale + '.webp'] = data(b, 80); r['boue'] = cases(b, False, .20)

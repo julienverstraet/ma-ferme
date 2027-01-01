@@ -269,11 +269,9 @@
     // La patte, le regard et le jouet suivent la même horloge.
     const envois = [];
     let echange = null;
-    const ombreBalle = def.id==='niche' && h('span.couche', {style:{
-      pointerEvents:'none', zIndex:1, width:'9%', height:'3.4%', borderRadius:'50%',
-      background:'radial-gradient(ellipse, #35221270, transparent 70%)', display:'none'
-    }});
-    if (ombreBalle) decor.append(ombreBalle);
+    /* L'ombre du ballon est une image à part : elle glisse au sol sous lui, sans tourner ni monter. */
+    const rond = Object.keys(M).find((n) => /ballon[.]webp$/.test(M[n].src || (M[n].d === 'petits' ? n + '.webp' : ''))), ombreBalle = rond && image(`${IMG}petits/ballon-ombre.webp`);
+    if (ombreBalle) { ombreBalle.className = 'morceau visible'; ombreBalle.dataset.nom = 'ballon-ombre'; Object.assign(ombreBalle.style, place(M[rond].pos)); images[rond].before(ombreBalle); }
     function jouer({ piece, x, lancer }) {
       envois.push({ piece, x, lancer, t: 0, rang: voir.n('jouer') });
       lueurs.eteindre();
@@ -331,14 +329,11 @@
           window.Marionnettes.bouger(a.corps,a.sale,-.028*saut,-.041*saut);
         }
       }
-      if (chien && !reduit) {
-        im.style.clipPath = 'ellipse(26.5% 26% at 50% 50%)';
-        Object.assign(ombreBalle.style,{display:'block',left:(depart+dx-.045)*100+'%',top:(sol+.032)*100+'%',opacity:String(Math.max(.23,1+dy*2))});
-      }
+      if (ombreBalle) Object.assign(ombreBalle.style, { translate: dx / l * 100 + '% 0', opacity: String(borner(1 + dy * 2.6, .25, 1)) });
       im.style.transformOrigin = ((depart-x)/l*100)+'% '+((sol-y)/h*100)+'%';
       im.style.transform = 'translate('+dx/l*100+'%,'+dy/h*100+'%) rotate('+(chat ? 32 : 430)*dx+'deg)';
       if (u < 1) return;
-      im.style.transform = ''; im.style.clipPath=''; if (ombreBalle) ombreBalle.style.display='none'; window.Marionnettes.bouger(a.corps,a.sale,0,0); a.corps.geste = null; a.joue = 0;
+      im.style.transform = ''; if (ombreBalle) ombreBalle.style.translate = ombreBalle.style.opacity = ''; window.Marionnettes.bouger(a.corps,a.sale,0,0); a.corps.geste = null; a.joue = 0;
       if (a.sale) a.sale.geste = null;
       echange = null;
       if (!envois.length && !main.occupee) annoncer();
@@ -533,13 +528,14 @@
     for (const a of animaux) {
       const q = M[a.piece], i = a.n === undefined ? '' : '-' + a.n;
       const os = (n, l, d) => (P[n + '0' + i] && P[n + '1' + i] ? { p: P[n + '0' + i], q: P[n + '1' + i], l, d, a: 0 } : null);
-      a.os = { oreille: os(P['or0' + i] ? 'or' : 'oreille', a.oreille || .016, .7), tete: os('tete', a.tete || .10, .5), cou: os('cou', a.cou || .15, .95), queue: os('queue', a.queue || .02, .9) }; if (a.queueSeule) a.os.queue.seul = true;
+      a.os = { oreille: os(P['or0' + i] ? 'or' : 'oreille', a.oreille || .016, .7), tete: os('tete', a.tete || .10, .5), cou: os('cou', a.cou || .15, .95), queue: os('queue', a.queue || .02, .9) }; if (a.os.queue && window.Betes[`${IMG}${scene}/${a.image || a.piece}-queue.webp`]) a.os.queue.seul = true;
       a.liste = Object.values(a.os).filter(Boolean); const c = P['corps' + i] || [q.pos[0] + q.pos[2] * .45, q.pos[1] + q.pos[3] * .45];
       a.souffle = { x: c[0], y: c[1], rx: q.pos[2] * .28, ry: q.pos[3] * .2, a: 0 };
       a.corps = theatre.ajouter({ source: `${IMG}${scene}/${a.image || a.piece}.webp`, pos: q.pos, os: a.liste, souffle: a.souffle, grille: [40, 32] });
       a.mimiques = window.Marionnettes.animer(decor,a.corps,def.id,a.n);
       if (def.id==='petits') {
         const [u,v] = {veau:[.805,.175],agneau:[.753,.189],poulain:[.81,.22],chevreau:[.738,.145],lapereau:[.76,.44],poussin:[.82,.16],oison:[.77,.093]}[scene.split('-')[1]];
+        if (scene.includes('agneau')) a.corps.tenue = .25;
         a.corps.yeux = [[(.1+u)/1.2,(.16+v)/1.23,.032,.029]];
       }
       if (a.boue) a.sale = theatre.ajouter({ source: a.boue.toile, pos: a.boue.pos || M[etapes.find((s) => s.type === 'frotter' && s.sur === a.piece).boue].pos, os: a.liste, souffle: a.souffle, grille: [40, 32] });

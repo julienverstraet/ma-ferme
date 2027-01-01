@@ -14,13 +14,14 @@
   const ty = (a) => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); };
   const tx = (a) => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); };
   const suite = (...m) => m.reduce(fois);
+  const GRAIN = { mouton: 1, barriere: 2, portail: 2, vantail: 2, abreuvoir: 4, pierre: 4 };      // matière de chaque pièce, voir FRAGMENT
 
   const SOMMET = `
     attribute vec3 p; attribute vec3 n; attribute float g; attribute vec4 c;
     uniform mat4 M; uniform vec4 cam; uniform vec2 axe; uniform vec3 soleil; uniform float ombre;
-    varying vec3 N, C, V; varying float G, A;
+    varying vec3 N, C, V, L; varying float G, A;
     void main() {
-      vec3 local = p * .001;
+      vec3 local = p * .001; L = local;
       #ifdef TROUPEAU
       // allure.x : 0 décor, 1 mouton, 2 patte avant du chien, 3 arrière.
       if (allure.x > .5) {
@@ -44,11 +45,27 @@
     }`;
   const FRAGMENT = `
     precision highp float;
-    uniform vec3 soleil; uniform float ombre, bleu, clair;
-    varying vec3 N, C, V; varying float G, A;
+    uniform vec3 soleil; uniform float ombre, bleu, clair, grain;
+    varying vec3 N, C, V, L; varying float G, A;
+    /* La matière, calculée au point près : 1 laine, 2 bois, 3 poil, 4 pierre. Sans image à charger. */
+    float h3(vec3 q) { q = fract(q * .3183 + .1); q *= 17.; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
+    float bruit(vec3 q) { vec3 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    float relief(vec3 q) {
+      if (grain < 1.5) { float a = abs(2. * bruit(q * 21.) - 1.), b = abs(2. * bruit(q * 46. + 7.) - 1.); return .68 * sqrt(a) + .32 * b; }
+      if (grain < 2.5) { bool montant = min(abs(q.x), abs(q.x - 2.6)) < .095; vec3 s = montant ? vec3(34., 34., 2.2) : vec3(2.2, 34., 34.); return .7 * bruit(q * s) + .3 * bruit(q * s * 2.3 + 3.); }
+      if (grain < 3.5) return .6 * bruit(q * vec3(17., 75., 60.)) + .4 * bruit(q * vec3(34., 130., 110.) + 5.);
+      return .6 * bruit(q * 9.) + .4 * bruit(q * 38.);
+    }
     void main() {
-      if (ombre > .5) { gl_FragColor = vec4(.012, .020, .010, 1.) * ombre * .62; return; }
-      vec3 c = pow(C, vec3(2.2)), n = normalize(N), v = normalize(V), h = normalize(soleil + v);
+      if (ombre > .5) { gl_FragColor = vec4(.010, .019, .006, 1.) * ombre * .54; return; }
+      vec3 c = pow(C, vec3(2.2)), n = normalize(N);
+      if (grain > .5) {
+        float e = .006, r = relief(L), clarte = dot(c, vec3(.33)), force = grain < 1.5 ? .030 * smoothstep(.10, .30, clarte) : grain < 2.5 ? .0045 : grain < 3.5 ? .006 : .010;
+        vec3 pente = vec3(relief(L + vec3(e, 0, 0)), relief(L + vec3(0, e, 0)), relief(L + vec3(0, 0, e))) - r;
+        n = normalize(n - (pente - dot(pente, n) * n) * force / e);
+        c *= grain < 1.5 ? mix(1., .50 + .66 * r, smoothstep(.10, .30, clarte)) : grain < 2.5 ? .62 + .72 * r : grain < 3.5 ? .68 + .62 * r : .66 + .62 * r;
+      }
+      vec3 v = normalize(V), h = normalize(soleil + v);
       if (dot(n, v) < 0.) n = -n;
       if (bleu > .5 && c.r > 3. * max(c.g, c.b) && c.r > .1) c = c.r * vec3(.03, .22, .92);
       float jour = max(dot(n, soleil), 0.), ciel = .5 + .5 * n.z, ao = mix(.35, 1., A), k = exp2(3. + G * 6.);
@@ -70,7 +87,7 @@
       const sommet = troupeau ? '#define TROUPEAU\nuniform vec3 allure; uniform vec4 pieds;\n' + SOMMET : SOMMET;
       prog = gl.createProgram(); gl.attachShader(prog, compiler(gl.VERTEX_SHADER, sommet)); gl.attachShader(prog, compiler(gl.FRAGMENT_SHADER, FRAGMENT));
       ['p', 'n', 'g', 'c'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog)); gl.useProgram(prog);
-      U = Object.fromEntries(['M', 'cam', 'axe', 'soleil', 'ombre', 'bleu', 'clair'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      U = Object.fromEntries(['M', 'cam', 'axe', 'soleil', 'ombre', 'bleu', 'clair', 'grain'].map((n) => [n, gl.getUniformLocation(prog, n)]));
       if (troupeau) { U.allure = gl.getUniformLocation(prog, 'allure'); U.pieds = gl.getUniformLocation(prog, 'pieds'); }
       const l = Math.hypot(cam.vise - cam.y, cam.z); gl.uniform4f(U.cam, cam.x, cam.y, cam.z, cam.focale); gl.uniform2f(U.axe, (cam.vise - cam.y) / l, cam.z / l); gl.uniform3fv(U.soleil, SOLEIL);
       for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
@@ -101,7 +118,7 @@
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, q.s); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.i);
       gl.vertexAttribPointer(0, 3, gl.SHORT, false, 14, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 14, 6); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, true, 14, 9); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 14, 10);
-      gl.uniformMatrix4fv(U.M, false, o.M); gl.uniform1f(U.bleu, o.bleu ? 1 : 0); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0);
+      gl.uniformMatrix4fv(U.M, false, o.M); gl.uniform1f(U.bleu, o.bleu ? 1 : 0); gl.uniform1f(U.grain, GRAIN[o.piece] || (o.engin === 'chien' && o.piece !== 'balle' ? 3 : 0)); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0);
     }
     return {
       get perdu() { return perdu; },
@@ -149,5 +166,11 @@
     for (const b of L.sort((a, d) => d.y - a.y || a.z - d.z)) for (const [pts, jour] of b.faces) { c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fillStyle = `rgb(${b.teinte.map((v) => Math.round(v * jour))})`; c.fill(); c.stroke(); }
   }
 
-  window.Engins3D = { creer, croquis, suite, bouger, grandir, tx, ty, tz };
+  /* Les pièces 3D pèsent 4 Mo : elles arrivent après le premier écran, dans cet ordre (le premier fichier crée EnginsDonnees). Un lieu ouvert avant les attend (ecranAtelier, dans js/jeu.js). */
+  const PIECES = ['engins', 'remorque', 'chargeur', 'construire', 'chien'], arrivees = new Set(); let attente = null;
+  const pretes = () => arrivees.size === PIECES.length;
+  const charger = () => attente || (attente = PIECES.reduce((avant, n) => avant.then(() => arrivees.has(n) || new Promise((oui, non) => {
+    const s = document.createElement('script'); s.src = `js/${n}-donnees.js`; s.onload = () => { arrivees.add(n); oui(); }; s.onerror = () => { s.remove(); non(new Error('pièces 3D : ' + n)); }; document.head.append(s);
+  })), Promise.resolve()).catch((e) => { attente = null; throw e; }));
+  window.Engins3D = { pretes, charger, creer, croquis, suite, bouger, grandir, tx, ty, tz };
 })();

@@ -2,7 +2,7 @@
 
     python3 outils/page_essai.py <dossier de sortie>
 
-Les petites images de `images/lieux/`, `images/amenagement/`, `images/potager/` et `images/cartes/` y sont regroupées, un paquet par dossier
+Les petites images de `images/lieux/`, `images/amenagement/`, `images/potager/`, `images/hiver/` et `images/cartes/` y sont regroupées, un paquet par dossier
 (`paquets/….js`), chargé quand on ouvre le lieu. Le jeu lui-même ne change pas : seul l'`index.html` de la
 page d'essai charge en plus `paquets/lire.js`, qui remplace le chemin d'une image par son contenu.
 """
@@ -12,7 +12,7 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 LIRE = """/* Page d'essai seulement (écrit par outils/page_essai.py) : les images des lieux sont lues dans des paquets. */
 (() => {
   'use strict';
-  const DOSSIER = /^images\\/(lieux\\/[^/]+|amenagement|potager|cartes\\/lieux|cartes)\\/(.+)$/, CONNUS = new Set(LISTE), pleins = {}, attentes = {}, voulus = new WeakMap();
+  const DOSSIER = /^images\\/(lieux\\/[^/]+|amenagement|potager|hiver|cartes\\/lieux|cartes)\\/(.+)$/, CONNUS = new Set(LISTE), pleins = {}, attentes = {}, voulus = new WeakMap();
   const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), attribut = Element.prototype.setAttribute, lire = Element.prototype.getAttribute;
   window.Paquet = (dossier, images) => { pleins[dossier] = images; };
   const charger = (d) => attentes[d] || (attentes[d] = new Promise((fini) => {
@@ -41,7 +41,7 @@ def main(sortie):
         if not x.is_file():
             continue
         c = x.relative_to(RACINE / 'images')
-        if c.parts[0] in ('lieux', 'amenagement', 'potager', 'cartes') and x.suffix == '.webp':
+        if c.parts[0] in ('lieux', 'amenagement', 'potager', 'hiver', 'cartes') and x.suffix == '.webp':
             dossiers.setdefault(c.parent.as_posix(), {})[c.name] = base64.b64encode(x.read_bytes()).decode()
         else:
             (sortie / 'images' / c).parent.mkdir(parents=True, exist_ok=True)

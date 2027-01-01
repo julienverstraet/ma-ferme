@@ -104,6 +104,8 @@
       const piece = { os, souffle, visible: true, opacite: 1, texture: null, neuve: true, source, pos, change() { piece.neuve = true; } };
       if (typeof source === 'string') { const im = new Image(); piece.source = null; im.onload = () => { piece.source = im; piece.neuve = true; }; im.src = racine.Betes[source] || source; }
       let perdue = false; for (const autre of [sol, queue]) if (autre) Object.defineProperties(autre, { visible: { get: () => piece.visible && !perdue, set() { perdue = true; } }, opacite: { get: () => piece.opacite } });
+      /* La queue suit aussi les gestes du corps entier (bond, balancement) : sinon, elle s'en détache. */
+      if (queue) Object.defineProperties(queue, Object.fromEntries(['dx', 'dy', 'vie', 'geste'].map((n) => [n, { get: () => piece[n] }])));
       piece.sol = sol;
       const cle = n + '/' + m;
       if (g && !grilles.has(cle)) {
@@ -214,7 +216,7 @@
         const avance = -.058*salut, saut = Math.sin(salut*Math.PI*2)**2*.023;
         const vie = (xy,U,V,X,Y) => {
           const haut = 1-doux((V-.42)/.46), pied = doux((V-.63)/.27);
-          xy[0] += l * haut * (.015*poids + .015*a.plaisir);
+          xy[0] += l * haut * (.015*poids*(corps.tenue ?? 1) + .015*a.plaisir);      // tenue : un dos qui reste droit (l'agneau)
           if (patte) {
             const appui = pied*doux((U-.42)/.15)*doux((.84-U)/.13);
             xy[1] -= h * appui * (id==='etable' ? .022 : .048)*lever;

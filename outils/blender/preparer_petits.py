@@ -8,13 +8,15 @@ sys.argv = [sys.argv[0], '/nulle-part', '/tmp/prep-vide']; os.makedirs('/tmp/pre
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from preparer_objets import cases
 import betes_communes
-from betes_communes import rogne, cadre, place, ombre, boue, data, icone
+from betes_communes import rogne, cadre, couper, place, ombre, boue, data, icone
 betes_communes.regler(S, F)
-# l : largeur dans le décor ; x : milieu ; y : sol ; points en fraction de l'animal rogné : [pivot, bout] ; e : demi-largeur de chaque os (fraction de l'animal)
+# coupe : tracé de la queue, posée derrière le corps (poser aussi queueSeule : js/petits.js). l : largeur dans le décor ; x : milieu ; y : sol ; points en fraction de l'animal rogné : [pivot, bout] ; e : demi-largeur de chaque os (fraction de l'animal)
 PETITS = {
-    'veau': dict(src='petits/veau', l=.365, x=.47, y=.775, cou=((.68, .40), (.84, .16)), tete=((.75, .23), (.96, .30)), oreille=((.70, .13), (.61, .11)), queue=((.10, .24), (.03, .58)), corps=(.36, .42), nez=(.955, .32), e=dict(cou=.29, tete=.19, oreille=.07, queue=.06), boue=(.04, .40, .70, .98)),
-    'poulain': dict(src='petits/poulain', l=.345, x=.47, y=.785, cou=((.66, .42), (.80, .13)), tete=((.74, .15), (.94, .37)), oreille=((.76, .10), (.755, .01)), queue=((.14, .34), (.04, .55)), corps=(.38, .45), nez=(.965, .38), e=dict(cou=.25, tete=.17, oreille=.05, queue=.08), boue=(.05, .42, .76, .98)),
-    'agneau': dict(src='petits/agneau', l=.30, x=.48, y=.775, cou=((.70, .44), (.80, .16)), tete=((.72, .18), (.91, .31)), oreille=((.67, .18), (.53, .20)), corps=(.38, .48), nez=(.90, .32), e=dict(cou=.30, tete=.20, oreille=.05), boue=(.02, .36, .74, .98)),
+    'veau': dict(src='petits/veau', l=.365, x=.47, y=.775, cou=((.68, .40), (.84, .16)), tete=((.75, .23), (.96, .30)), oreille=((.70, .13), (.61, .11)), queue=((.10, .24), (.03, .58)), corps=(.36, .42), nez=(.955, .32), e=dict(cou=.29, tete=.19, oreille=.07, queue=.06), boue=(.04, .40, .70, .98),
+        coupe=((0.136, 0.191), (0.136, 0.212), (0.104, 0.252), (0.082, 0.302), (0.075, 0.342), (0.077, 0.391), (0.077, 0.437), (0.071, 0.498), (0.069, 0.554), (0.057, 0.622), (-0.005, 0.625), (-0.005, 0.191))),
+    'poulain': dict(src='petits/poulain', l=.345, x=.47, y=.785, cou=((.66, .42), (.80, .13)), tete=((.74, .15), (.94, .37)), oreille=((.76, .10), (.755, .01)), queue=((.14, .34), (.04, .55)), corps=(.38, .45), nez=(.965, .38), e=dict(cou=.25, tete=.17, oreille=.05, queue=.08), boue=(.05, .42, .76, .98),
+        coupe=((0.176, 0.295), (0.173, 0.315), (0.141, 0.351), (0.124, 0.413), (0.124, 0.469), (0.105, 0.511), (0.060, 0.590), (-0.020, 0.590), (-0.020, 0.295))),
+    'agneau': dict(src='petits/agneau', l=.30, x=.48, y=.775, cou=((.70, .44), (.80, .16)), tete=((.72, .18), (.91, .31)), oreille=((.67, .18), (.53, .20)), corps=(.38, .48), nez=(.90, .32), e=dict(cou=.20, tete=.20, oreille=.05), boue=(.02, .36, .74, .98)),
     'chevreau': dict(src='petits/chevreau', l=.325, x=.48, y=.775, cou=((.64, .42), (.76, .15)), tete=((.70, .16), (.90, .28)), oreille=((.66, .11), (.56, .22)), queue=((.11, .36), (.06, .18)), corps=(.38, .45), nez=(.89, .27), e=dict(cou=.28, tete=.18, oreille=.07, queue=.08), boue=(.04, .38, .74, .98)),
     'lapereau': dict(src='petits/lapereau', l=.235, x=.52, y=.785, cou=((.55, .56), (.88, .47)), oreille=((.66, .34), (.55, .06)), queue=((.12, .86), (.02, .86)), corps=(.35, .65), nez=(.95, .51), e=dict(cou=.30, oreille=.13, queue=.06)),
     'oison': dict(src='petits/oison', l=.21, x=.52, y=.785, cou=((.72, .52), (.73, .10)), tete=((.72, .11), (.97, .15)), queue=((.16, .60), (.01, .57)), corps=(.60, .62), nez=(.97, .15), e=dict(cou=.26, tete=.14, queue=.08)),
@@ -39,7 +41,8 @@ def scene(nom, a, o, robes=None, graine=1):
     q, o['c'] = cadre(a); pos, pt = place(q, o); P = dict(pos=pos); pieces = {'bete': P}; pts = {}
     for n, (p, b) in ((n, o[n]) for n in ('cou', 'tete', 'oreille', 'queue') if n in o): pts[n + '0'], pts[n + '1'] = pt(p), pt(b)
     pts['corps'], pts['nez'] = pt(o['corps']), pt(o['nez']); K = f'images/lieux/{nom}/'
-    for r, im in (robes or {'': a}).items(): B[f'{K}bete{"-" + r if r else ""}.webp'] = data(Image.fromarray(cadre(im)[0]), 88)
+    if 'coupe' in o: corps, queue = couper(q, o); B[f'{K}bete.webp'], B[f'{K}bete-queue.webp'] = data(Image.fromarray(corps), 88), data(Image.fromarray(queue), 88)
+    for r, im in {} if 'coupe' in o else (robes or {'': a}).items(): B[f'{K}bete{"-" + r if r else ""}.webp'] = data(Image.fromarray(cadre(im)[0]), 88)
     B[f'{K}bete-ombre.webp'] = data(ombre(q, o), 70)
     if 'boue' in o: b = boue(q, o, graine, robes is not None); B[f'{K}boue.webp'] = data(b, 80); pieces['boue'] = dict(pos=pos, cases=cases(b, False, .20))
     J[nom] = dict(pieces=pieces, points=pts, os={k: round(v * o['l'], 4) for k, v in o['e'].items()})

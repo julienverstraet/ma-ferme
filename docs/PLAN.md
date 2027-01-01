@@ -228,6 +228,8 @@ Ensuite viennent les [extensions](Ma-ferme-Extensions-Claude-Code.md) proposées
 - **Jouables** : la fourche du tracteur, du fumier au compost, les tuyaux d'eau, l'enclos des moutons, la remorque à ranger, la vie des poules, la météo, le chien de berger, les petites enquêtes, l'aménagement de la ferme, l'album photo, les panneaux du village
 - **Suites possibles, à choisir ensemble** : d'autres engins, du blé au pain, de la laine au bonnet, d'autres enquêtes
 
+Version 13, à la demande de Julien le 1er janvier 2027 : entrer dans la maison et y jouer (mémoire, puzzle, mots, trois en ligne, en quatre niveaux), dix enquêtes de difficulté croissante, 48 missions, de nouvelles surprises à gagner.
+
 Écart avec le cahier : Codex conseille de commencer sans contour ni main. Julien les a demandés, donc « Montre-moi » reste le réglage de départ.
 
 ## Partage du travail avec Codex

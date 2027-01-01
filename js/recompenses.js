@@ -13,6 +13,21 @@
       { id: 'guirlande', nom: 'Une guirlande', dire: 'La guirlande est accrochée sur la grange. C’est la fête !' },
       { id: 'girouette', nom: 'Une girouette', dire: 'La girouette est sur le toit de la grange. Elle montre d’où vient le vent.' },
     ] },
+    { titre: 'Pour aménager ta ferme', voir: ['amenager', 'Le poser', 'main'], liste: [
+      { id: 'fanions', nom: 'Des fanions', dire: 'Les petits drapeaux sont à toi ! Choisis où les poser dans ta ferme.' },
+      { id: 'arche', nom: 'Une arche de roses', dire: 'L’arche de roses est à toi ! On peut passer dessous. Où vas-tu la mettre ?' },
+      { id: 'piquenique', nom: 'Une table de pique-nique', dire: 'La table est prête, avec son parasol et sa tarte. Choisis un bel endroit !' },
+      { id: 'charrette', nom: 'Une charrette fleurie', dire: 'La vieille charrette est repeinte en bleu et remplie de fleurs. Pose-la où tu veux !' },
+      { id: 'tipi', nom: 'Un tipi', dire: 'Un tipi pour jouer et se reposer ! Trouve-lui un coin d’herbe.' },
+      { id: 'balancoire', nom: 'Des balançoires', dire: 'Deux balançoires pour toi et tes amis ! Où vas-tu les installer ?' },
+      { id: 'bassin', nom: 'Un bassin aux nénuphars', dire: 'Une petite grenouille s’est déjà installée dans ton bassin ! Choisis où le mettre.' },
+      { id: 'pigeonnier', nom: 'Un pigeonnier', dire: 'Les pigeons ont enfin leur maison ! Pose-la où tu veux.' },
+      { id: 'fontaine', nom: 'Une fontaine', dire: 'L’eau coule déjà dans la fontaine ! Choisis sa place.' },
+      { id: 'eolienne', nom: 'Une éolienne de ferme', dire: 'Quand le vent tourne cette roue, elle fait monter l’eau du puits. Où vas-tu la mettre ?' },
+      { id: 'kiosque', nom: 'Un kiosque', dire: 'Un joli kiosque avec des lumières ! On pourra y faire la fête.' },
+      { id: 'cabane', nom: 'Une cabane dans un arbre', dire: 'Une vraie cabane dans un arbre, avec une échelle et un toboggan !' },
+      { id: 'montgolfiere', nom: 'Une montgolfière', dire: 'La plus belle surprise de la ferme : une montgolfière ! Pose-la où tout le monde la verra.' },
+    ] },
     { titre: 'De nouveaux animaux', liste: [
       { id: 'lapins', animal: 'lapin', nom: 'Des lapins', dire: 'Les lapins sont arrivés ! {lapin} te regarde déjà.' },
       { id: 'oies', animal: 'oie', nom: 'Des oies', dire: 'Les oies sont arrivées à l’étang ! La plus grande s’appelle {oie}.', neige: 'Les oies sont arrivées ! L’étang est gelé : {oie} reste au chaud dans la petite maison.' },
@@ -35,7 +50,7 @@
   ];
   const TOUTES = GROUPES.flatMap((g) => g.liste);
   const ICONES = { lapins: 'lapin', oies: 'oie', chat: 'chat-roux' };
-  const dessin = (id) => icone(ICONES[id] || id);
+  const dessin = (id) => (S.GAGNES.includes(id) ? image(`images/amenagement/i-${id}.webp`, '', 'icone') : icone(ICONES[id] || id));
   const nombre = (n) => `${n} panier${n > 1 ? 's' : ''}`;
 
   /* Ce que raconte chaque animal, une phrase à la fois. */

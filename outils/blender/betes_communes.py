@@ -15,6 +15,10 @@ def place(q, o):
     """Du dessin vers le décor 4:3 : position du cadre entier, et conversion d'un point de l'animal."""
     H, W = q.shape[:2]; g, t, l, h = o['c']; e = o['l'] / l; x0 = o['x'] - o['l'] / 2; y0 = o['y'] - h * e * 4 / 3
     pos = [x0 - g * e, y0 - t * e * 4 / 3, W * e, H * e * 4 / 3]; return [round(v, 4) for v in pos], lambda p: [round(x0 + p[0] * o['l'], 4), round(y0 + p[1] * h * e * 4 / 3, 4)]
+def couper(q, o):
+    """La queue (tracé « coupe ») découpée à part, posée derrière le corps : elle bouge sans entraîner la patte. Rend (corps, queue)."""
+    g, t, l, h = o['c']; z = np.zeros(q.shape[:2], np.uint8); cv2.fillPoly(z, [np.array([(g + u * l, t + v * h) for u, v in o['coupe']], np.int32)], 255)
+    queue, corps = q.copy(), q.copy(); queue[..., 3] = np.minimum(q[..., 3], cv2.GaussianBlur(cv2.dilate(z, np.ones((7, 7), np.uint8)), (0, 0), 1)); corps[..., 3] = np.minimum(q[..., 3], 255 - cv2.GaussianBlur(z, (0, 0), .8)); return corps, queue
 def ombre(q, o):
     """Une ombre douce sous le ventre, plus foncée sous chaque patte."""
     H, W = q.shape[:2]; g, t, l, h = o['c']; al = q[..., 3].astype(np.float32) / 255; bas = t + h; m = np.zeros((H, W), np.float32)

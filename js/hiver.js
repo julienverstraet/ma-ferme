@@ -31,7 +31,7 @@
     const noter = () => { if (!p.enginsFinis && p.propres.every(Boolean)) { p.enginsFinis = true; S.gagner(f, 'champs'); } jeu.enregistrer(); };
     const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms);
     const effets = h('canvas.couche.effets', { 'aria-hidden': 'true' });
-    const decor = h('div.decor', {}, image('images/decors/4x3/cour.webp', 'Un tracteur et une moissonneuse dans la cour, devant un champ couvert de neige.'));
+    const decor = h('div.decor', {}, image('images/decors/4x3/lavage.webp', 'Un tracteur et une moissonneuse devant le hangar, dans la neige.'));
     const bleu = S.a(f, 'tracteur-bleu'); if (bleu) decor.append(window.Recompenses.couche('tracteur-cour', window.MorceauxRecompenses['tracteur-cour'].pos));
     const consigne = window.Atelier.consigne(), e = h('section.ecran.scene.atelier', {}, decor, h('header.haut', {}, jeu.retour, consigne));
     const main = window.Atelier.main(decor, f.avatar, .17), BROSSE = { pose: 'poing', objet: window.Atelier.TENUS.brosse(.11) }, POSE = [.44, .68, .10, .10];
@@ -99,7 +99,12 @@
 
   /* --- Ranger les graines --- */
   const PLANTES = { tomate: 'tomates', mais: 'maïs', carotte: 'carottes', citrouille: 'citrouilles', salade: 'salades' };
-  const INDICES = { citrouille: 'Les graines de citrouille sont grandes et plates.', mais: 'Les grains de maïs sont jaunes et brillants.', carotte: 'Les graines de carotte sont toutes petites et rayées.', salade: 'Ces graines de salade sont noires et fines.', tomate: 'Les graines de tomate sont petites, rondes et claires.' };
+  /* Une petite devinette par graine : la forme que l'on voit, puis la plante. */
+  const INDICES = {
+    citrouille: 'Grandes, blanches et plates : on les trouve en creusant un gros légume orange.', mais: 'Jaunes et brillants : ces grains poussent serrés sur un épi.', carotte: 'Toutes petites et rayées : la plante grandit sous la terre, orange et croquante.',
+    salade: 'Noires, fines et pointues : il en sortira de grandes feuilles vertes.', tomate: 'Petites, rondes et un peu poilues : on les voit en coupant un fruit rouge et juteux.',
+  };
+  const REPONSES = { citrouille: 'Oui ! Ce sont des graines de citrouille.', mais: 'Oui ! Ce sont des grains de maïs.', carotte: 'Oui ! Ce sont des graines de carotte.', salade: 'Oui ! Ce sont des graines de salade.', tomate: 'Oui ! Ce sont des graines de tomate.' };
   const resumeGraines = (p) => { const n = p.sachets.filter((v) => !v).length; return p.grainesFinies || !n ? 'Les graines sont rangées' : 'Des graines à ranger'; };
 
   function ecranGraines(jeu) {
@@ -116,7 +121,7 @@
     const decor = h('div.decor', {}, image('images/decors/4x3/graines.webp', 'Cinq bols de graines et cinq sachets de papier sur une table en bois, devant une fenêtre enneigée.'));
     for (const g of BOLS) {
       const im = vides[g] = image(`${IMG}vide-${g}.webp`), [x, y] = P['bol-' + g]; im.className = 'morceau'; Object.assign(im.style, place(M['vide-' + g].pos));
-      bols[g] = h('button.zone.graine', { type: 'button', 'aria-label': INDICES[g], style: { ...place([x - .08, y - .085, .16, .17]), zIndex: 900 },
+      bols[g] = h('button.zone.graine', { type: 'button', 'aria-label': `Un bol de graines. ${INDICES[g]}`, style: { ...place([x - .08, y - .085, .16, .17]), zIndex: 900 },
         onpointerdown: (ev) => { if (occupe || range(g) || !ev.isPrimary || ev.button || main.occupee) return; choisir(g); const [a, b] = ou(ev); tient = { g, a, b, bouge: false }; try { bols[g].setPointerCapture(ev.pointerId); } catch { /* pointeur déjà relâché */ } },
         onpointermove: (ev) => { if (!tient || !ev.isPrimary) return; const [a, b] = ou(ev); if (!tient.bouge && Math.hypot(a - tient.a, b - tient.b) < .015) return; tient.bouge = true; main.suivre({ x: a, y: b, pose: 'pince', objet: tenue(g) }); },
         onpointerup: (ev) => lacher(ev), onpointercancel: () => { tient = null; main.lacher(); },
@@ -126,10 +131,14 @@
     for (const s of S.GRAINES) {
       const [x, y] = P['sachet-' + s], pos = [x - SL / 2, y - SK / 2, SL, SK];
       sachets[s] = h('button.zone.sachet', { type: 'button', 'aria-label': `Sachet de ${PLANTES[s]}`, style: { ...place(pos), zIndex: 890 }, onclick: () => { if (!occupe && !main.occupee) verser(s); } },
-        dessin(s), h('b', {}, PLANTES[s][0].toUpperCase() + PLANTES[s].slice(1)));
+        f.aide === 'apprenti' ? h('span.vraie-graine', {}, image(`${IMG}loupe-${s}.webp`)) : null, dessin(s), h('b', {}, PLANTES[s][0].toUpperCase() + PLANTES[s].slice(1)));
       decor.append(sachets[s]);
     }
-    const consigne = window.Atelier.consigne(), e = h('section.ecran.scene.atelier', {}, decor, h('header.haut', {}, jeu.retour, consigne));
+    /* La loupe : les graines choisies, vues de tout près, et la devinette à côté. */
+    const verre = image(''), indice = h('p', {}), loupe = h('div.loupe-graines', { hidden: '' }, verre, indice);
+    const verre2 = image(''), surBol = h('div.loupe-bol', { hidden: '' }, verre2); decor.append(surBol);      // sur un téléphone, la loupe se pose sur le bol
+    const petit = matchMedia('(max-height: 599px), (max-width: 899px)');
+    const consigne = window.Atelier.consigne(), e = h('section.ecran.scene.atelier', {}, decor, h('header.haut', {}, jeu.retour, consigne), loupe);
     const main = window.Atelier.main(decor, f.avatar, .16), lueurs = window.Atelier.lueurs(decor);
     for (const g of BOLS) lueurs.tracer('bol-' + g, window.Atelier.bordOvale(...P['bol-' + g], .078, .078));
     for (const s of S.GRAINES) { const [x, y] = P['sachet-' + s], a = SL / 2 + .004, b = SK / 2 + .005; lueurs.tracer('sachet-' + s, window.Atelier.bordPoints([[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b]])); }
@@ -151,14 +160,16 @@
       const debut = enMain ? [] : [{ x: bx, y: by, pose: 'pince', objet: null, duree: 380 }, { x: bx, y: by - .05, objet: tenue(g), duree: 220 }];
       main.montrer(null); occupe = true;
       const fin = bon
-        ? [{ ...but, objet: tenue(g), duree: enMain ? 160 : 600 }, { pose: 'ouverte', objet: null, duree: 260, fait: () => { p.sachets[S.GRAINES.indexOf(g)] = true; prise = null; occupe = false; noter(); if (p.sachets.every(Boolean)) { occupe = true; plusTard(finir, 1700); } message = p.sachets.every(Boolean) ? 'Toutes les graines sont bien rangées !' : `Oui ! ${INDICES[g]}`; afficher(); } }, { y: but.y - .06, duree: 200 }]
-        : [{ ...but, objet: tenue(g), duree: enMain ? 160 : 600 }, { x: bx, y: by - .04, objet: tenue(g), duree: 620, fait: () => { message = `Pas ce sachet. ${INDICES[g]}`; occupe = false; afficher(); } }, { objet: null, duree: 160 }];
+        ? [{ ...but, objet: tenue(g), duree: enMain ? 160 : 600 }, { pose: 'ouverte', objet: null, duree: 260, fait: () => { p.sachets[S.GRAINES.indexOf(g)] = true; prise = null; occupe = false; noter(); if (p.sachets.every(Boolean)) { occupe = true; plusTard(finir, 1700); } message = p.sachets.every(Boolean) ? 'Toutes les graines sont bien rangées !' : REPONSES[g]; afficher(); } }, { y: but.y - .06, duree: 200 }]
+        : [{ ...but, objet: tenue(g), duree: enMain ? 160 : 600 }, { x: bx, y: by - .04, objet: tenue(g), duree: 620, fait: () => { message = 'Pas ce sachet. Regarde bien les graines, et relis la devinette.'; occupe = false; afficher(); } }, { objet: null, duree: 160 }];
       if (enMain) main.lacher(fin); else main.faire([...debut, ...fin]);
     }
     function afficher() {
       for (const g of BOLS) { vides[g].classList.toggle('visible', range(g)); lueurs.montrer('bol-' + g, !range(g) && !prise && !occupe); bols[g].classList.toggle('choisie', prise === g); }
       for (const s of S.GRAINES) { sachets[s].classList.toggle('plein', range(s)); lueurs.montrer('sachet-' + s, Boolean(prise) && !range(s) && !occupe); sachets[s].setAttribute('aria-label', `Sachet de ${PLANTES[s]}${range(s) ? ', rempli' : ''}`); }
-      consigne.dire(message || (prise ? 'Dans quel sachet vont ces graines ?' : 'Prends des graines et range-les dans le bon sachet.'));
+      loupe.hidden = surBol.hidden = !prise; if (prise) { const a = `${IMG}loupe-${prise}.webp`, [x, y] = P['bol-' + prise]; if (!verre.src.endsWith(a)) verre.src = verre2.src = a; surBol.style.left = `${x * 100}%`; surBol.style.top = `${y * 100}%`; verre.alt = 'Les graines vues de près'; indice.textContent = INDICES[prise]; }
+      const quoi = prise ? `${INDICES[prise]} Quel est le bon sachet ?` : '';
+      consigne.dire(message || (prise ? (petit.matches ? quoi : 'Regarde les graines de près. Quel est le bon sachet ?') : f.aide === 'apprenti' ? 'Touche un bol, puis cherche le sachet qui montre les mêmes graines.' : 'Touche un bol pour regarder ses graines de près.'), message ? '' : quoi);
       const g = prise || BOLS.find((x) => !range(x));
       if (!g || occupe) { main.montrer(null); return; }
       const [x, y] = P['bol-' + g];      // la main montre le geste, sans donner la réponse

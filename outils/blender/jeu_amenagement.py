@@ -84,6 +84,7 @@ def fleurs():
     sys.argv = ['x', OUT]; import jeu_recompenses as J; return J.massif(2.6, 1.1, 46, 1.3)
 OBJETS = {'pommier-ete': (lambda: pommier('ete'), 1), 'pommier-printemps': (lambda: pommier('printemps'), 1), 'pommier-automne': (lambda: pommier('automne'), 1), 'pommier-hiver': (lambda: pommier('hiver'), 1), 'sapin': (sapin, 1), 'sapin-hiver': (lambda: sapin(True), 1), 'buisson-ete': (lambda: buisson('ete'), 1.35), 'buisson-printemps': (lambda: buisson('printemps'), 1.35), 'buisson-automne': (lambda: buisson('automne'), 1.35), 'buisson-hiver': (lambda: buisson('hiver'), 1.35),
           'barriere': (barriere, 1.3), 'banc': (banc, 1.9), 'puits': (puits, 1.6), 'epouvantail': (epouvantail, 1.65), 'meule': (meule, 1.6), 'lanterne': (lanterne, 1.35), 'bain': (bain, 2.0), 'dalles': (dalles, 1.35), 'fleurs': (fleurs, 1.25)}
+from objets_gagnes import GAGNES; OBJETS.update(GAGNES)
 F = f'{OUT}/amenagement.json'; P = json.load(open(F)) if os.path.exists(F) else {}
 for nom, (faire, k) in OBJETS.items():
     if SEULS and nom not in SEULS: continue

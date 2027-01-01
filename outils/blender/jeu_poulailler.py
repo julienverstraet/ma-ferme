@@ -9,13 +9,13 @@ from scenes import poulailler_jeu
 from animaux import hen
 from bpy_extras.object_utils import world_to_camera_view
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=True)
-W = int(sys.argv[2]) if len(sys.argv) > 2 else 1600; SP = int(sys.argv[3]) if len(sys.argv) > 3 else 56; QUOI = sys.argv[4] if len(sys.argv) > 4 else 'tout'
+W = int(sys.argv[2]) if len(sys.argv) > 2 else 1600; SP = int(sys.argv[3]) if len(sys.argv) > 3 else 56; QUOI, _, SAISON_P = (sys.argv[4] if len(sys.argv) > 4 else 'tout').partition('@')      # fond@hiver : le décor sous la neige
 
 ROBES = {'caramel': dict(col=(.46, .19, .055), col2=(.62, .33, .12), tail=(.20, .07, .02)), 'plume': dict(col=(.70, .66, .58), col2=(.82, .79, .72), tail=(.5, .48, .44)),
          'reglisse': dict(col=(.05, .045, .045), col2=(.12, .10, .08)), 'noisette': dict(col=(.125, .055, .028), col2=(.21, .105, .05), tail=(.06, .03, .018)), 'rubis': dict(col=(.33, .062, .018), col2=(.52, .16, .045), tail=(.02, .014, .012))}
 
 def decor():
-    reset(SP, W, W * 3 // 4); J = poulailler_jeu(robe=ROBES['caramel']); s = bpy.context.scene; P = {}; s.render.image_settings.quality = 96
+    reset(SP, W, W * 3 // 4); J = poulailler_jeu(SAISON_P or 'printemps', robe=ROBES['caramel']); s = bpy.context.scene; P = {}; s.render.image_settings.quality = 96
     def voir(*noms):
         for n, L in J.items():
             for o in L:
