@@ -1,6 +1,10 @@
 # Journal partagé
 
 ## Décisions de Julien
+- 2027-01-01 — Julien demande une nouvelle revue locale de la version de Claude et des recommandations détaillées à reprendre dans le dossier documentaire, sans modifier le jeu.
+- 2027-01-01 — « GPT a rédigé un cahier des charges à ton attention, prends-le en compte et applique tous les changements proposés sauf si cela va à l'encontre d'une demande directe de ma part. » Puis : « Envoie quand c'est prêt. »
+- 2027-01-01 — Julien demande d'approfondir les préconisations de l'audit et les trois projets dans un cahier pour Claude Code, sans modifier le jeu.
+- 2027-01-01 — Après plusieurs heures d'essai par des enfants, Julien souhaite approfondir le jeu au-delà des premiers gains, atteints en deux à trois heures lors des essais rapportés. Audit demandé avant de poursuivre sur la fluidité, les chargements, le réalisme et le design.
 - Julien souhaite les animations animales et les cinématiques proposées, en local, avec priorité à la fluidité et au faible poids.
 - Julien demande des pattes articulées sans alourdir le jeu, une réaction plus complète du chat et du chien au jouet et un cou de vache qui garde son volume au repas.
 - Julien autorise les modifications locales pour améliorer les cinématiques animales.
@@ -61,17 +65,43 @@
 - 2027-01-01 : « Ajoute le test au lancement avec l'écran en mode portrait puis qui passe en paysage. » Sur Vivaldi (iPhone) : « Seulement un fond vert après avoir tourné. »
 
 ## En attente de Julien
-- Essayer la version 13.1 sur Vivaldi (iPhone), lancée debout puis couchée. « Pour les parents » montre le numéro de version.
+- Essayer la version 14.1 sur Vivaldi (iPhone), lancée debout puis couchée. Regarder surtout « Mes projets » (tableau des missions), le chien et le chat qui se lèvent, et la conduite : rien de tout cela n'a été vu sur un appareil physique. « Pour les parents » montre le numéro de version.
 - Essayer la version en ligne avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts. Regarder surtout les repas du chat et du chien et les nouvelles animations.
 - Écouter les sons et la voix sur un vrai appareil : le niveau des sons a été réglé sans écoute, et la prononciation contrôlée par logiciel seulement.
 
 ## En cours
+- Claude : version 15, suite de l'[audit de la 14](AUDIT-14-RECOMMANDATIONS-CLAUDE.md) : R8, R9, R11 et R12.
 - Codex : relire `README.md` et `LICENSE` (première version de Claude) et proposer ses corrections.
 
 ## Prochaine étape
+- Claude : variations à rejouer (R8), album (R9), objet créé et sons (R11), poids des scripts de départ (R12). À essayer ensuite par Codex : deux écritures strictement simultanées, et une coupure pendant une mise à jour.
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2027-01-01, Claude : **version 14.1**, première partie de l'[audit de la 14](AUDIT-14-RECOMMANDATIONS-CLAUDE.md) (R1 à R7, R10, une partie de R12).
+  - *Soupe (R1)* : une seule règle dit si un légume est possible, `legume()` et `legumesSoupe()` dans `js/projets.js` : réserve, mûr, en terre, à semer avec une graine acquise et un bac libre. Le village et la cuisine choisissent les mêmes trois légumes. Sinon, la commande attend dans « Pour plus tard », avec la raison. Les saisons des semis sont dans `SEMIS` (`js/sauvegarde.js`).
+  - *Laine (R2)* : rendue entière tant que le rouet n'a pas tourné (`laineEntiere`). Un ouvrage fini ne se laisse plus par erreur ; un essai propose « Garder ton modèle ».
+  - *Fête (R3)* : elle compte les commandes servies, les vrais bonnets finis et les paires finies. Une fête déjà vue le reste.
+  - *Sauvegarde (R4)* : une partie d'un jeu plus récent n'est jamais remplacée (`plusRecente`) ; l'accueil propose « Recharger » ou « Garder une copie ».
+  - *Téléphone (R5)* : « C'est tricoté » et les pelotes restaient en partie hors de l'écran, défaut trouvé à la copie sur le PC ; tout est revenu dans le cadre. Pelote en main, la consigne cachait encore des rangs à 568 × 320 : elle est courte sur petit écran (la voix garde la phrase entière), et l'ouvrage commence sous sa hauteur réelle (`--sous`). Deux dessins de bonnet à la fois ; cartes de l'album, fiches, village et missions resserrés ; la fiche de reprise reste au milieu après un défilement.
+  - *Reprise (R6)* : « Reprendre : … » sur l'accueil, l'étiquette et le tableau des missions.
+  - *Commandes (R7)* : « Voir les autres » montre toutes les commandes possibles sans toucher à celle en cours ; en changer demande un oui.
+  - *Jouet (R10)* : la consigne parle du jeu pendant l'échange, puis revient à l'eau.
+  - *Sans internet (R12)* : « Pour les parents » dit si l'appareil est prêt, d'après l'installation vérifiée.
+  - *Essais* : 167 tests ; 53 écrans sur trois formats ; 43 vues d'étapes sur six formats, texte normal et grand, chaque bouton visible et touchable en cinq points. Non vérifié : appareils réels.
+- 2027-01-01, Codex — [Audit local de la 14 et recommandations pour Claude](AUDIT-14-RECOMMANDATIONS-CLAUDE.md), 16 captures de fermes fictives, comparaison réseau 13.1 et 14, hors connexion, cinq formats et 162 tests actifs réussis. Édition vérifiée `6e7ccce5951a`. Documentation seule. À confirmer sur appareils réels, particulièrement le toucher, la voix et la fluidité prolongée.
+- 2027-01-01, Claude : **version 14, cahier des charges de Codex appliqué** ([lots A à H](CAHIER-CHARGES-13-1-SUITE-CLAUDE.md)).
+  - *Seul écart* : pas de boutons dessinés en 60 px sur téléphone. Julien les avait trouvés trop gros ; seule la zone tactile est plus grande que le dessin.
+  - *Chargement* : chaque lieu attend ses propres fichiers seulement (`BESOINS`, `js/suite.js`) ; un fichier en panne n'en bloque plus un autre. Les cartes des champs s'ouvrent sans attendre la 3D. Icônes `d-`, `l-` et `e-` en WebP : 3 Mo ramenés à 0,7 (`outils/alleger_icones.py`). Jeu complet : 54,7 Mo.
+  - *Mesures, PC simulé, cache vide, 3 essais, médiane (13.1 → 14)* : à 3 Mbit/s et 140 ms, « Jouer » 2,4 s → 2,4 s, ferme complète 4,3 s → 4,3 s, champ jouable 11,1 s → 3,9 s ; à 10 Mbit/s et 70 ms, champ jouable 3,7 s → 1,3 s. Mesures de Claude, pas comparables une à une avec celles de l'audit.
+  - *Missions* : une seule décision pour la carte, le tableau et la voix (`etat()` dans `js/missions.js`) ; après la dernière mission ou la dernière surprise, « Mes projets ».
+  - *Animaux* : le chien et le chat se lèvent, courent, attrapent et rendent leur jouet (`js/debout.js`) ; toucher le sol choisit l'endroit ; les sept pelages sont faits.
+  - *Mes projets* (`js/projets.js` calcule, `js/mes-projets.js` montre) : le marché du village (`js/village.js`), de la laine au bonnet (`js/tricot.js`, `js/bonnet.js`), l'album vivant (`js/paires.js`), et la fête de la ferme (`js/fete.js`).
+  - *Rejouer* : après le quatrième niveau, « Les familles », « Ma ferme » et « Où jouer ? » ; 27 phrases au lieu de 12 ; trois enquêtes de plus (16), à quatre choix et trois indices.
+  - *Sauvegarde* en version 15. Une ferme d'avant garde ses stocks, achats, photos et missions ; le numéro de ses enquêtes est recalculé pour la liste de 16.
+  - *Essais* : 162 tests ; 53 écrans sur quatre formats, sans erreur ; commande du village et bonnet menés jusqu'au bout avec une coupure au milieu ; trois projets ouverts sans réseau ; passage de la 13.1 installée à la 14 (156 demandes au lieu de 1 395). Non vérifié : iPhone, iPad, son, chauffe, 60 images par seconde sur appareil réel.
+- 2027-01-01, Codex — [Cahier des charges après la 13.1 pour Claude Code](CAHIER-CHARGES-13-1-SUITE-CLAUDE.md). Priorités techniques, design, animations et trois projets détaillés avec scénarios, reprise et recette. Commencer par les lots A et B puis tester la première commande du village pour la progression. Réalisation et essais à venir. Documentation seule, aucune publication.
+- 2027-01-01, Codex — [Audit 13.1, mesures et douze captures](AUDIT-13-1-FLUIDITE-DESIGN.md). Test local, réseau simulé, reprise hors ligne serveur arrêté, cinq formats et parties fictives complètes. 138 tests actifs réussis. À traiter en premier, les dépendances des champs, la pause à la première préparation 3D, la fin des 48 missions et les recouvrements sur petit écran. Reste à confirmer sur iPhone, iPad et hébergement réel. Aucune modification du jeu.
 - 2027-01-01, Claude : **version 13.1**.
   - *Hangar* : le crochet, le câble et les engins passent derrière les pneus du tracteur ; la goupille et les flexibles s'attachent à côté de la roue (`js/placements.js`, `derriere` dans `js/lieux.js`).
   - *Paniers* : le total s'affiche aussi dans la maison et saute à chaque panier gagné (`pastillePaniers()`). « Pas de panier cette fois » quand un travail n'en donne pas ; aux champs, « Le panier viendra à la fin ». Un solde ne peut plus être en dette.
@@ -136,6 +166,9 @@
 - 2026-12-28, Claude : fin de l'étape 7. `outils/publier.ps1` envoie le jeu seul vers le dépôt public `ma-ferme`. Seau de lait détouré en entier, brassées et graines visibles dans la main, levier « Reculer » au-dessus du volant sur tablette.
 
 ## Pièges
+- 14 — Pour vérifier la soupe en automne, vider aussi les six bacs de la ferme d'essai. La ferme neuve contient déjà des tomates et des citrouilles. Pour la fête, distinguer le numéro des motifs essayés et les bonnets réellement achevés.
+- Projets proposés après la 13.1 — `commencer` abandonne la recette précédente avant le retrait des ingrédients. À la reprise, lire la recette engagée. Garder la remise au village indépendante de `finirMission` pour éviter un double débit et une récompense de livraison.
+- 13.1 — Un échec du fichier 3D du chien empêche d'ouvrir les champs. Pour tester la réserve hors ligne en HTTP local, utiliser le nom localhost. Après les 48 missions, le tableau promet encore une suite à la saison suivante alors que les missions faites sont définitivement exclues.
 - Les images des animaux articulés arrivent après le premier écran : un nom d'image recopié au chargement d'un script est vide. Passer par `Suite.apres()`.
 - Ne jamais ajouter un gros fichier de données à `index.html` : tout ce qui y est retarde le premier écran (`depart.test.js` limite à 1,35 Mo). Un lieu qui attend un gros fichier s'ajoute à `BESOINS` dans `js/suite.js`.
 - `h()` passe `style` par `Object.assign` : une variable CSS (`--x`) n'y marche pas, utiliser `style.setProperty`.
@@ -193,5 +226,9 @@
 - Animaux des ateliers : lancer `preparer_objets.py` et `preparer_lieux.py` avant `preparer_grands.py` et `preparer_petits.py`, qui remplacent leurs anciens animaux. Ces scripts utilisent le `python3` du système (OpenCV), pas celui de Blender.
 - Une ombre dessinée dans l'image d'un animal bouge avec lui : l'ombre doit rester une image à part, posée dessous.
 - Une image de classe `morceau` reste invisible sans la classe `visible` : à ajouter pour tout objet posé hors de `voir()`.
+- Un service worker ne s'installe pas à l'essai sur `127.0.0.1` : le jeu ne le demande qu'en `https` ou sur `localhost`.
+- Un script de `outils/blender` qui écrit une icône `d-`, `l-` ou `e-` la laisse en PNG : lancer `python3 outils/alleger_icones.py` ensuite, sinon le jeu garde l'ancienne.
+- Ajouter une enquête change le tour complet de la liste : prévoir la conversion de `enquetes.n` dans `js/sauvegarde.js`, comme pour la version 15.
 - `fichiers.js` ne se met pas à jour tout seul : lancer `python3 outils/fichiers.py` après tout changement dans `css/`, `js/` ou `images/`.
 - Gamelle et bol du chat et du chien : si le décor `chat.webp` change, reprendre `DECOUPES` et `POSES` dans `js/repas.js`.
+- 14.1 — `bonnet.n` est le numéro du prochain motif : il avance même si le bonnet est abandonné. Pour compter les bonnets finis, lire `faits['mon-bonnet']`.

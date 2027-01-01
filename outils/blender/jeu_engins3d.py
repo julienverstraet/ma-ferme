@@ -74,4 +74,6 @@ if 'moissonneuse' in QUOI:
     D['moissonneuse']['pieces']['rabatteur'] = exporter('rabatteur', moulinet)
 for n, f in (('charrue', ferme_lib.plough), ('semoir', ferme_lib.seeder), ('citerne', ferme_lib.tanker)):
     if n in QUOI: engin(n, f)
+M3 = D.pop('moissonneuse', None)      # à part : 1,5 Mo, et seulement pour la moisson (js/suite.js)
+if M3: open(f'{J}/js/moissonneuse-donnees.js', 'w').write('/* La moissonneuse en 3D, à part : elle pèse plus que tous les autres engins. Écrit par outils/blender/jeu_engins3d.py : ne pas modifier à la main. */\nwindow.EnginsDonnees.moissonneuse = ' + json.dumps(M3, separators=(',', ':')) + ';\n')
 open(f'{J}/js/engins-donnees.js', 'w').write('/* Les engins en 3D, écrits par outils/blender/jeu_engins3d.py : ne pas modifier à la main.\n   Un sommet : 3 × int16 (millimètres), 3 × int8 (normale), brillance, 3 × couleur, ombre. */\nwindow.EnginsDonnees = ' + json.dumps(D, separators=(',', ':')) + ';\n')

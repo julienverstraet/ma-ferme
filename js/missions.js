@@ -88,21 +88,41 @@
   const possible = (f, m) => !f.missions.faites.includes(m.id) && !f.missions.actives.includes(m.id) && (!m.saisons || m.saisons.includes(f.saison)) && (!m.si || S.a(f, m.si)) && (!m.quand || m.quand(f)) && faisable(f, m);
   /* Trois propositions au plus, toujours les mêmes tant qu'on n'a pas choisi. */
   const proposees = (f) => LISTE.filter((m) => possible(f, m)).slice(0, Math.max(0, VUES - actives(f).length));
-  function resume(f) {
-    const l = actives(f), n = l.filter((m) => prete(f, m)).length;
-    if (n) return n > 1 ? `${n} sont prêtes !` : 'Une est prête !';
-    return l.length ? `${l.length} en cours` : proposees(f).length ? 'À choisir' : 'Toutes finies !';
+  /* Les missions du catalogue encore à réussir. Un nom inconnu dans une vieille partie ne compte pas. */
+  const restantes = (f) => LISTE.filter((m) => !f.missions.faites.includes(m.id));
+  const reussies = (f) => LISTE.length - restantes(f).length;
+  /* Pourquoi une mission n'est pas proposée : une raison vérifiée, et où aller pour la lever. Rend [phrase, écran, texte du bouton]. */
+  const QUAND = { printemps: 'au printemps', ete: 'en été', automne: 'en automne', hiver: 'en hiver' };
+  const AMIS = { poney: 'le poney', chevre: 'la chèvre', lapins: 'les lapins', oies: 'les oies', chat: 'le chat' };
+  function raison(f, m) {
+    if (m.si && !S.a(f, m.si)) return [`Pour « ${m.nom} », il faut d’abord accueillir ${AMIS[m.si]}.`, 'recompenses', 'Les surprises', 'cadeau'];
+    if (m.id === 'soin-chien' && !f.chien.robe) return ['Le chien de berger attend que tu le choisisses.', 'chien', 'Le chien', 'jouer'];
+    if (m.id === 'un-petit' && !m.quand(f)) return ['Une mission viendra quand un petit sera né. Occupe-toi bien des parents.', 'ferme', 'La ferme', 'jouer'];
+    let s = f.saison; for (let i = 0; i < 3; i++) { s = S.suivante(s); if (possible({ ...f, saison: s }, m)) return [`« ${m.nom} » t’attend ${QUAND[s]}.`, 'saisons', 'Les saisons', 'feuille']; }
+    return null;
   }
+  /* Où en sont les missions : une seule décision, pour la carte, le tableau et la voix. */
+  function etat(f) {
+    const l = actives(f), n = l.filter((m) => prete(f, m)).length, offres = proposees(f).length;
+    if (n) return { cas: 'prete', court: n > 1 ? `${n} sont prêtes !` : 'Une est prête !', phrase: 'Ta commande est prête.' };
+    if (l.length) return { cas: 'cours', court: `${l.length} en cours`, phrase: 'Tu peux continuer ta mission.' };
+    if (offres) return { cas: 'offres', court: 'À choisir', phrase: 'Choisis une mission.' };
+    const reste = restantes(f); if (!reste.length) return { cas: 'finies', court: 'Toutes réussies !', phrase: `Tu as réussi les ${LISTE.length} missions !` };
+    let pourquoi = null; for (const m of reste) { pourquoi = raison(f, m); if (pourquoi) break; }
+    return { cas: 'attente', court: `Encore ${reste.length} à découvrir`, phrase: 'Il reste des missions à découvrir.', pourquoi };
+  }
+  /* Sur la carte : un projet commencé passe devant quand aucune mission n'attend. */
+  const resume = (f) => { const e = etat(f), p = window.Projets ? window.Projets.reprendre(f) : null; return !p ? e.court : e.cas === 'prete' || e.cas === 'cours' ? `${e.court} · ${p.court}` : `Reprendre : ${p.court}`; };
 
   /* Sur petit écran, une seule mission à la fois : montree est celle que l'enfant regarde. */
   let montree = null, bravo = null;
   function corps(f, { avecNoms, enregistrer, rejouer, aller, allerPour, peutAller }) {
     if (bravo) {      // la réussite d'abord, seule : un second toucher au même endroit ne peut pas prendre une autre mission
-      const m = bravo; bravo = null; const texte = `Merci ! « ${m.nom} » est réussie. Tu gagnes un panier.`;
+      const m = bravo; bravo = null; const derniere = !restantes(f).length, texte = `Merci ! « ${m.nom} » est réussie. Tu gagnes un panier.${derniere ? ` Tu as réussi les ${LISTE.length} missions ! La ferme a encore des projets pour toi.` : ''}`;
       return h('div.corps.missions', {}, h('div.carte.bravo-mission', { role: 'status' }, icone(m.icone), h('h2', {}, 'Mission réussie !'), h('p', {}, texte), ecouter(`Mission réussie ! ${texte}`, 'la phrase'),
-        h('div.rangee.milieu', {}, h('button.bouton.doux', { type: 'button', onclick: () => aller('ferme') }, icone('maison'), 'La ferme'), bouton('Voir les missions', 'suite', rejouer))));
+        h('div.rangee.milieu', {}, h('button.bouton.doux', { type: 'button', onclick: () => aller('ferme') }, icone('maison'), 'La ferme'), derniere ? bouton('Mes projets', 'suite', () => aller('projets')) : m.id === 'bonnet' && !f.projets.bonnet.n ? bouton('À ton tour de tricoter !', 'suite', () => aller('tricot')) : bouton('Voir les missions', 'suite', rejouer))));
     }
-    const l = [...actives(f), ...proposees(f)];
+    const l = [...actives(f), ...proposees(f)], nb = reussies(f), projet = window.Projets.reprendre(f);
     if (!l.some((m) => m.id === montree)) montree = l.length ? l[0].id : null;
     const carte = (m, rang) => {
       const prise = f.missions.actives.includes(m.id), fini = prise && prete(f, m), texte = avecNoms(m.texte), but = avance(f, m), attend = ([, a, n, , k]) => (prise && a < n && k ? patience(f, k) : '');
@@ -118,13 +138,19 @@
         h('div.agir', {}, fleche(-1, 'Mission précédente', 'retour'), action, fleche(1, 'Mission suivante', 'jouer')));
     };
     return h('div.corps.missions', {},
-      l.length ? h('div.trois-missions', {}, l.map(carte)) : h('p.message', {}, 'Tu as fini toutes les missions de cette saison. D’autres viendront avec la suivante !'),
-      h('div.sous-missions', {}, h('p.note', {}, f.missions.faites.length ? `${f.missions.faites.length} mission${f.missions.faites.length > 1 ? 's' : ''} réussie${f.missions.faites.length > 1 ? 's' : ''}. Rien ne presse : tu peux aussi jouer sans mission.` : 'Rien ne presse : tu peux aussi jouer sans mission.'),
-        h('button.pastille', { type: 'button', onclick: () => aller('enquetes') }, icone('l-enquetes'), 'Les petites enquêtes')));
+      l.length ? h('div.trois-missions', {}, l.map(carte)) : rien(f, { aller, peutAller }),
+      h('div.sous-missions', {}, h('p.note', {}, nb ? `${nb} mission${nb > 1 ? 's' : ''} réussie${nb > 1 ? 's' : ''} sur ${LISTE.length}. Rien ne presse : tu peux aussi jouer sans mission.` : 'Rien ne presse : tu peux aussi jouer sans mission.'),
+        l.length ? h('div.rangee', {}, h('button.pastille' + (projet ? '.premier' : ''), { type: 'button', onclick: () => aller('projets') }, icone('l-marche'), projet ? `Reprendre : ${projet.court}` : 'Mes projets'), h('button.pastille', { type: 'button', onclick: () => aller('enquetes') }, icone('l-enquetes'), 'Les enquêtes')) : null));
+  }
+  /* Aucune carte à montrer : on dit la vérité, et on ouvre une autre porte. */
+  function rien(f, { aller, peutAller }) {
+    const e = etat(f), finies = e.cas === 'finies', p = e.pourquoi, suite = finies ? 'Il y a encore plein de choses à faire à la ferme.' : p ? p[0] : 'Tu peux jouer à autre chose en attendant.';
+    return h('div.carte.missions-finies', { role: 'status' }, icone(finies ? 'l-missions' : 'l-enquetes'), h('div', {}, h('h2', {}, e.phrase), h('p', {}, suite)), ecouter(`${e.phrase} ${suite}`, 'la phrase'),
+      h('div.rangee', {}, bouton('Mes projets', 'suite', () => aller('projets')), p && peutAller(p[1]) ? bouton(p[2], p[3], () => aller(p[1]), '.doux') : null, h('button.bouton.doux', { type: 'button', onclick: () => aller('enquetes') }, icone('l-enquetes'), 'Rejouer une enquête')));
   }
 
   /* Ce qui manque encore : pour l'atelier où l'on vient chercher un produit. */
   const manque = (f, id, k) => { const m = PAR[id]; return m && m.besoin && m.besoin[k] ? Math.max(0, m.besoin[k] - S.stock(f, k)) : 0; };
 
-  window.Missions = { manque, patience, nouvelles, LISTE, PAR, avance, prete, actives, proposees, resume, corps };
+  window.Missions = { etat, raison, restantes, reussies, manque, patience, nouvelles, LISTE, PAR, avance, prete, actives, proposees, resume, corps };
 })();

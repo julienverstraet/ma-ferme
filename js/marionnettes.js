@@ -207,7 +207,8 @@
         a.elan = phase;
         a.nez = phase * (chat ? (variante===1 ? .24 : .13) : chien ? -.11 : id==='oies' ? -.09 : .075) + a.regard - .033*a.plaisir;
         const saute = petit || id==='lapins' || id==='chevre';
-        a.bond = saute && variante===1 ? accueil * Math.sin(Math.PI*doux((u-.24)/.36)) * h * (petit ? .105 : .065) : 0;
+        const saut1 = (v) => Math.sin(Math.PI*doux((v-.24)/.36)) * h * (petit ? .105 : .065);
+        a.bond = saute && variante===1 ? accueil * saut1(u) : 0;
         const souffle = !calme && (chien || id==='lapins') ? Math.sin(t*(chien?10:21)) : 0;
         const pince = calme ? 0 : doux(brosse/.28);
         const patte = id==='poney' || id==='etable' || chat || chien;
@@ -226,6 +227,8 @@
             const aile = doux((V-.34)/.19)*doux((.83-V)/.18)*(numero ? U : 1-U);
             xy[1] -= h*aile*.14*phase*(1+.5*bat);
           }
+          /* Le lapin décolle et se pose par l'avant ; les pattes arrière suivent. */
+          if (id==='lapins' && a.bond) xy[1] -= accueil*(saut1(u+(U-.5)*.15)-saut1(u));
           if (id==='poney') xy[0] += l*.016*phase*bat*doux((.71-U)/.17)*haut;
           if (chat || chien) xy[1] += h*haut*phase*(variante===1 ? .105+.018*bat : .038);
           if (souffle || bouche) xy[1] += h*(souffle*.009+bouche*.018)*haut*doux((U-.59)/.25);

@@ -5,7 +5,7 @@
   const { h, trace, image, icone, bouton, ecouter } = window.Interface;
   const { calme, borner } = window.Atelier, S = window.Sauvegarde;
   const PLEIN = S.PHOTOS, TAILLES = [.56, .30], PETIT = 520;
-  const LIEUX = { ferme: 'La ferme', poulailler: 'Le poulailler', etable: 'L’étable', pre: 'Le pré', poney: 'Le poney', chevre: 'La chèvre', lapins: 'Les lapins', oies: 'Les oies' };
+  const LIEUX = { ferme: 'La ferme', poulailler: 'Le poulailler', etable: 'L’étable', pre: 'Le pré', poney: 'Le poney', chevre: 'La chèvre', lapins: 'Les lapins', oies: 'Les oies', village: 'Le village' };
   const QUAND = { printemps: 'au printemps', ete: 'en été', automne: 'en automne', hiver: 'en hiver' };
   const a = (l) => (p) => p.lieu === l, dehors = (t) => (p) => p.lieu === 'ferme' && p.temps === t;
   const SOUVENIRS = [
@@ -13,7 +13,7 @@
     ['pluie', 'La pluie qui tombe', 'pluie', dehors('pluie')], ['vent', 'Le vent dans les feuilles', 'vent', dehors('vent')], ['brume', 'Le brouillard', 'brouillard', dehors('brouillard')], ['arc', 'Un arc-en-ciel', 'arc', dehors('arc')],
     ['poules', 'Les poules', 'poule.png', a('poulailler')], ['vache', 'La vache', 'vache.png', a('etable')], ['moutons', 'Les moutons', 'mouton.png', a('pre')], ['ami', 'Un nouvel ami', 'poney.png', (p) => ['poney', 'chevre', 'lapins', 'oies'].includes(p.lieu)],
   ];
-  const nom = (p) => `${LIEUX[p.lieu] || 'La ferme'} ${QUAND[p.saison]}`;
+  const nom = (p) => `${p.souvenir ? 'Souvenir : ' : ''}${LIEUX[p.lieu] || 'La ferme'} ${QUAND[p.saison]}`;      // souvenir : une vue dessinée par « L'album vivant », pas une photo prise par l'enfant
   const r4 = (v) => Math.round(v * 1e4) / 1e4;
 
   /* --- Prendre la photo --- */
@@ -33,8 +33,8 @@
       for (const el of haut.matches('img, canvas') ? [haut] : haut.querySelectorAll('img, canvas')) {
         const st = getComputedStyle(el); if (!el.getClientRects().length || st.visibility === 'hidden' || (+st.opacity < .06 && !(el.matches('.debout') && haut.querySelector('.bande.visible'))) || +getComputedStyle(haut).opacity < .06 || el.closest('.main, .outil, .nom-poule')) continue;
         const M = matrice(el, decor), o = { z, rang, x: r4(M.e / W), y: r4(M.f / H), l: r4(el.offsetWidth / W), k: r4(el.offsetHeight / H), m: [M.a, M.b, M.c, M.d].map(r4) };
-        if (el.tagName === 'IMG') { const s = el.getAttribute('src') || ''; if (S.IMAGE.test(s)) couches.push({ ...o, s }); continue; }
-        if (!el.width || !el.offsetWidth) continue;
+        if (el.tagName === 'IMG') { const s = el.getAttribute('src') || ''; if (S.IMAGE.test(s)) couches.push({ ...o, s }); if (!s.startsWith('data:')) continue; }      // un fermier en bonnet est un dessin du jeu : on le recopie en petit
+        if (!el.offsetWidth || (el.tagName === 'CANVAS' && !el.width)) continue;
         const q = h('canvas', { width: Math.max(1, Math.round(PETIT * Math.min(1, o.l))), height: Math.max(1, Math.round(PETIT * .75 * Math.min(1, o.k))) });
         try { const c = q.getContext('2d'); c.drawImage(el, 0, 0, q.width, q.height); if (!c.getImageData(0, 0, q.width, q.height).data.some((v, i) => i % 4 === 3 && v > 8)) continue; const s = q.toDataURL('image/webp', .8); if (S.DESSIN.test(s)) couches.push({ ...o, s }); } catch { /* dessin protégé par le navigateur : la photo s'en passe */ }
       }
@@ -90,5 +90,5 @@
       f.album.length ? h('div.photos', {}, f.album.map((p, i) => h('button.tirage-petit', { type: 'button', 'aria-label': `Photo ${i + 1} : ${nom(p)}`, onclick: () => { ouverte = i; rejouer(); } }, voir(p), h('span', {}, nom(p))))) : null,
       h('section', {}, h('h2.titre-groupe', {}, `Mes souvenirs : ${f.souvenirs.length} sur ${SOUVENIRS.length}`), h('ul.souvenirs', {}, SOUVENIRS.map(([id, n, d]) => h('li' + (f.souvenirs.includes(id) ? '.fait' : ''), {}, d.endsWith('.png') ? icone(d.slice(0, -4)) : trace(d), h('span', {}, n), f.souvenirs.includes(id) ? trace('ok') : null)))));
   }
-  window.Album = { photo, declencheur, corps, voir, SOUVENIRS, fermer: () => { ouverte = null; sur = false; }, resume: (f) => (f.album.length ? `${f.album.length} photo${f.album.length > 1 ? 's' : ''}` : 'Mes photos de la ferme') };
+  window.Album = { relever, photo, declencheur, corps, voir, SOUVENIRS, fermer: () => { ouverte = null; sur = false; }, resume: (f) => (f.album.length ? `${f.album.length} photo${f.album.length > 1 ? 's' : ''}` : 'Mes photos de la ferme') };
 })();

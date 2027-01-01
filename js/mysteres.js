@@ -1,5 +1,5 @@
 /* Les enquêtes, de la plus facile à la plus difficile : l'histoire, les indices et les solutions. Rien que des calculs, sans affichage (écrans : js/enquetes.js et js/enquetes-plus.js).
-   niveau : 1 à 4 étoiles. genre : 'traces' (les trois premières), 'suspects', 'cachette', 'message', 'plan' ou 'coffre'.
+   niveau : 1 à 4 étoiles. genre : 'traces' (les trois premières), 'suspects', 'cachette', 'message', 'plan', 'coffre' ou 'trouver' (quatre choses qui se ressemblent, une seule va avec les trois indices).
    f.enquetes.n avance d'une enquête à la fois ; après la dernière, on recommence avec d'autres solutions. Essayé par tests/mysteres.test.js. */
 (function (racine) {
   'use strict';
@@ -66,6 +66,9 @@
       [['Une vache et une poule : combien de pattes ensemble ?', 6], ['Combien d’oreilles ont deux lapins ?', 4], ['Il y avait dix pommes. On en mange trois. Combien en reste-t-il ?', 7]],
       [['Il y a six œufs dans la boîte. On en casse un. Combien en reste-t-il ?', 5], ['Combien de roues ont deux tracteurs ?', 8], ['Combien de saisons y a-t-il dans une année ?', 4]]], trouve: 'Clic ! Le coffre s’ouvre. Dedans, il y a le vieil album de la ferme et un sac de billes.' },
     { id: 'chiffres', niveau: 4, genre: 'message', titre: 'Le message en chiffres', cles: 'calculs', mots: [['POULAILLER', 'poulailler'], ['CHAMP', 'champ'], ['ÉTANG', 'etang'], ['GRANGE', 'grange']], trouve: 'Tu as tout décodé ! Il y avait une médaille : « Meilleur détective de la ferme ».' },
+    { id: 'etal', niveau: 4, genre: 'trouver', sorte: 'etal', decor: 'village', alt: 'La place du village, avec ses maisons de couleur', titre: 'Quel est l’étal de la fermière ?', quoi: 'Les étals', temoins: [['chien-brun', .15, .84], ['chat-gris', .50, .88], ['oie', .86, .84]], trouve: 'C’est bien cet étal ! La fermière peut commencer à vendre.' },
+    { id: 'caisse', niveau: 4, genre: 'trouver', sorte: 'caisse', decor: 'hangar', alt: 'Le hangar, avec ses murs en bois', titre: 'Quelle étagère est pour le marché ?', quoi: 'Les étagères', temoins: [['poule', .20, .84], ['chien-noir', .50, .88], ['chat-roux', .82, .84]], trouve: 'C’est la bonne étagère ! Tout part au marché sans une bosse.' },
+    { id: 'bonnet', niveau: 4, genre: 'trouver', sorte: 'bonnet', decor: 'pre', saisons: true, alt: 'Le pré, avec l’étang et la barrière blanche', titre: 'Quel bonnet a été perdu ?', quoi: 'Les bonnets', temoins: [['mouton', .22, .72], ['canard', .66, .56], ['lapin', .48, .88]], trouve: 'C’est bien ce bonnet ! Il retourne au chaud sur la bonne tête.' },
   ];
   /* Les endroits de la ferme où mène un message : centre et taille, en fraction du décor vu d'en haut. */
   const ENDROITS = { maison: ['la maison', .135, .335, .17, .20], grange: ['la grange', .435, .345, .22, .17], poulailler: ['le poulailler', .085, .555, .16, .13], etang: ['l’étang', .556, .695, .17, .12], potager: ['le potager', .365, .675, .20, .11], champ: ['le champ', .82, .50, .32, .27] };
@@ -117,8 +120,27 @@
     const c = k.chemins[t % k.chemins.length]; let [x, y] = c.depart; const etapes = c.pas.map((p) => { const [u, v, ou] = SENS[p[0]], n = +p[1]; x += u * n; y += v * n; return { dire: `Avance de ${n} case${n > 1 ? 's' : ''} ${ou}.`, sens: p[0], n, x, y }; });
     return { depart: c.depart, etapes };
   }
+  /* --- Une seule va avec les trois indices --- Quatre choses : la bonne, et trois autres qui se trompent chacune sur un seul indice. Les trois indices sont donc tous utiles. */
+  const NAPPES = { rouge: 'rouge', bleu: 'bleue', vert: 'verte', jaune: 'jaune' }, NAPPE = Object.keys(NAPPES);
+  const VENTE = { 'd-miel': 'du miel', 'd-pain': 'du pain', 'd-fromage': 'du fromage', 'd-jus': 'du jus', 'd-pomme': 'des pommes', 'd-oeufs': 'des œufs', tomate: 'des tomates', carotte: 'des carottes' }, PRODUIT = Object.keys(VENTE);
+  const LOURD = ['citrouille', 'd-miel', 'd-jus'], FRAGILE = ['d-oeufs', 'd-pain', 'fraise'], NOMME = { ...VENTE, citrouille: 'une citrouille', fraise: 'des fraises' }, RAYURES = { rouge: 'rouge', bleu: 'bleue', jaune: 'jaune', vert: 'verte' }, FOIS = ['', 'une seule rayure', 'deux rayures', 'trois rayures'];
+  const LE = { citrouille: 'La citrouille est', 'd-miel': 'Le miel est', 'd-jus': 'Le jus est', 'd-oeufs': 'Les œufs sont', 'd-pain': 'Le pain est', fraise: 'Les fraises sont' };
+  function trouver(k, t) {
+    let a = (t * 7919 + k.id.length * 104729 + 13) >>> 0; const r = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return (a >>> 8) / 16777216; }, un = (L) => L[Math.floor(r() * L.length)], trois = (L) => { const q = [...L], s = []; while (s.length < 3) s.push(q.splice(Math.floor(r() * q.length), 1)[0]); return s; };
+    const neuf = { etal: () => ({ nappe: un(NAPPE), objets: trois(PRODUIT) }), caisse: () => ({ objets: trois(Object.keys(NOMME)) }), bonnet: () => ({ bandes: Array.from({ length: 5 }, () => un(NAPPE)) }) }[k.sorte];
+    const compte = (c, x) => c.bandes.filter((b) => b === x).length, touche = (c) => c.bandes.some((b, i) => i && b === c.bandes[i - 1]);
+    for (;;) {
+      const s = neuf(); let I;
+      if (k.sorte === 'etal') { const sans = un(PRODUIT.filter((x) => !s.objets.includes(x))); I = [[`Sa nappe est ${NAPPES[s.nappe]}.`, (c) => c.nappe === s.nappe], [`À gauche, elle vend ${VENTE[s.objets[0]]}.`, (c) => c.objets[0] === s.objets[0]], [`Elle n’a pas ${VENTE[sans].replace(/^(du|des) /, 'de ').replace('de œufs', 'd’œufs')}.`, (c) => !c.objets.includes(sans)]]; }
+      else if (k.sorte === 'caisse') { if (!LOURD.includes(s.objets[2]) || !FRAGILE.includes(s.objets[0])) continue; I = [[`${LE[s.objets[2]]} en bas, car c’est lourd.`, (c) => c.objets[2] === s.objets[2]], [`${LE[s.objets[0]]} en haut, car c’est fragile.`, (c) => c.objets[0] === s.objets[0]], [`Au milieu, il y a ${NOMME[s.objets[1]]}.`, (c) => c.objets[1] === s.objets[1]]]; }
+      else { const x = un(s.bandes), n = compte(s, x), t2 = touche(s); if (n > 3 || x === s.bandes[0]) continue; I = [[`La rayure du bas est ${RAYURES[s.bandes[0]]}.`, (c) => c.bandes[0] === s.bandes[0]], [`Il y a ${FOIS[n]} ${RAYURES[x]}${n > 1 ? 's' : ''}.`, (c) => compte(c, x) === n], [t2 ? 'Deux rayures pareilles se touchent.' : 'Deux rayures pareilles ne se touchent jamais.', (c) => touche(c) === t2]]; }
+      const autres = [0, 1, 2].map((j) => { for (let n = 0; n < 4000; n++) { const c = neuf(); if (I.every(([, va], i) => va(c) === (i !== j))) return c; } return null; }); if (autres.includes(null)) continue;
+      const place = Math.floor(r() * 4), choix = [...autres]; choix.splice(place, 0, s);
+      return { choix, bon: place, indices: I.map(([texte, va], i) => ({ id: 'i' + i, texte, va })) };
+    }
+  }
   const enigmes = (k, t) => k.enigmes[t % k.enigmes.length].map(([texte, chiffre]) => ({ texte, chiffre }));
 
-  const api = { CAS, TRAITS, ENDROITS, tour, casDe, coupable, indicesDe, possibles, pourquoi, message, plan, enigmes };
+  const api = { CAS, TRAITS, ENDROITS, tour, casDe, coupable, indicesDe, possibles, pourquoi, message, plan, enigmes, trouver };
   racine.Mysteres = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

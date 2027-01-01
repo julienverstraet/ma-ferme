@@ -35,13 +35,14 @@
   const VUS = 3;
   function barre(outils, choisir) {
     const boutons = outils.map(([id, nom, ic]) => h('button.outil', { type: 'button', onclick: () => { ouvrir(false); choisir(id); } }, icone(ic), nom, h('span.coche', {}, trace('ok'))));
-    const autres = h('button.outil.autres', { type: 'button', 'aria-expanded': 'false', onclick: () => ouvrir(!e.classList.contains('ouverte')) }, trace('points'), 'Autres');
+    const autres = h('button.outil.autres', { type: 'button', 'aria-expanded': 'false', onclick: () => ouvrir(!e.classList.contains('ouverte')) }, trace('points'), h('span', {}, 'Autres'));
     const e = h('div.outils', { role: 'group', 'aria-label': 'Outils' }, boutons, outils.length > VUS + 1 ? autres : null);
     e.style.setProperty('--n', outils.length);      // la colonne entière tient dans l'écran (css/jeu.css)
     const ouvrir = (oui) => { e.classList.toggle('ouverte', oui); autres.setAttribute('aria-expanded', String(oui)); };
     e.maj = (choisi, fait, attend = () => false) => {
       const reste = outils.map((o) => o[0]).filter((id) => id !== choisi), utiles = reste.filter((id) => !fait(id) && !attend(id));
       const vus = [choisi, ...utiles, ...reste.filter((id) => !utiles.includes(id))].slice(0, outils.length > VUS + 1 ? VUS : outils.length);
+      const caches = outils.length > VUS + 1 ? outils.filter(([id]) => !vus.includes(id) && !fait(id)).length : 0; autres.lastChild.textContent = caches ? `Autres\u00a0${caches}` : 'Autres'; autres.setAttribute('aria-label', caches ? `Autres outils : encore ${caches} à faire` : 'Autres outils');
       outils.forEach(([id, nom], i) => {
         const b = boutons[i], f = fait(id);
         b.setAttribute('aria-pressed', String(id === choisi));
@@ -287,7 +288,7 @@
     }
     function fermer() { window.Voix.arreter(); boite.remove(); boite = null; parent.append(rouvrir); rouvrir.focus({ preventScroll: true }); }
     document.addEventListener('keydown', touche); ouvrir(false);
-    return { quitter() { document.removeEventListener('keydown', touche); } };
+    return { fermer: () => { if (boite) fermer(); }, quitter() { document.removeEventListener('keydown', touche); } };
   }
   /* Un vrai choix, sans bonne ni mauvaise réponse. options : [{ id, nom, texte, icone }] ; suite(id) quand l'enfant a choisi. */
   function choix(parent, question, options, suite) {
@@ -320,6 +321,11 @@
   const repos = (jeu, ici, parent, texte, devant) => {
     const haut = parent.querySelector('.haut');
     if (haut && window.Sauvegarde.LIEUX_PHOTO.includes(ici) && !haut.querySelector('.appareil')) haut.append(window.Album.declencheur(jeu.ferme, ici, jeu.enregistrer));
+    /* Venu pour un projet ou une mission : le retour passe devant. Fermer le message, c'est rester ici. */
+    if (jeu.but && jeu.but.projet) {
+      const la = h('button.bouton.premier', { type: 'button', onclick: () => jeu.aller(jeu.but.retour) }, icone(jeu.but.icone), jeu.but.long); let mot = null;
+      const rester = h('button.bouton.doux', { type: 'button', onclick: () => mot.fermer() }, trace('main'), 'Rester ici'); mot = message(parent, texte, devant ? [devant] : ailleurs(jeu, ici), h('span.retour-projet', {}, la, rester)); return mot;
+    }
     return message(parent, texte, ailleurs(jeu, ici), devant);
   };
 
@@ -480,7 +486,7 @@
   const CADRES = { moulin: [.05, .93], etable: [.12, .93], pre: [.13, .95], poulailler: [.10, .93], potager: [.10, .93], verger: [.13, .97], chat: [.13, .95], niche: [.13, .95], oies: [.13, .95], maison: [.10, .82] };
   function cadrer(e, id) {
     const decor = e.querySelector(':scope > .decor'), fond = decor && decor.querySelector(':scope > img'); if (!fond || !e.matches('.panneau:not(.amenager)')) return;
-    const [haut, bas] = CADRES[id] || [.13, .93]; e.classList.add('cadree'); e.style.setProperty('--y0', haut); e.style.setProperty('--y1', bas);
+    const [haut, bas] = e.cadre || CADRES[id] || [.13, .93]; e.classList.add('cadree'); e.style.setProperty('--y0', haut); e.style.setProperty('--y1', bas);
     const flou = document.createElement('img'); flou.className = 'autour'; flou.alt = ''; flou.src = fond.src; e.prepend(flou);
   }
   window.Atelier = { puisoir, cadrer, CADRES, annonce, repere, AIDES, choix, enReserve, pile, regler, aider: (fn) => { aider.push(fn); return () => { aider = aider.filter((g) => g !== fn); }; }, ailleurs, message, repos, silhouette, TENUS, ecart, filet, mousse, lueurs, bordOvale, bordPoints, prises, calme, entre, borner, place, consigne, barre, main, arrosoir, POMME, eau, frotter };

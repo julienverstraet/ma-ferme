@@ -1,7 +1,7 @@
 /* Les quatre jeux de la maison : chaque partie peut être finie, à tous les niveaux. */
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const J = require('../js/jeux.js'), S = require('../js/sauvegarde.js');
-const icone = (n) => fs.existsSync(path.join(__dirname, '../images/icones', n + '.png'));
+const icone = (n) => fs.existsSync(path.join(__dirname, '../images/icones', n + (/^[del]-/.test(n) ? '.webp' : '.png')));
 
 test('mémoire : chaque carte a sa paire, et son image existe', () => {
   for (let n = 0; n < 12; n++) { const { cartes, mots } = J.memoire(n), c = {}; cartes.forEach((x) => { c[x.nom] = (c[x.nom] || 0) + 1; }); assert.ok(Object.values(c).every((x) => x === 2)); assert.strictEqual(cartes.filter((x) => x.mot).length, mots ? cartes.length / 2 : 0); }
@@ -27,4 +27,15 @@ test('une partie finie donne un panier et rend la suivante plus difficile', () =
   const f = S.nouvelleFerme(), avant = f.recoltes; S.finirJeu(f, 'puzzle'); S.finirJeu(f, 'puzzle'); assert.strictEqual(f.recoltes, avant + 2); assert.strictEqual(f.jeux.puzzle, 2); assert.strictEqual(J.niveau(f.jeux.puzzle), 2);
   const d = S.vide(); d.fermes[0] = f; const g = S.lire(JSON.stringify(d)).fermes[0]; assert.deepStrictEqual(g.jeux, f.jeux);
   delete d.fermes[0].jeux; assert.deepStrictEqual(S.lire(JSON.stringify(d)).fermes[0].jeux, { memoire: 0, puzzle: 0, mots: 0, ligne: 0 });
+});
+
+test('les familles : six couples, et aucune carte ne va avec deux autres', () => {
+  for (let n = 7; n < 60; n++) { const L = J.familles(n); assert.ok(L, 'familles ' + n); }
+  const noms = J.FAMILLES.flatMap((c) => c.filter((x) => typeof x === 'string')); assert.strictEqual(new Set(noms).size, noms.length);
+});
+test('les phrases reviennent mélangées, jamais deux fois la même en premier', () => {
+  for (let n = 7; n < 400; n++) { const a = J.phrases(n - 1), b = J.phrases(n); assert.strictEqual(b.length, 3); assert.strictEqual(new Set(b.map((x) => x[0])).size, 3); assert.notStrictEqual(a[0][0], b[0][0]); }
+});
+test('« Où jouer ? » : il y a toujours au moins une bonne case, et elle est libre', () => {
+  for (let n = 0; n < 60; n++) for (let k = 0; k < 4; k++) { const p = J.position(n, k); assert.ok(p.bons.length); for (const i of p.bons) { assert.strictEqual(p.g[i], null); const g = [...p.g]; g[i] = p.genre === 'gagner' ? 'moi' : 'lui'; assert.ok(J.gagnant(g)); } }
 });

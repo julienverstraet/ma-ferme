@@ -30,8 +30,8 @@
 
   /* --- La cuisine : pain ou soupe --- */
   const LEGUMES = ['carotte', 'tomate', 'citrouille', 'pois', 'radis', 'salade'];
-  /* Trois légumes : d'abord ceux de la réserve. */
-  const pourSoupe = (f) => [...LEGUMES].sort((a, b) => Number(window.Sauvegarde.stock(f, b) > 0) - Number(window.Sauvegarde.stock(f, a) > 0)).slice(0, 3);
+  /* Trois légumes : les mêmes que ceux demandés par le village (js/projets.js). S'il en manque, la liste se complète : le voisin les prête. */
+  const pourSoupe = (f) => [...new Set([...window.Projets.legumesSoupe(f), ...LEGUMES])].slice(0, 3);
   const dansSoupe = (f) => { const l = Object.keys(f.lieux.cuisine.pris).filter((k) => LEGUMES.includes(k)); return l.length === 3 ? l : LEGUMES.slice(0, 3); };
   definir('cuisine', {
     nom: 'La cuisine', icone: 'l-cuisine', alt: 'La cuisine de la ferme : une marmite, un grand bol et un four à pain', scene: () => 'cuisine', libre: true,

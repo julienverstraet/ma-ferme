@@ -101,7 +101,8 @@
   document.addEventListener('touchstart', (ev) => { if (ev.cancelable && ev.target.closest && ev.target.closest('.prise, .frotter')) ev.preventDefault(); }, { passive: false });
 
   const image = (src, alt = '', classe = '') => h(classe ? 'img.' + classe : 'img', { src, alt, draggable: 'false' });
-  const icone = (nom) => image(`images/icones/${nom}.png`);
+  /* Les icônes d-…, l-… et e-… sont en WebP (outils/alleger_icones.py), les autres en PNG. */
+  const cheminIcone = (nom) => `images/icones/${nom}.${/^[del]-/.test(nom) ? 'webp' : 'png'}`, icone = (nom) => image(cheminIcone(nom));
   const bouton = (texte, ic, action, classe = '') => h('button.bouton' + classe, { type: 'button', onclick: action }, trace(ic), texte);
 
   function ecouter(phrase, quoi) {
@@ -116,5 +117,5 @@
     return b;
   }
 
-  window.Interface = { h, trace, image, icone, bouton, ecouter };
+  window.Interface = { h, trace, image, icone, cheminIcone, bouton, ecouter };
 })();

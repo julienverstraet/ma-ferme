@@ -16,7 +16,9 @@
 
   /* La mise à jour : '' rien de neuf ; 'arrive' une nouvelle version se télécharge ; 'prete' elle servira au prochain chargement. L'accueil le dit, puis recharge tout seul (js/jeu.js). */
   let neuve = ''; const suiveurs = [], annoncer = (v) => { neuve = v; for (const fn of suiveurs) fn(v); };
-  window.MiseAJour = { etat: () => neuve, suivre(fn) { suiveurs.push(fn); } };
+  /* Le jeu marche-t-il sans internet, ici ? L'installation ne devient active qu'une fois tous les fichiers gardés et vérifiés (sw.js) : c'est la seule preuve. */
+  const horsLigne = async () => { if (!enLigne || dansUnCadre || !navigator.serviceWorker) return 'non'; const r = await navigator.serviceWorker.getRegistration().catch(() => null); return r && r.active ? 'pret' : navigator.onLine ? 'prepare' : 'attend'; };
+  window.MiseAJour = { horsLigne, etat: () => neuve, suivre(fn) { suiveurs.push(fn); } };
 
   window.PleinEcran = {
     installe, possible, ouvert, enLigne: enLigne && !dansUnCadre,
@@ -82,7 +84,8 @@
       /* Sans gardien au départ, c'est une première visite : la page vient déjà du site, rien à recharger. */
       if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => annoncer('prete'));
       const suivre = (reg) => {
-        const s = reg.installing; if (!s || vus.has(s)) return; vus.add(s); if (navigator.serviceWorker.controller && neuve !== 'prete') annoncer('arrive');
+        const s = reg.installing; if (s && window.Suite) window.Suite.prevenir = (ms) => { try { s.postMessage({ attends: ms }); } catch { /* installation finie */ } };
+        if (!s || vus.has(s)) return; vus.add(s); if (navigator.serviceWorker.controller && neuve !== 'prete') annoncer('arrive');
         s.addEventListener('statechange', () => { if (s.state === 'redundant' && ++essais <= 12) setTimeout(garder, 5000 * essais); });
       };
       const garder = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
@@ -90,7 +93,7 @@
         if (essais && reg.active && !reg.installing) return reg.update();
       }).catch(() => {});
       /* Après le premier écran et sa suite (js/suite.js) : la réserve télécharge tout le jeu, et ne doit pas ralentir son arrivée. */
-      const apres = () => (window.Suite ? window.Suite.charger() : Promise.resolve()).then(garder, garder);
+      const apres = () => (window.Suite ? window.Suite.reste() : Promise.resolve()).then(garder, garder);
       if (document.readyState === 'complete') apres(); else window.addEventListener('load', apres);
     }
   }

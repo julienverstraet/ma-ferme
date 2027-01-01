@@ -18,6 +18,13 @@
     return { mots: v === 4, cartes: melanger(choix.flatMap(([image, nom, bruit]) => [{ image, nom, bruit, mot: false }, { image, nom, bruit, mot: v === 4 }]), r) };
   }
 
+  /* Après le niveau 4, au choix : les familles. Une image va avec ce qu'elle devient ; jamais deux réponses possibles dans la même partie. */
+  const FAMILLES = [['d-ble', 'le blé', 'd-farine', 'la farine'], ['d-lait', 'le lait', 'd-fromage', 'le fromage'], ['d-laine', 'la laine', 'bonnet', 'le bonnet'], ['d-pomme', 'les pommes', 'd-jus', 'le jus'], ['l-rucher', 'la ruche', 'd-miel', 'le miel'], ['poule', 'la poule', 'd-oeufs', 'les œufs'], ['herbe', 'l’herbe', 'd-foin', 'le foin'], ['d-feuilles', 'les feuilles', 'd-compost', 'le compost'], ['citrouille', 'la citrouille', 'd-soupe', 'la soupe']];
+  function familles(n) {
+    const r = des(n + 71), choix = melanger(FAMILLES, r).slice(0, 6);
+    return { familles: true, couples: choix, cartes: melanger(choix.flatMap(([a, na, b, nb], k) => [{ image: a, nom: na, paire: k }, { image: b, nom: nb, paire: k }]), r) };
+  }
+
   /* --- Le puzzle --- */
   const TAILLES = [[3, 2], [3, 3], [4, 3], [5, 4]];
   const TABLEAUX = [['ferme', 'La ferme'], ['pre', 'Le pré'], ['verger-automne', 'Le verger en automne'], ['cuisine', 'La cuisine'], ['cour', 'La cour'], ['ferme-hiver', 'La ferme sous la neige'], ['marche', 'Le marché'], ['rucher', 'Le rucher'], ['enclos-printemps', 'Le pré au printemps'], ['moulin', 'Le moulin'], ['ferme-automne', 'La ferme en automne'], ['verger-printemps', 'Le verger en fleurs']];
@@ -36,10 +43,17 @@
     [['CAROTTE', 'carotte', 'la carotte'], ['CHAPEAU', 'e-chapeau', 'le chapeau'], ['FROMAGE', 'd-fromage', 'le fromage'], ['TRACTEUR', 'tracteur-bleu', 'le tracteur'], ['BROUETTE', 'brouette', 'la brouette'], ['ARROSOIR', 'arrosoir', 'l’arrosoir'], ['REMORQUE', 'remorque', 'la remorque'], ['GUIRLANDE', 'guirlande', 'la guirlande'], ['CITROUILLE', 'citrouille', 'la citrouille'], ['TOURNESOL', 'tournesol', 'le tournesol']],
   ];
   /* Niveau 4 : remettre les mots d'une phrase dans l'ordre. */
-  const PHRASES = [['La poule pond un œuf blanc.', 'poule'], ['Le mouton mange de l’herbe.', 'mouton'], ['Le fermier conduit son tracteur rouge.', 'moissonneuse'], ['Les canards nagent sur l’étang.', 'canard'], ['Le chat dort près du feu.', 'chat-roux'], ['Les abeilles font du bon miel.', 'd-miel'], ['On arrose les salades le matin.', 'arrosoir'], ['Le chien garde les moutons.', 'chien-noir'], ['La vache donne beaucoup de lait.', 'vache'], ['Les pommes tombent en automne.', 'd-pomme'], ['Le lapin adore les carottes.', 'lapin'], ['Le pain cuit dans le four.', 'd-pain']];
+  const PHRASES = [['La poule pond un œuf blanc.', 'poule'], ['Le mouton mange de l’herbe.', 'mouton'], ['Le fermier conduit son tracteur rouge.', 'moissonneuse'], ['Les canards nagent sur l’étang.', 'canard'], ['Le chat dort près du feu.', 'chat-roux'], ['Les abeilles font du bon miel.', 'd-miel'], ['On arrose les salades le matin.', 'arrosoir'], ['Le chien garde les moutons.', 'chien-noir'], ['La vache donne beaucoup de lait.', 'vache'], ['Les pommes tombent en automne.', 'd-pomme'], ['Le lapin adore les carottes.', 'lapin'], ['Le pain cuit dans le four.', 'd-pain'],
+    ['Je tiens la pelle par le manche.', 'pelle'], ['La charrue retourne bien la terre.', 'charrue'], ['Je range les œufs tout en haut.', 'd-oeufs'], ['Le chien rapporte toujours sa balle.', 'chien-noir'], ['Je passe la brosse tout doucement.', 'brosse'], ['La laine devient un long fil.', 'd-laine'], ['Je verse le lait dans le bidon.', 'd-lait'], ['Le tracteur recule très lentement.', 'tracteur-bleu'],
+    ['La meule écrase les grains de blé.', 'l-moulin'], ['Je pose le seau sous la vache.', 'seau'], ['Le semoir sème les petites graines.', 'semoir'], ['On cueille les tomates bien rouges.', 'tomate'], ['Je ferme bien la barrière blanche.', 'l-enclos'], ['La poule picore près du panier.', 'poule'], ['Un client achète deux pots de miel.', 'd-miel']];
+  /* Les phrases vont par trois. Quand toutes ont servi, on refait d'autres groupes ; une série ne commence jamais comme celle d'avant. */
+  function phrases(n) {
+    const k = Math.max(0, n - 6), parts = Math.floor(PHRASES.length / 3), ordre = (c) => { if (!c) return PHRASES; const L = melanger(PHRASES, des(c * 131 + 5)), avant = ordre(c - 1)[(parts - 1) * 3]; if (L[0] === avant) L.push(L.shift()); return L; };
+    return ordre(Math.floor(k / parts) % 40).slice(k % parts * 3, k % parts * 3 + 3);
+  }
   const ALPHABET = 'AEIOULNRSTMPCDBG';
   function mots(n) {
-    const v = niveau(n), r = des(n + 37), combien = v === 4 ? 3 : 4, L = v === 4 ? PHRASES : MOTS[v - 1], debut = n * combien % L.length, pris = Array.from({ length: combien }, (_, i) => L[(debut + i) % L.length]);
+    const v = niveau(n), r = des(n + 37), combien = v === 4 ? 3 : 4, L = MOTS[Math.min(v, 3) - 1], debut = n * combien % L.length, pris = v === 4 ? phrases(n) : Array.from({ length: combien }, (_, i) => L[(debut + i) % L.length]);
     return pris.map((q) => {
       if (v === 4) { const bouts = q[0].split(' '); let m = melanger(bouts, r); if (m.join() === bouts.join()) m = [...m.slice(1), m[0]]; return { phrase: true, lu: q[0], image: q[1], cases: bouts, cartes: m }; }
       const cases = [...q[0]], plus = melanger([...ALPHABET].filter((x) => !cases.includes(x)), r).slice(0, v - 1); let m = melanger([...cases, ...plus], r); if (m.join('').startsWith(q[0])) m.reverse();
@@ -62,6 +76,18 @@
     return L[Math.floor(hasard() * L.length)];
   }
 
-  const api = { IDS, niveau, des, melanger, CARTES, MOTS, PHRASES, TABLEAUX, memoire, puzzle, mots, juger, LIGNES, gagnant, libres, finir, reponse };
+  /* Après le niveau 4, au choix : une grille déjà commencée. Plusieurs cases peuvent être bonnes. */
+  const QUESTIONS = { gagner: 'Où ta poule peut-elle gagner ?', garder: 'Le chat va gagner ! Où l’arrêter ?', chat: 'Où le chat peut-il gagner ?' };
+  const gagnantes = (g, qui) => libres(g).filter((i) => { const s = [...g]; s[i] = qui; return gagnant(s); });
+  function position(n, k) {
+    const r = des(n * 17 + k * 7 + 301), genre = ['gagner', 'garder', 'chat'][(n + k) % 3];
+    for (;;) {
+      const g = Array(9).fill(null), coups = genre === 'chat' ? [3, 5, 7][Math.floor(r() * 3)] : [4, 6][Math.floor(r() * 2)], L = melanger([0, 1, 2, 3, 4, 5, 6, 7, 8], r); for (let i = 0; i < coups; i++) g[L[i]] = i % 2 ? 'lui' : 'moi';
+      if (gagnant(g)) continue; const moi = gagnantes(g, 'moi'), lui = gagnantes(g, 'lui');
+      const bons = genre === 'gagner' ? moi : genre === 'chat' ? lui : moi.length || lui.length !== 1 ? [] : lui; if (bons.length) return { g, genre, question: QUESTIONS[genre], bons };
+    }
+  }
+
+  const api = { FAMILLES, familles, phrases, position, IDS, niveau, des, melanger, CARTES, MOTS, PHRASES, TABLEAUX, memoire, puzzle, mots, juger, LIGNES, gagnant, libres, finir, reponse };
   racine.Jeux = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -58,7 +58,7 @@
     function prendre(k, i) {
       if (fini) return;
       if (k === 'oeufs' ? nombre(k) >= OEUFS : dansPanier() >= PLACES) { consigne.dire('Le panier est plein. Touche un produit pour le reposer.'); return; }
-      const [x, y] = P['c' + i], n = nombre(k), objet = { src: `images/icones/${R.image(k)}.png`, l: .06, k: 1, ax: .5, ay: .4 }; poser(k, n + 1); jeu.enregistrer(); const [a, b] = place1(k, n);
+      const [x, y] = P['c' + i], n = nombre(k), objet = { src: window.Interface.cheminIcone(R.image(k)), l: .06, k: 1, ax: .5, ay: .4 }; poser(k, n + 1); jeu.enregistrer(); const [a, b] = place1(k, n);
       main.faire([{ x, y, pose: 'pince', objet: null, duree: 280 }, { x, y: y - .03, objet, duree: 120 }, { x: a, y: b - .04, duree: 420 }, { x: a, y: b, duree: 130, fait: () => { window.Sons.jouer('poser'); afficher(); } }, { objet: null, duree: 60 }]);
     }
     function reposer(k) { if (fini) return; poser(k, nombre(k) - 1); jeu.enregistrer(); window.Sons.jouer('prendre'); afficher(); }

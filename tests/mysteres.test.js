@@ -24,3 +24,10 @@ test('le plan au trésor reste dans le quadrillage', () => {
 test('le coffre : trois énigmes, trois chiffres', () => {
   const k = M.CAS.find((c) => c.genre === 'coffre'); for (let t = 0; t < k.enigmes.length; t++) { const L = M.enigmes(k, t); assert.equal(L.length, 3); assert.ok(L.every((q) => Number.isInteger(q.chiffre) && q.chiffre >= 0 && q.chiffre <= 9)); }
 });
+test('étal, étagère et bonnet : une seule réponse, et les trois indices sont utiles', () => {
+  const L = M.CAS.filter((c) => c.genre === 'trouver'); assert.equal(L.length, 3);
+  for (const k of L) for (let t = 0; t < 200; t++) {
+    const q = M.trouver(k, t), bonnes = (I) => q.choix.filter((c) => I.every((d) => d.va(c))); assert.equal(q.choix.length, 4); assert.deepEqual(bonnes(q.indices), [q.choix[q.bon]], `${k.id} ${t}`);
+    for (const d of q.indices) assert.equal(bonnes(q.indices.filter((x) => x !== d)).length, 2, `${k.id} ${t} ${d.texte}`); assert.deepEqual(M.trouver(k, t).choix, q.choix);
+  }
+});

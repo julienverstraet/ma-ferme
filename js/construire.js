@@ -79,7 +79,7 @@
     const observateur = new ResizeObserver(() => { W = decor.clientWidth; Ht = decor.clientHeight; res = Math.min(2, (devicePixelRatio || 1) * 1.5); for (const v of [toile, effets, secours]) if (v) { v.width = W * res; v.height = Ht * res; } });
     observateur.observe(decor); trame = requestAnimationFrame(boucle); maj();
     if (lieu.e.fini) lieu.plusTard(() => (Object.hasOwn(f.dues, jeu.id) ? decouverte(...def.fin) : bilan(...def.fin)), 500);
-    el.quitter = () => { vivant = false; cancelAnimationFrame(trame); observateur.disconnect(); }; el.essai = { e: lieu.e, def, lieu };
+    el.quitter = () => { vivant = false; if (moteur) moteur.fermer(); cancelAnimationFrame(trame); observateur.disconnect(); }; el.essai = { e: lieu.e, def, lieu };
     return el;
   }
 

@@ -28,7 +28,7 @@ C = {
     'buffet-village': ('marche', (.0, .10, 1.), 4, [('d-jus', .15, .92, .62), ('d-pain', .43, .96, .42), ('d-fromage', .71, .95, .40), ('d-miel', .91, .92, .36)]),
 }
 def objet(nom, taille):
-    im = Image.open(I + nom + '.png').convert('RGBA'); im = im.crop(im.getbbox()); k = min(taille * H / im.height, .62 * W / im.width)
+    im = Image.open(next(p for p in (I + nom + '.webp', I + nom + '.png') if os.path.exists(p))).convert('RGBA'); im = im.crop(im.getbbox()); k = min(taille * H / im.height, .62 * W / im.width)
     return im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
 def carte(nom):
     decor, (x, y, l), flou, L = C[nom]; d = Image.open(f'{F}/images/decors/4x3/{decor}.webp').convert('RGB'); w, h = d.size; cw = l * w; ch = cw * H / W; y0 = min(y * h, h - ch)

@@ -137,7 +137,12 @@
       if (r.animal && r.id !== 'chat' && !f.connus.includes(r.animal)) window.Noms.nommer(document.querySelector('#jeu > .ecran'), r.animal, { ferme: f, portrait: jeu.portrait, enregistrer: jeu.enregistrer }, fete); else fete();
     }
     const toutes = GROUPES.flatMap((g) => g.liste.map((r) => [r, g])), rayon = (titre, L) => (L.length ? h('section', {}, h('h2.titre-groupe', {}, titre), h('div.corps.quatre', {}, L.map(([r, g]) => carte(r, g)))) : null);
-    return h('div.corps', {}, h('div.consigne.centre', { role: 'status' }, h('p', {}, dire), ecouter(dire, 'la consigne')),
+    /* Tout est débloqué : une seule invitation, que l'on peut refermer. « Mes projets » reste ensuite en bas de la page. */
+    const inviter = !suivante && !f.projets.invites.includes('surprises'), noter = () => { if (!f.projets.invites.includes('surprises')) { f.projets.invites.push('surprises'); jeu.enregistrer(); } }, DIT = 'Prépare un marché, un bonnet ou une devinette.';
+    const porte = () => bouton('Mes projets', 'suite', () => { noter(); jeu.aller('projets'); }, inviter ? '' : '.doux');
+    const bande = suivante ? null : inviter ? h('div.carte.missions-finies', {}, icone('l-marche'), h('div', {}, h('h2', {}, 'À toi d’inventer !'), h('p', {}, DIT)), ecouter(DIT, 'l’invitation'),
+      h('div.rangee', {}, porte(), bouton('Plus tard', 'fermer', () => { noter(); bande.replaceWith(h('div.rangee.milieu', {}, porte())); }, '.doux'))) : h('div.rangee.milieu', {}, porte());
+    return h('div.corps', {}, h('div.consigne.centre', { role: 'status' }, h('p', {}, dire), ecouter(dire, 'la consigne')), bande,
       rayon('À découvrir', toutes.filter(([r]) => !S.a(f, r.id)).sort(([a], [b]) => S.COUTS[a.id] - S.COUTS[b.id])), rayon('Déjà chez moi', toutes.filter(([r]) => S.a(f, r.id))));
   }
 

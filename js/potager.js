@@ -42,7 +42,7 @@
     { coins: [[.6310, .3431], [.8096, .3431], [.8459, .4283], [.6463, .4283]], metre: [.0816, .0912], eau: [.6250, .3354, .2266, .1021] },
   ];
   /* Ce qui se sème à chaque saison. En hiver, le potager dort : voir js/hiver.js. */
-  const SEMIS = { printemps: ['carotte', 'salade', 'tomate', 'citrouille', 'mais', 'radis', 'fraise', 'pois', 'tournesol'], ete: ['carotte', 'salade', 'mais', 'radis', 'fraise', 'tournesol'], automne: ['carotte', 'salade', 'radis'] };
+  const { SEMIS } = window.Sauvegarde;
 
   const mele = (a, b, t) => a + (b - a) * t;
   /* Place du plant n dans un bac : point au sol et largeur d'un mètre à cet endroit. */
@@ -77,7 +77,7 @@
     const combien = (o) => p.bacs.filter((b, i) => i !== boit && etat(b) === o).length;
     const prochain = () => ['recolter', 'desherber', 'arroser', 'semer', 'preparer'].find(combien) || etat(p.bacs[Math.max(0, boit)]);
     /* Venu pour une mission : les bacs de ce légume d'abord, à l'étape où ils en sont. Sinon, un bac libre pour le semer. */
-    const legume = jeu.but && PLANTES[jeu.but.produit] ? jeu.but.produit : null, manque = () => (legume ? window.Missions.manque(f, jeu.but.mission, legume) : 0), RANG = ['recolter', 'desherber', 'arroser'];
+    const legume = jeu.but && PLANTES[jeu.but.produit] ? jeu.but.produit : null, manque = () => (!legume ? 0 : jeu.but.mission ? window.Missions.manque(f, jeu.but.mission, legume) : jeu.but.projet && !window.Sauvegarde.stock(f, legume) ? 1 : 0), DEST = jeu.but && jeu.but.projet ? 'ta soupe' : 'ta mission', RANG = ['recolter', 'desherber', 'arroser'];
     function bacsVises() {
       if (!manque()) return [];
       const siens = p.bacs.map((b, i) => i).filter((i) => i !== boit && p.bacs[i].plante === legume);
@@ -89,10 +89,10 @@
     const pourMission = (sans) => {
       const v = bacsVises(); if (!v.length || etat(p.bacs[v[0]]) !== outil) return null;
       const les = PLANTES[legume].nom.toLowerCase(), n = manque();
-      return sans ? { arroser: `Prends l’arrosoir pour les ${les}.`, preparer: `Prends le râteau pour semer des ${les}.` }[outil] || null : { recolter: `Récolte ${n} ${n > 1 ? les : window.Reserve.compter(legume, 1).slice(2)} pour ta mission.`, desherber: `Arrache les herbes autour des ${les}.`, arroser: `Arrose les ${les} pour ta mission.`, semer: `Touche ce bac pour semer des ${les}.`, preparer: `Ratisse ce bac pour semer des ${les}.` }[outil];
+      return sans ? { semer: `Prends les graines pour semer des ${les}.`, arroser: `Prends l’arrosoir pour les ${les}.`, preparer: `Prends le râteau pour semer des ${les}.` }[outil] || null : { recolter: `Récolte ${n} ${n > 1 ? les : window.Reserve.compter(legume, 1).slice(2)} pour ${DEST}.`, desherber: `Arrache les herbes autour des ${les}.`, arroser: `Arrose les ${les} pour ${DEST}.`, semer: `Touche ce bac pour semer des ${les}.`, preparer: `Ratisse ce bac pour semer des ${les}.` }[outil];
     };
     const depart = () => { const v = bacsVises(); return v.length ? etat(p.bacs[v[0]]) : prochain(); };
-    if (manque()) jeu.but.eu = true;
+    if (manque() && jeu.but.mission) jeu.but.eu = true;
     let outil = depart(), bacActif = -1, vivant = true, occupe = false, choix = null, pluie = null;
     const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms);
 
@@ -217,7 +217,7 @@
       if (choix) consigne.dire(`${{ printemps: 'Au printemps, on sème de tout.', automne: 'En automne, il fait frais.' }[f.saison] || 'En été, il fait chaud.'} Que veux-tu semer ?`);
       else if (b && etat(b) === outil && outil === 'recolter') consigne.dire(PLANTES[b.plante].dire);
       else if (outil === 'arroser' && b && bacActif === boit) consigne.dire('Ce bac boit tranquillement. Occupe-toi d’un autre.');
-      else if (legume && jeu.but.eu && !manque()) consigne.dire(`Tu as assez de ${PLANTES[legume].nom.toLowerCase()} ! Touche « Ma mission ».`.replace(/de ([aeiou])/, 'd’$1'));
+      else if (legume && jeu.but.eu && !manque()) consigne.dire(`Tu as assez de ${PLANTES[legume].nom.toLowerCase()} ! Touche « ${jeu.but.projet ? jeu.but.nom : 'Ma mission'} ».`.replace(/de ([aeiou])/, 'd’$1'));
       else consigne.dire(pourMission(OBJET[outil] && prises.tenu !== OBJET[outil]) || phrase[outil](combien(outil), OBJET[outil] && prises.tenu !== OBJET[outil], eauBac.some((v, i) => v && v.some(Boolean) && etat(p.bacs[i]) === 'arroser')));
       main.montrer(exemple());
     }

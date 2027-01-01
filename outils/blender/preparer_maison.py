@@ -4,7 +4,7 @@ Après le rendu  : python3 preparer_maison.py <dossier>            → images/de
 import os, sys, json
 from PIL import Image, ImageDraw
 F = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); I = F + '/images/'
-def ico(n, t): im = Image.open(f'{I}icones/{n}.png').convert('RGBA'); im = im.crop(im.getbbox()); im.thumbnail((t, t), Image.LANCZOS); return im
+def ico(n, t): im = Image.open(f'{I}icones/{n}.' + ('webp' if n[:2] in ('d-', 'l-', 'e-') else 'png')).convert('RGBA'); im = im.crop(im.getbbox()); im.thumbnail((t, t), Image.LANCZOS); return im
 def coller(fond, im, x, y): fond.alpha_composite(im, (round(x - im.width / 2), round(y - im.height / 2)))
 def textures(D):
     os.makedirs(D, exist_ok=True)

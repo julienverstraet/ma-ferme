@@ -66,6 +66,7 @@
   /* Les trois champs, comme sur la vue de la ferme, et les étapes de chaque culture dans l'ordre. */
   const NOMS = ['du haut', 'du milieu', 'du bas'];
   const ETAPES = { mais: [['labourer', 'charrue'], ['semer', 'semoir'], ['arroser', 'citerne'], ['moissonner', 'moissonneuse']], ble: [['labourer', 'charrue'], ['semer', 'semoir'], ['moissonner', 'moissonneuse'], ['ramasser', 'remorque']] };
+  const BLEUS = ['charrue', 'semoir', 'citerne'];      // images/icones/<nom>-bleu.webp
   const CULTURES = { ble: 'Blé', mais: 'Maïs' };
   const VERBES = { labourer: 'Labourer', semer: 'Semer', arroser: 'Arroser', moissonner: 'Moissonner', ramasser: 'Ramasser la paille' };
   const COURTS = { ...VERBES, ramasser: 'Ramasser' };
@@ -155,10 +156,21 @@
     }
     const rectangle = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
+    /* Les trois champs se choisissent sans attendre les engins. Celui du champ choisi arrive pendant ce temps ; '' : là, 'vient', ou 'manque' (à redemander). */
+    let venue = '';
+    function amener() {
+      const L = (window.Suite && window.Suite.CHAMPS[q().etape]) || [], moi = q(); if (!window.Suite || window.Suite.prets(L)) { venue = ''; return; }
+      venue = 'vient';
+      window.Suite.charger(L).then(() => '', () => 'manque').then((v) => { if (!vivant || moi !== q()) return; venue = v; refaire = 3; afficher(); if (v && !panneau) redemander(); });
+    }
+    function redemander() {
+      const texte = 'L’engin n’est pas encore arrivé. Vérifie la connexion, puis recommence.';
+      ouvrir('Il manque quelque chose', texte, h('p.question', {}, texte), [bouton('Autre champ', 'terre', choix, '.doux'), bouton('Recommencer', 'retourner', () => { fermer(); amener(); afficher(); }, '.premier')], ferme());
+    }
     /* Charge et dessine la parcelle active. L'engin attend au bord, ou là où l'enfant l'avait laissé. */
     async function preparer() {
       const moi = q(), t = travail(moi, f), seul = moi.etape === 'attendre' ? moi.stade : 'chaume';
-      occupe = true; arreter(); fumee.length = 0; m3 = null; course = null; objets.replaceChildren(); remorque = null; afficher();
+      occupe = true; arreter(); fumee.length = 0; m3 = null; course = null; objets.replaceChildren(); remorque = null; refaire = 3; amener(); afficher();
       const [apres, avant, cote] = await Promise.all(t ? [charger(t.apres), charger(t.avant), t.cote ? charger(t.cote) : null] : [charger(seul)]);
       if (!vivant || moi !== q()) return false;
       for (const c of [dessous, mur, dessus]) { c.style.transition = 'none'; c.style.opacity = 1; }
@@ -171,14 +183,14 @@
       const px = L / NX / 2 + .04, py = P / NY / 2 + .04;
       cases.forEach((v, n) => { if (v) { const [x, y] = centre(n % NX, Math.floor(n / NX)); enlever(rectangle(x - px, y - py, x + px, y + py)); } });
       const [x, y, a] = moi.ou && nombre ? moi.ou : [-15.2, 2.2, 0];
-      m3 = C.nouveau(borner(x, BORDS.x0, BORDS.x1), borner(y, BORDS.y0, BORDS.y1), a); dernier = null; leve = 1;
+      m3 = C.nouveau(borner(x, BORDS.x0, BORDS.x1), borner(y, BORDS.y0, BORDS.y1), a); dernier = null; leve = 1; refaire = 3;
       afficher();
       return true;
     }
 
     /* --- L'engin --- */
     const C = window.Conduite, G = window.Engins3D, moteur3d = G.creer(vehicules, CAM), fleches = new Set();
-    let m3 = null, cible = null, doigt = null, dernier = null, depuis = 0, leve = 1, arriere = false, arrive = false, compris = false, temps = 0, secours = null;
+    let refaire = 3, m3 = null, cible = null, doigt = null, dernier = null, depuis = 0, leve = 1, arriere = false, arrive = false, compris = false, temps = 0, secours = null;
     /* Les deux bouts du travail au sol. */
     function bout(E) {
       const o = E.outil || E, a = o.timon ? m3.b : m3.a, c = Math.cos(a), s = Math.sin(a), ax = m3.x - (o.timon ? Math.cos(m3.a) * o.attache : 0), ay = m3.y - (o.timon ? Math.sin(m3.a) * o.attache : 0), y = o.decale || 0;
@@ -217,7 +229,8 @@
       if (secours) secours.style.display = plat ? '' : 'none';
       const bleu = window.Sauvegarde.a(f, 'tracteur-bleu');
       if (plat) { G.croquis(secours, image2, m3 && course ? { m: m3, E: course.E, leve, bleu } : null); return; }
-      if (!m3 || !course) { moteur3d.dessiner([]); return; }
+      const la = window.EnginsDonnees || {};
+      if (!m3 || !course || !la[course.E.modele] || (course.E.outil && !la[course.E.outil.modele])) { moteur3d.dessiner([]); return; }
       temps += dt;
       const E = course.E, D = window.EnginsDonnees, { suite: S3, bouger, grandir, tx, ty, tz } = G, liste = [], allure = Math.abs(m3.v) / E.vite, vif = calme() ? 0 : 1;
       const cahot = vif * allure * .010, base = S3(bouger(m3.x, m3.y), tz(m3.a), grandir(E.taille));
@@ -242,7 +255,7 @@
        L'engin roule tant que le doigt reste posé, et s'arrête dès qu'il se lève. « Avancer » et « Reculer » choisissent le sens. */
     const auSol = (ev) => { const c = decor.getBoundingClientRect(); return [(ev.clientX - c.left) / c.width, (ev.clientY - c.top) / c.height]; };
     let panneau = null;
-    const peutConduire = () => !occupe && !panneau && Boolean(m3) && Boolean(course);
+    const peutConduire = () => !occupe && !panneau && !venue && Boolean(m3) && Boolean(course);
     function arreter() { cible = null; doigt = null; arrive = false; fleches.clear(); }
     const sens = [['Avant', 'avancer', false], ['Arrière', 'reculer', true]].map(([nom, ic, recule]) => h('button.pastille.sens', { type: 'button', 'aria-pressed': 'false', onclick: () => changerSens(recule) }, trace(ic), nom));
     const poste = h('div.poste', { role: 'group', 'aria-label': 'Sens de la marche' }, sens); e.append(poste);
@@ -346,13 +359,14 @@
     const ferme = () => h('button.bouton.doux', { type: 'button', onclick: () => jeu.aller('ferme') }, icone('maison'), 'La ferme');
     /* Où se trouve le champ : en haut, au milieu ou en bas. */
     const position = (i) => h('span.position', { 'aria-hidden': 'true' }, [0, 1, 2].map((n) => h('i' + (n === i ? '.ici' : ''))));
-    const materiel = (x) => (x.etape !== 'attendre' ? icone(ETAPES[x.culture].find(([k]) => k === x.etape)[1]) : x.culture === 'ble' ? icone('grain') : image('images/potager/r-mais.webp'));
+    /* L'engin du champ, avec la couleur du tracteur de l'enfant ; une pousse quand la terre travaille toute seule. */
+    const materiel = (x) => { if (x.etape === 'attendre') { const t = trace('pousse'); t.classList.add('en-pousse'); return t; } const n = ETAPES[x.culture].find(([k]) => k === x.etape)[1]; return BLEUS.includes(n) && window.Sauvegarde.a(f, 'tracteur-bleu') ? image(`images/icones/${n}-bleu.webp`) : icone(n); };
     const etat = (x) => (x.etape === 'attendre' ? (x.stade === 'chaume' ? 'se repose' : 'pousse') : AFAIRE[x.etape]);
     function choix() {
       const n = p.parcelles.filter((x) => x.etape !== 'attendre').length;
       const texte = n ? 'Dans quel champ veux-tu travailler ?' : 'Tout pousse tranquillement. Quand tu veux, passe à la saison suivante.';
       const carte = (x, i) => h('button.champ-carte' + (i === p.active && libre(i) ? '.premier' : ''), { type: 'button', 'aria-label': `Champ ${NOMS[i]}, ${CULTURES[x.culture]}, ${etat(x)}`, onclick: () => fiche(i) },
-        position(i), materiel(x), h('b', {}, `Champ ${NOMS[i]}`), h('span', {}, CULTURES[x.culture]), h('small' + (libre(i) ? '.travail' : ''), {}, etat(x)));
+        h('b', {}, `Champ ${NOMS[i]}`), h('small' + (libre(i) ? '.travail' : ''), {}, etat(x)), materiel(x), h('span', {}, CULTURES[x.culture]), position(i));
       ouvrir('Les champs', texte, [h('p.question', {}, texte), h('div.trois-champs', {}, p.parcelles.map(carte))], [n ? null : bouton('Les saisons', 'soleil', () => jeu.aller('saisons'))], ferme());
     }
     function etapes(x) {
@@ -366,7 +380,7 @@
       ouvrir(titre, texte, h('div.fiche', {}, h('div.dessin', {}, materiel(x)), h('div', {}, h('p.question', {}, texte), etapes(x))),
         [bouton('Autre champ', 'terre', choix, '.doux'), bouton(attend ? 'Regarder' : x.etape === 'ramasser' ? 'C’est parti' : 'Conduire', attend ? 'loupe' : 'jouer', travailler, '.premier')], position(i));
     }
-    function travailler() { fermer(); afficher(); zone.focus({ preventScroll: true }); }
+    function travailler() { fermer(); if (venue === 'manque') { redemander(); return; } afficher(); zone.focus({ preventScroll: true }); }
     /* Ce qui vient d'être fait, et la suite. */
     /* La paille est ramassée : l'enfant choisit où la ranger. On retrouve ses bottes là-bas. */
     function rangerPaille(i) {
@@ -395,7 +409,7 @@
       poste.hidden = !course || Boolean(panneau); sens.forEach((b, i) => { b.setAttribute('aria-pressed', String(arriere === Boolean(i))); });
       if (occupe) return;
       const engin1 = t && t.engin.modele === 'moissonneuse' ? 'la moissonneuse' : 'le tracteur';
-      consigne.dire(x.etape === 'attendre' ? repos(x, f.saison) : !t ? 'Attrape les bottes et pose-les sur la remorque.' : arriere && !place2 ? 'Avance d’abord : il n’y a pas de place derrière.' : arriere || !compris ? `Garde ${souris ? 'le clic' : 'le doigt'} ${arriere ? `derrière ${engin1}` : `devant ${engin1}`}.` : t.dire);
+      consigne.dire(x.etape === 'attendre' ? repos(x, f.saison) : venue ? `On prépare ${engin1}…` : !t ? 'Attrape les bottes et pose-les sur la remorque.' : arriere && !place2 ? 'Avance d’abord : il n’y a pas de place derrière.' : arriere || !compris ? `Garde ${souris ? 'le clic' : 'le doigt'} ${arriere ? `derrière ${engin1}` : `devant ${engin1}`}.` : t.dire);
       main.montrer(exemple());
     }
 
@@ -411,7 +425,7 @@
       if (fumee.length > 160) fumee.splice(0, fumee.length - 160);
     }
     let W = 0, H = 0, propre = true;
-    const observateur = new ResizeObserver(() => { W = decor.clientWidth; H = decor.clientHeight; effets.width = W; effets.height = H; const r = Math.min(1.5, (devicePixelRatio || 1) * (W < 1000 ? 1 : .8)); for (const v of [vehicules, secours]) if (v) { v.width = W * r; v.height = H * r; } });
+    const observateur = new ResizeObserver(() => { W = decor.clientWidth; H = decor.clientHeight; effets.width = W; effets.height = H; const r = Math.min(1.5, (devicePixelRatio || 1) * (W < 1000 ? 1 : .8)); for (const v of [vehicules, secours]) if (v) { v.width = W * r; v.height = H * r; } refaire = 3; });
     observateur.observe(decor);
     /* Le repère au sol montre où poser le doigt : devant l'engin pour avancer, derrière pour reculer. */
     function chevrons(c, t) {
@@ -433,12 +447,14 @@
         const i = image2(o.x, o.y, o.z); c.fillStyle = `rgba(${o.c},${Math.min(.85, o.t * 1.6)})`; c.beginPath(); c.arc(i.x * W, i.y * H, Math.max(1, o.r * W / 1000), 0, 7); c.fill();
       }
     }
+    /* Derrière un panneau, rien ne bouge : l'image est dessinée, puis laissée tranquille. refaire : images encore à dessiner après un changement. */
     let avant = 0;
     function boucle(t) {
       e.classList.toggle('roule', Boolean(cible || fleches.size));      // petit écran : les boutons s'effacent
       if (!vivant) return;
       trame = requestAnimationFrame(boucle);
       const dt = Math.min(.05, (t - avant) / 1000 || 0); avant = t;
+      if (panneau && !fumee.length) { if (!refaire) return; if (!moteur3d || moteur3d.perdu || moteur3d.pret) refaire--; } else refaire = 3;
       if (m3 && course && dt) avancer(dt);
       dessinerEngin(dt);
       dessinerEffets(dt, t / 1000);
@@ -449,7 +465,7 @@
     preparer(); apresTout();
     e.quitter = () => {
       if (m3 && course && nombre && !occupe) ranger();
-      vivant = false; cancelAnimationFrame(trame); observateur.disconnect(); main.quitter(); cesser();
+      vivant = false; if (moteur3d) moteur3d.fermer(); cancelAnimationFrame(trame); observateur.disconnect(); main.quitter(); cesser();
       document.removeEventListener('keydown', appui); document.removeEventListener('keyup', relache); window.removeEventListener('blur', partir); document.removeEventListener('visibilitychange', cacher);
     };
     return e;

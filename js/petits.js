@@ -25,7 +25,7 @@
   monter('chat', 'chat', B.chat); monter('niche', 'chat', B.niche);
   /* Le chien a sa boîte de croquettes et son ballon. */
   LM.niche.pieces.boite = { ...LM.niche.pieces.boite, d: 'niche' };
-  { const p = BASES.petits.pieces.ballon, q = LM.niche.pieces.pelote.pos, l = p.pos[2] * .82, k = p.pos[3] * .82; LM.niche.pieces.pelote = { ...p, pos: [q[0] + q[2] * .30 - l / 2, q[1] + q[3] - k * .98, l, k], bord: null, d: 'petits', src: 'images/lieux/petits/ballon.webp' }; }
+  { const p = BASES.petits.pieces.ballon, q = LM.niche.pieces.pelote.pos, l = p.pos[2] * .64, k = p.pos[3] * .64; LM.niche.pieces.pelote = { ...p, pos: [q[0] + q[2] * .30 - l / 2, q[1] + q[3] - k * .98, l, k], bord: null, d: 'petits', src: 'images/lieux/petits/ballon.webp' }; }
 
   /* --- Les espèces --- */
   const LAIT = ['veau', 'agneau', 'chevreau', 'poulain'];
@@ -168,9 +168,11 @@
     if (gauche) im.style.scale = '-1 1';
     const zone = h('button.zone.corps.petit-zone', { type: 'button', 'aria-label': petit(f, e).nom, style: { left: im.style.left, top: im.style.top, bottom: im.style.bottom, width: im.style.width, aspectRatio: im.style.aspectRatio || '1', clipPath: im.style.clipPath }, onclick: () => { crier(e, .5); if (!A.calme()) im.animate([{ transform: 'none' }, { transform: `translateY(${barriere ? -5 : -14}%)` }, { transform: 'none' }], { duration: 360, iterations: 2, easing: 'ease-out' }); } });
     // Le petit et sa cible restent solidaires, même derrière la barrière.
-    let position = 0, inclinaison = 0;
+    let position = 0, inclinaison = 0, vuBaisse = false, retard = 0;
     im.suivre = (parent, baisse, dt, calme) => {
-      const dx = Math.max(-1,Math.min(1,(parent-x)*7));
+      // Il regarde d'abord, puis imite : le geste du parent lui arrive un instant plus tard.
+      if (baisse !== vuBaisse) { retard += dt; if (retard > .65) { vuBaisse = baisse; retard = 0; } } else retard = 0;
+      baisse = vuBaisse; const dx = Math.max(-1,Math.min(1,(parent-x)*7));
       const cible = calme ? 0 : dx*(barriere ? .12 : .32)*(baisse ? 1 : .45);
       position = window.Marionnettes.vers(position,cible,3,dt);
       inclinaison = window.Marionnettes.vers(inclinaison,!calme && baisse ? 9 : 0,4,dt);

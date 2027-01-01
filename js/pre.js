@@ -26,7 +26,7 @@
     if (outil === 'abreuver') return p.auge ? 'Les moutons ont de l’eau fraîche !' : sans ? 'Prends l’arrosoir pour remplir l’auge.' : 'Verse l’eau dans l’auge des moutons.';
     if (outil === 'ranger') return FAIT.ranger(p) ? 'Toute la laine est dans le panier !' : sans ? 'Ramasse la laine tombée dans l’herbe.' : 'Pose la laine dans le panier.';
     const n = p.tondus.filter((t) => !t).length;
-    return !n ? 'Les moutons sont tout légers !' : sans ? 'Prends la tondeuse, posée sur la souche.' : n === 3 ? 'Passe la tondeuse sur la laine des moutons.' : n === 2 ? 'Bravo ! Encore deux moutons.' : 'Bravo ! Encore un mouton.';
+    return !n ? 'Les moutons sont tout légers !' : sans ? 'Prends la tondeuse.' : n === 3 ? 'Passe la tondeuse sur la laine des moutons.' : n === 2 ? 'Bravo ! Encore deux moutons.' : 'Bravo ! Encore un mouton.';
   }
 
   /* jeu : { ferme, retour, avecNoms, enregistrer, rejouer, aller } */
@@ -300,6 +300,10 @@
       o.lineWidth = Math.max(1, W * .0011);
       for (const q of canards) {
         q.nage = Math.max(0, (q.nage || 0) - dt); const l = largeur(q.y) * q.t;
+        if (q.nage && !calme()) {      // le sillage part de la poitrine et s'ouvre derrière lui
+          const px = (q.x + q.sens * l * .42) * W, py = q.y * H, s = -q.sens * l * W, f = Math.min(1, q.nage * 2);
+          for (const c1 of [-1, 1]) { o.strokeStyle = `rgba(232,245,250,${.5 * f})`; o.beginPath(); o.moveTo(px, py); o.quadraticCurveTo(px + s * .55, py + c1 * l * W * .10, px + s * 1.45, py + c1 * l * W * .30); o.stroke(); }
+        }
         for (let i = 0; i < 2; i++) {      // rides autour du canard, plus vives quand il nage
           const k = (temps * .5 + q.phase + i * .5) % 1; o.strokeStyle = `rgba(225,240,248,${(1 - k) * (q.nage || q.mange > 0 ? .55 : .22)})`;
           o.beginPath(); o.ellipse((q.x - q.sens * l * .12 * (q.nage ? 1 : 0)) * W, q.y * H, l * (.38 + k * .28) * W, l * (.14 + k * .12) * W, 0, 0, 7); o.stroke();

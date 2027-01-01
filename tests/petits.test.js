@@ -24,7 +24,7 @@ test('pas de naissance en hiver : elle vient au printemps', () => {
 test('un petit grandit à chaque saison, puis rejoint les adultes', () => {
   const f = S.nouvelleFerme(); f.petits.nee = 'poussin'; S.accueillir(f, 'Pompon');
   S.changerSaison(f); S.changerSaison(f); assert.equal(f.petits.la.poussin.age, 2);
-  S.changerSaison(f); assert.equal(f.petits.la.poussin, undefined); const g = relire(f); assert.deepEqual(g.petits.grands, [{ e: 'poussin', nom: 'Pompon' }]); assert.deepEqual(g.petits.partis, [{ e: 'poussin', nom: 'Pompon' }]);
+  S.changerSaison(f); assert.equal(f.petits.la.poussin, undefined); const g = relire(f); assert.deepEqual(g.petits.grands, [{ e: 'poussin', nom: 'Pompon', id: 1 }]); assert.deepEqual(g.petits.partis, [{ e: 'poussin', nom: 'Pompon', id: 1 }]);
 });
 
 test('soigner un petit donne un panier, puis il fait la sieste', () => {
@@ -35,7 +35,7 @@ test('soigner un petit donne un panier, puis il fait la sieste', () => {
 
 test('des petits ou un chat abîmés sont réparés', () => {
   const f = S.nouvelleFerme(); f.petits = { la: { veau: { nom: 3, age: 99 }, dragon: { nom: 'x' } }, nee: 'veau', soins: { veau: -1 }, grands: [{ e: 'dragon' }], partis: 4 }; f.chat = { robe: 'vert' };
-  const g = relire(f); assert.deepEqual(g.petits, { la: { veau: { nom: 'Praline', age: 0, quand: -S.REPOS } }, nee: null, soins: {}, grands: [], partis: [] }); assert.equal(g.chat.robe, null);
+  const g = relire(f); assert.deepEqual(g.petits, { la: { veau: { nom: 'Praline', age: 0, quand: -S.REPOS, id: 1 } }, n: 1, nee: null, soins: {}, grands: [], partis: [] }); assert.equal(g.chat.robe, null);
   f.chat = { robe: 'gris' }; assert.equal(relire(f).chat.robe, 'gris');
 });
 

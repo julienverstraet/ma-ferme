@@ -20,7 +20,7 @@
     disponible() { if (!voix) choisir(); return Boolean(voix); },
     get parle() { return Boolean(synth && synth.speaking); },
     arreter() { if (synth) synth.cancel(); window.Sons.baisser(false); },
-    dire(phrase, fini) {
+    dire(phrase, fini = () => {}) {
       if (!synth) { fini(); return; }
       if (!voix) choisir();
       synth.cancel();

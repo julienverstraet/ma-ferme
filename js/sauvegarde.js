@@ -4,10 +4,11 @@
   'use strict';
   const F = typeof module !== 'undefined' ? require('./fourche.js') : racine.Fourche;
   const R = typeof module !== 'undefined' ? require('./reseau.js') : racine.Reseau;
+  const P = typeof module !== 'undefined' ? require('./projets.js') : racine.Projets;
 
   const CLE = 'ferme.sauvegarde';
   const CLE_ABIMEE = 'ferme.sauvegarde.abimee';
-  const VERSION = 14;   // 2 : poulailler et découvertes ; 3 : potager ; 4 : champs ; 5 : étable et pré ; 6 : saisons ; 7 : récompenses ; 8 : fumier, paille, mauvaises herbes, et repos des animaux ; 9 : ateliers comptés à part des paniers, découvertes en attente, place de l'engin ; 10 : réserve, nouveaux lieux, missions et compteurs ; 11 : la cour et la fourche du tracteur, le fumier et le compost séparés, les tuyaux, l'enclos et la météo ; 12 : chaque légume, œuf, pot de lait ou laine compte dès qu'il est rangé (direct) ; 13 : petits des animaux, chat, soins du chien, animaux rencontrés
+  const VERSION = 15;   // 2 : poulailler et découvertes ; 3 : potager ; 4 : champs ; 5 : étable et pré ; 6 : saisons ; 7 : récompenses ; 8 : fumier, paille, mauvaises herbes, et repos des animaux ; 9 : ateliers comptés à part des paniers, découvertes en attente, place de l'engin ; 10 : réserve, nouveaux lieux, missions et compteurs ; 11 : la cour et la fourche du tracteur, le fumier et le compost séparés, les tuyaux, l'enclos et la météo ; 12 : chaque légume, œuf, pot de lait ou laine compte dès qu'il est rangé (direct) ; 13 : petits des animaux, chat, soins du chien, animaux rencontrés ; 14 : prix payés, jeux de la maison ; 15 : « Mes projets » (village, bonnet, album vivant), petits suivis par un numéro
   const PLACES = 3;
   const LONGUEUR_NOM = 16;
 
@@ -17,6 +18,8 @@
     chat: 'Mistigri', lapin: 'Câlin', oie: 'Blanchette', chevre: 'Biquette', poney: 'Éclair',
   };
   const SAISONS = ['printemps', 'ete', 'automne', 'hiver'];
+  /* Ce qui se sème à chaque saison. En hiver, le potager dort. */
+  const SEMIS = { printemps: ['carotte', 'salade', 'tomate', 'citrouille', 'mais', 'radis', 'fraise', 'pois', 'tournesol'], ete: ['carotte', 'salade', 'mais', 'radis', 'fraise', 'tournesol'], automne: ['carotte', 'salade', 'radis'] };
 
   /* Prix de chaque récompense, en paniers. Un atelier terminé donne un panier. */
   const COUTS = {
@@ -31,7 +34,9 @@
   /* recoltes compte tous les paniers gagnés depuis le début ; ceux qui restent s'en déduisent. */
   const a = (f, id) => f.recompenses.includes(id);
   const prixPaye = (f, id) => (Number.isInteger(f.payes[id]) ? f.payes[id] : COUTS[id]);      // f.payes : { surprise: prix payé ce jour-là }
-  const paniers = (f) => Math.max(0, f.recoltes - f.recompenses.reduce((n, id) => n + prixPaye(f, id), 0));
+  /* Les éléments achetés pour l'étal du village sont comptés à part : ils ne sont pas des surprises. Leur prix reste celui du jour de l'achat. */
+  const village = (f) => (f.projets ? Object.values(f.projets.village.achats).reduce((n, v) => n + v, 0) : 0);
+  const paniers = (f) => Math.max(0, f.recoltes - f.recompenses.reduce((n, id) => n + prixPaye(f, id), 0) - village(f));
   const verifierPayes = (q, L) => Object.fromEntries(L.map((id) => [id, q && Number.isInteger(q[id]) && q[id] >= 0 && q[id] < 100 ? q[id] : ANCIENS_COUTS[id] || COUTS[id]]));
   function obtenir(f, id) {
     if (!Object.hasOwn(COUTS, id) || a(f, id) || paniers(f) < COUTS[id]) return false;
@@ -75,12 +80,14 @@
   const nouveauLieu = () => ({ e: {}, f: {}, choix: null, pris: {}, vrai: true, fini: false, quand: 0 });
   /* Commence une recette. Les ingrédients sortent de la réserve tout de suite ; s'il en manque, le voisin les prête. */
   function commencer(f, id, choix, besoin = {}) {
-    abandonner(f, id);
+    if (!abandonner(f, id)) return f.lieux[id];
     const p = f.lieux[id] = nouveauLieu(); p.choix = choix; p.vrai = retirer(f, besoin); if (p.vrai) p.pris = { ...besoin };
     return p;
   }
   /* Une recette laissée en route rend ses ingrédients. */
-  function abandonner(f, id) { const p = f.lieux[id]; if (!p.fini) recolter(f, p.pris); f.lieux[id] = nouveauLieu(); }
+  /* Si la réserve n'a plus de place pour les reprendre, la recette attend : rien ne se perd en silence. */
+  const rend = (f, pris) => Object.entries(pris || {}).every(([k, n]) => stock(f, k) + n <= PLEIN);
+  function abandonner(f, id) { const p = f.lieux[id]; if (!p.fini && !rend(f, p.pris)) return false; if (!p.fini) recolter(f, p.pris); f.lieux[id] = nouveauLieu(); return true; }
   /* Dernier geste : produit, panier, compteur et découverte à montrer, d'un seul coup et une seule fois. */
   function finirLieu(f, id, { gain = {}, paniers: n = 1, cle = null } = {}) {
     const p = f.lieux[id]; if (p.fini) return 0;
@@ -88,6 +95,74 @@
     gagner(f, id, donne); p.pris = {}; p.fini = true; p.quand = f.ateliers; compter(f, id); if (cle) compter(f, cle); attendrePetit(f, id); if (id === 'petits' && f.petits.la[p.choix]) f.petits.la[p.choix].quand = f.ateliers;
     return donne;
   }
+
+  /* --- « Mes projets » (règles dans js/projets.js) --- Ici, les seuls débits et les seuls gains. Chaque validation demande le numéro de la réalisation : la refaire ne change rien. */
+  function commander(f, id, niveau = 0) {
+    const q = f.projets, v = q.village; if (v.cours || !P.IDEES[id]) return false;
+    v.cours = { no: ++q.n, id, etape: 'preparer', niveau, plan: [null, null, null], poses: Array(P.articles(id).length).fill(null), monte: P.possede(v, P.IDEES[id].trace) && Boolean(v.decor[P.IDEES[id].trace]), route: null }; q.vu = 'village'; return true;
+  }
+  /* La remise : tout le besoin sort de la réserve d'un seul coup, ou rien. L'élément gagné rejoint l'étal. */
+  function servir(f, no) {
+    const v = f.projets.village, c = v.cours; if (!c || c.no !== no || c.etape !== 'installer' || P.jugerPoses(c) || !retirer(f, P.IDEES[c.id].besoin)) return false;
+    c.etape = 'servi'; v.faits += 1; compter(f, 'village'); if (!v.traces.includes(c.id)) v.traces.push(c.id); placer(f, P.IDEES[c.id].trace);
+    v.recents = [...v.recents.filter((x) => x !== c.id), c.id].slice(-3); v.offres = v.offres.filter((x) => x !== c.id); return true;
+  }
+  function finirCommande(f, no) { const v = f.projets.village; if (!v.cours || v.cours.no !== no || v.cours.etape !== 'servi') return false; v.cours = null; return true; }
+  /* L'enfant veut autre chose : cette idée laisse sa place à une autre, et ne revient qu'après. */
+  const renoncerCommande = (f) => { const v = f.projets.village, c = v.cours; if (!c || c.etape === 'servi') return false; v.recents = [...v.recents.filter((x) => x !== c.id), c.id].slice(-3); v.offres = v.offres.filter((x) => x !== c.id); v.cours = null; return true; };
+  const remplacerCommande = (f, id, niveau = 0) => Boolean(P.IDEES[id]) && renoncerCommande(f) && commander(f, id, niveau);
+  /* Pose un élément à la première place libre de son genre. Rend faux s'il n'y en a pas. */
+  function placer(f, id, ou = null, m = false) {
+    const v = f.projets.village, L = P.PLACES[P.ELEMENTS[id].type], pris = (x) => Object.keys(v.decor).find((k) => k !== id && v.decor[k].ou === x); if (!P.possede(v, id)) return false;
+    const place = ou || (v.decor[id] && v.decor[id].ou) || L.find((x) => !pris(x)); if (!place || !L.includes(place)) return false;
+    const autre = pris(place), avant = v.decor[id] && v.decor[id].ou; if (autre) { if (avant) v.decor[autre].ou = avant; else delete v.decor[autre]; }      // la place est prise : les deux objets échangent
+    v.decor[id] = { ou: place, m }; return true;
+  }
+  const retirerElement = (f, id) => { delete f.projets.village.decor[id]; };
+  function acheterVillage(f, id, ou = null) {
+    const v = f.projets.village, e = P.ELEMENTS[id]; if (!e || !e.prix || P.possede(v, id) || paniers(f) < e.prix) return false;
+    v.achats[id] = e.prix; placer(f, id, ou); return true;
+  }
+  /* Le bonnet : une seule laine, prise au début et gardée par le travail. Prêtée, elle ne donne pas de bonnet à garder. */
+  function commencerBonnet(f, { forme, regle, laine, patron = false }) {
+    const q = f.projets, b = q.bonnet; if (b.cours || !P.FORMES[forme] || !P.REGLES[regle] || (patron && !b.patron) || (laine === 'vraie' && !retirer(f, { laine: 1 }))) return false;
+    const n = b.n++; b.cours = { no: ++q.n, forme, regle, motif: n, laine: laine === 'vraie' ? 'vraie' : 'pret', brins: Array(P.BRINS).fill(false), fil: 0, bandes: patron ? b.patron.bandes.map(() => null) : P.bandesDepart(regle, n), revers: patron ? b.patron.revers : 'ecru', pompon: patron ? b.patron.pompon : null, patron: patron ? { ...b.patron, bandes: b.patron.bandes.slice() } : null, etape: 'trier' }; q.vu = 'bonnet'; return true;
+  }
+  /* Arrêter : la laine entière est rendue tant qu'elle n'est pas filée. */
+  function abandonnerBonnet(f) { const b = f.projets.bonnet, c = b.cours; if (!c) return false; if (c.laine === 'vraie' && P.laineEntiere(c)) { if (!rend(f, { laine: 1 })) return false; recolter(f, { laine: 1 }); } b.cours = null; return true; }
+  function finirBonnet(f, no) {
+    const b = f.projets.bonnet, c = b.cours; if (!c || c.no !== no || c.etape !== 'finir' || !P.complet(c)) return false;
+    c.etape = 'fini'; compter(f, c.laine === 'vraie' ? 'mon-bonnet' : 'bonnet-essai'); if (!f.dues.tricot) f.dues.tricot = 0; return true;
+  }
+  /* Ranger le bonnet fini : rend 'plein' si les douze places sont prises et qu'aucune n'est donnée. */
+  function garderBonnet(f, no, remplace = null) {
+    const b = f.projets.bonnet, c = b.cours; if (!c || c.no !== no || c.etape !== 'fini') return ''; const m = P.modele(c);
+    if (c.laine === 'vraie' && !b.favoris.some((x) => P.pareils(x, m))) { if (b.favoris.length < P.FAVORIS) b.favoris.push(m); else if (Number.isInteger(remplace) && b.favoris[remplace]) b.favoris[remplace] = m; else return 'plein'; }
+    if (c.laine !== 'vraie') b.patron = m;      // un essai avec la laine prêtée laisse son modèle, pas de bonnet
+    b.cours = null; return 'oui';
+  }
+  const porter = (f, m) => { f.projets.bonnet.porte = m ? P.verifierModele(m) : null; };
+  /* L'album vivant : six paires, et une en cours. */
+  function verifierVue(sujet, v) {
+    if (!v || typeof v !== 'object' || !SAISONS.includes(v.saison)) return null; const e = { saison: v.saison };
+    if (sujet === 'coin' || sujet === 'saisons') Object.assign(e, verifierAmenagement(v));
+    if (sujet === 'champ') { if (!ETAPES.includes(v.etape) || !CULTURES.includes(v.culture) || !STADES.includes(v.stade)) return null; Object.assign(e, { i: entier(v.i, 2), etape: v.etape, culture: v.culture, stade: v.stade }); }
+    if (sujet === 'petit') { if (!Object.hasOwn(ESPECES, v.e) || !Number.isInteger(v.id) || v.id < 1) return null; Object.assign(e, { e: v.e, id: v.id, nom: texte(v.nom) || ESPECES[v.e].nom, grand: v.grand === true }); }
+    if (sujet === 'etal') e.decor = P.verifier({ village: { traces: Object.keys(P.IDEES), achats: { jardiniere: 0, panneau: 0, auvent: 0, meuble: 0 }, decor: v.decor } }, { route: () => null }).village.decor;
+    return e;
+  }
+  function verifierPaire(q) {
+    if (!q || !Object.hasOwn(P.SUJETS, q.sujet) || !Number.isInteger(q.no) || q.no < 1) return null; const avant = verifierVue(q.sujet, q.avant), apres = q.apres ? verifierVue(q.sujet, q.apres) : null; if (!avant || (q.apres && !apres)) return null;
+    const c = Array.isArray(q.cadre) && q.cadre.length === 3 && q.cadre.every((v) => Number.isFinite(v) && v >= 0 && v <= 1) && q.cadre[2] >= .1 ? q.cadre.slice() : [0, 0, 1];
+    return { no: q.no, sujet: q.sujet, cadre: c, avant, apres, niveau: entier(q.niveau, 2), legende: entier(q.legende, 9), trouvee: q.trouvee === true && Boolean(apres) };
+  }
+  function verifierAlbum(a) {
+    const e = { n: 0, cours: null, paires: [], derniere: null }; if (!a || typeof a !== 'object') return e;
+    e.n = entier(a.n, 1e6); e.cours = verifierPaire(a.cours); e.paires = (Array.isArray(a.paires) ? a.paires : []).map(verifierPaire).filter((q) => q && q.trouvee).slice(0, P.PAIRES); const d = verifierPaire(a.derniere); e.derniere = d && d.trouvee ? d : null; return e;
+  }
+  /* Le bouton « J'ai trouvé » garde la paire comme la dernière ; les six favorites ne changent que si l'enfant le demande. */
+  function finirPaire(f, no) { const b = f.projets.album, c = b.cours; if (!c || c.no !== no || !c.apres) return false; c.trouvee = true; b.derniere = c; b.cours = null; b.n += 1; compter(f, 'paire'); if (!Object.hasOwn(f.dues, 'paires')) f.dues.paires = 0; return true; }
+  function garderPaire(f, remplace = null) { const b = f.projets.album, d = b.derniere; if (!d || b.paires.some((q) => q.no === d.no)) return 'oui'; if (b.paires.length < P.PAIRES) b.paires.push(d); else if (Number.isInteger(remplace) && b.paires[remplace]) b.paires[remplace] = d; else return 'plein'; return 'oui'; }
 
   /* --- Les petits ---
      Un petit peut naître quand on s'est bien occupé de ses parents : après SOINS travaux finis dans leur atelier, à la bonne saison, un seul à la fois. Il ne lui arrive jamais rien de triste.
@@ -98,25 +173,27 @@
     poussin: { chez: 'poulailler', nom: 'Pompon', saisons: BEAU }, veau: { chez: 'etable', nom: 'Praline', saisons: [...BEAU, 'automne'] }, agneau: { chez: 'pre', nom: 'Flocon', saisons: BEAU }, chevreau: { chez: 'chevre', nom: 'Cabriole', saisons: BEAU },
     poulain: { chez: 'poney', nom: 'Galop', saisons: BEAU }, lapereau: { chez: 'lapins', nom: 'Noisette', saisons: [...BEAU, 'automne'] }, oison: { chez: 'oies', nom: 'Duvet', saisons: BEAU },
   };
-  const sansPetits = () => ({ la: {}, nee: null, soins: {}, grands: [], partis: [] });
+  const sansPetits = () => ({ n: 0, la: {}, nee: null, soins: {}, grands: [], partis: [] });
   function attendrePetit(f, id) {
     const e = Object.keys(ESPECES).find((k) => ESPECES[k].chez === id), p = f.petits; if (!e || p.la[e] || p.nee === e) return;
     p.soins[e] = (p.soins[e] || 0) + 1; if (p.soins[e] >= SOINS && !p.nee && ESPECES[e].saisons.includes(f.saison)) { p.nee = e; delete p.soins[e]; }
   }
   /* L'enfant a donné un nom au petit. Il a déjà faim. */
-  function accueillir(f, nom) { const p = f.petits, e = p.nee; if (!e) return null; p.nee = null; p.la[e] = { nom: texte(nom) || ESPECES[e].nom, age: 0, quand: -REPOS }; return e; }
+  function accueillir(f, nom) { const p = f.petits, e = p.nee; if (!e) return null; p.nee = null; p.la[e] = { nom: texte(nom) || ESPECES[e].nom, age: 0, quand: -REPOS, id: ++p.n }; return e; }
   const attentePetit = (f, e) => (f.petits.la[e] ? Math.max(0, REPOS - (f.ateliers - f.petits.la[e].quand)) : 0);
   /* Une saison de plus : le petit grandit, puis rejoint les adultes. */
   function grandir(f) {
     const p = f.petits;
-    for (const [e, q] of Object.entries(p.la)) { q.age += 1; q.quand = -REPOS; if (q.age >= GRAND) { delete p.la[e]; p.grands.push({ e, nom: q.nom }); p.partis.push({ e, nom: q.nom }); if (f.lieux.petits.choix === e) f.lieux.petits = nouveauLieu(); } }
+    for (const [e, q] of Object.entries(p.la)) { q.age += 1; q.quand = -REPOS; if (q.age >= GRAND) { delete p.la[e]; const g = { e, nom: q.nom, ...(q.id ? { id: q.id } : {}) }; p.grands.push(g); p.partis.push({ ...g }); if (f.lieux.petits.choix === e) f.lieux.petits = nouveauLieu(); } }
     p.grands = p.grands.slice(-40);
   }
   function verifierPetits(q) {
-    const p = sansPetits(); if (!q || typeof q !== 'object') return p; const bon = (e) => typeof e === 'string' && Object.hasOwn(ESPECES, e), liste = (l) => (Array.isArray(l) ? l.filter((x) => x && bon(x.e)).map((x) => ({ e: x.e, nom: texte(x.nom) || ESPECES[x.e].nom })) : []);
-    for (const [e, x] of Object.entries(q.la || {})) if (bon(e) && x) p.la[e] = { nom: texte(x.nom) || ESPECES[e].nom, age: entier(x.age, GRAND - 1), quand: Number.isInteger(x.quand) ? x.quand : -REPOS };
+    const p = sansPetits(); if (!q || typeof q !== 'object') return p; const numero = (x) => (Number.isInteger(x.id) && x.id > 0 ? { id: x.id } : {}), bon = (e) => typeof e === 'string' && Object.hasOwn(ESPECES, e), liste = (l) => (Array.isArray(l) ? l.filter((x) => x && bon(x.e)).map((x) => ({ e: x.e, nom: texte(x.nom) || ESPECES[x.e].nom, ...numero(x) })) : []);
+    for (const [e, x] of Object.entries(q.la || {})) if (bon(e) && x) p.la[e] = { nom: texte(x.nom) || ESPECES[e].nom, age: entier(x.age, GRAND - 1), quand: Number.isInteger(x.quand) ? x.quand : -REPOS, ...numero(x) };
     for (const [e, n] of Object.entries(q.soins || {})) if (bon(e) && entier(n, 1e6)) p.soins[e] = entier(n, 1e6);
-    if (bon(q.nee) && !p.la[q.nee]) p.nee = q.nee; p.grands = liste(q.grands).slice(-40); p.partis = liste(q.partis).slice(0, 7); return p;
+    if (bon(q.nee) && !p.la[q.nee]) p.nee = q.nee; p.grands = liste(q.grands).slice(-40); p.partis = liste(q.partis).slice(0, 7);
+    /* Le numéro suit le petit chez les grands. Un petit d'une ancienne partie en reçoit un s'il est encore là ; un grand d'avant n'en a pas, et on n'en invente pas. */
+    p.n = Math.max(entier(q.n, 1e9), ...Object.values(p.la).map((x) => x.id || 0), ...p.grands.map((x) => x.id || 0), 0); for (const x of Object.values(p.la)) if (!x.id) x.id = ++p.n; return p;
   }
   /* Les animaux que l'enfant a déjà rencontrés, et donc nommés (js/noms.js). Dans une ferme d'avant la version 13, tous ceux qui sont là sont déjà connus : on ne pose pas dix questions. */
   const VIENT = { lapin: 'lapins', oie: 'oies', chat: 'chat', chevre: 'chevre', poney: 'poney' };
@@ -236,13 +313,14 @@
   const nouvelHiver = () => ({ boue: Array(ENGINS).fill(''), propres: Array(ENGINS).fill(false), enginsFinis: false, sachets: Array(GRAINES.length).fill(false), grainesFinies: false });
   /* L'album : douze photos au plus. Une photo = le décor, les images posées dessus (place, taille, sens) et le cadre choisi ; on ne garde que des images du jeu ou des dessins faits par le jeu. */
   const PHOTOS = 12, IMAGE = /^images\/[\w/@.-]{1,90}\.(?:webp|png|jpg)$/, DESSIN = /^data:image\/(?:webp|png);base64,[A-Za-z0-9+/=]{20,260000}$/;
-  const LIEUX_PHOTO = ['ferme', 'poulailler', 'etable', 'pre', 'poney', 'chevre', 'lapins', 'oies'];
+  const LIEUX_PHOTO = ['ferme', 'poulailler', 'etable', 'pre', 'poney', 'chevre', 'lapins', 'oies', 'village'];
   function verifierPhoto(p) {
     const nombres = (l, n, max) => Array.isArray(l) && l.length === n && l.every((v) => Number.isFinite(v) && Math.abs(v) <= max);
+    const neuve = (s) => (typeof s === 'string' ? s.replace(/^(images\/icones\/[del]-[\w-]+)\.png$/, '$1.webp') : s);      // ces icônes ont changé de format : les anciennes photos les retrouvent
     const image = (s) => typeof s === 'string' && (IMAGE.test(s) && !s.includes('..'));
     if (!p || !LIEUX_PHOTO.includes(p.lieu) || !SAISONS.includes(p.saison) || !image(p.fond) || !nombres(p.cadre, 3, 2) || p.cadre[2] < .1 || !Array.isArray(p.couches)) return null;
-    const couches = p.couches.slice(0, 80).filter((c) => c && (image(c.s) || (typeof c.s === 'string' && DESSIN.test(c.s))) && nombres([c.x, c.y, c.l, c.k], 4, 9) && nombres(c.m, 4, 9)).map(({ s, x, y, l, k, m }) => ({ s, x, y, l, k, m }));
-    return { lieu: p.lieu, saison: p.saison, temps: typeof p.temps === 'string' && /^[a-z]{1,12}$/.test(p.temps) ? p.temps : 'soleil', cadre: p.cadre, fond: p.fond, couches };
+    const couches = p.couches.slice(0, 80).filter((c) => c && (image(c.s) || (typeof c.s === 'string' && DESSIN.test(c.s))) && nombres([c.x, c.y, c.l, c.k], 4, 9) && nombres(c.m, 4, 9)).map(({ s, x, y, l, k, m }) => ({ s: neuve(s), x, y, l, k, m }));
+    return { lieu: p.lieu, saison: p.saison, temps: typeof p.temps === 'string' && /^[a-z]{1,12}$/.test(p.temps) ? p.temps : 'soleil', cadre: p.cadre, fond: p.fond, couches, ...(p.souvenir === true ? { souvenir: true } : {}) };
   }
   /* L'aménagement : la couleur de la grange et les objets posés sur l'herbe (js/amenager.js), pied en fraction du décor. */
   const POSES = 24, GAGNES = ['fanions', 'arche', 'piquenique', 'charrette', 'tipi', 'balancoire', 'bassin', 'pigeonnier', 'fontaine', 'eolienne', 'kiosque', 'cabane', 'montgolfiere'];      // GAGNES : objets à gagner avec des paniers, puis à poser
@@ -252,11 +330,11 @@
   const verifierRoute = (r) => (r && ['moulin', 'marche', 'etable'].includes(r.dest) && ['charger', 'conduire', 'decharger'].includes(r.phase) && Array.isArray(r.charges) && r.charges.length === 3 && Array.isArray(r.m) && r.m.length === 4 && r.m.every((v) => Number.isFinite(v) && Math.abs(v) < 40)
     ? { dest: r.dest, phase: r.phase, mode: r.mode === 'suivre' ? 'suivre' : 'conduire', charges: r.charges.map((c) => c === true), m: r.m.slice() } : null);
   /* Une série de découvertes par atelier et par saison. */
-  const ATELIERS = ['poulailler', 'potager', 'champs', 'etable', 'pre', ...LIEUX, 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes', 'meteo', ...SAISONS];
+  const ATELIERS = ['poulailler', 'potager', 'champs', 'etable', 'pre', ...LIEUX, 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes', 'meteo', 'village', 'tricot', 'paires', ...SAISONS];
   const sansDecouverte = () => Object.fromEntries(ATELIERS.map((a) => [a, { vues: [], tour: [] }]));
 
   function nouvelleFerme() {
-    return { direct: true, avatar: 1, prenom: '', aide: 'apprenti', noms: { ...NOMS_PROPOSES }, connus: [], saison: 'printemps', recoltes: 0, recompenses: [], payes: {}, poulailler: nouveauPoulailler(), potager: nouveauPotager(), champs: nouveauxChamps(), etable: nouvelleEtable(), pre: nouveauPre(), hiver: nouvelHiver(), decouvertes: sansDecouverte(), ateliers: 0, dues: {}, reserve: { ble: 3, paille: 3, lait: 2 }, faits: {}, lieux: Object.fromEntries(LIEUX.map((id) => [id, nouveauLieu()])), missions: nouvellesMissions(), cour: nouvelleCour(), tuyaux: R.nouvelleEau(), enclos: R.nouvelEnclos(), remorque: R.nouvelleRemorque(), chien: nouveauChien(), petits: sansPetits(), chat: nouveauChat(), enquetes: { n: 0, vus: [], fini: false }, jeux: nouveauxJeux(), meteo: { n: 0, calme: false }, album: [], souvenirs: [], amenagement: verifierAmenagement(null), route: null, choix: verifierChoix(null), modifiee: new Date().toISOString() };
+    return { direct: true, avatar: 1, prenom: '', aide: 'apprenti', noms: { ...NOMS_PROPOSES }, connus: [], saison: 'printemps', recoltes: 0, recompenses: [], payes: {}, poulailler: nouveauPoulailler(), potager: nouveauPotager(), champs: nouveauxChamps(), etable: nouvelleEtable(), pre: nouveauPre(), hiver: nouvelHiver(), decouvertes: sansDecouverte(), ateliers: 0, dues: {}, reserve: { ble: 3, paille: 3, lait: 2 }, faits: {}, lieux: Object.fromEntries(LIEUX.map((id) => [id, nouveauLieu()])), missions: nouvellesMissions(), cour: nouvelleCour(), tuyaux: R.nouvelleEau(), enclos: R.nouvelEnclos(), remorque: R.nouvelleRemorque(), chien: nouveauChien(), petits: sansPetits(), chat: nouveauChat(), enquetes: { n: 0, vus: [], fini: false }, jeux: nouveauxJeux(), meteo: { n: 0, calme: false }, album: [], souvenirs: [], amenagement: verifierAmenagement(null), route: null, projets: P.nouveaux(), choix: verifierChoix(null), modifiee: new Date().toISOString() };
   }
 
   /* Passe à la saison suivante. Rien ne se perd : un travail en retard attend, une plante qui n'a pas été arrosée pousse avec la pluie. */
@@ -426,11 +504,12 @@
     if (!f || typeof f !== 'object') return null;
     const acquis = [...new Set(textes(f.recompenses))].filter((id) => Object.hasOwn(COUTS, id)), payes = verifierPayes(f.payes, acquis);
     /* Jamais de dette : si les surprises prises ont coûté plus que les paniers comptés, on repart de zéro. Sans cela, les paniers suivants rembourseraient la dette et le compteur resterait à 0. */
-    const noms = {}, recoltes = Math.max(Number.isInteger(f.recoltes) && f.recoltes >= 0 ? f.recoltes : 0, Object.values(payes).reduce((n, v) => n + v, 0)), dues = {};
+    const projets = P.verifier(f.projets, { route: verifierRoute, album: verifierAlbum });
+    const noms = {}, recoltes = Math.max(Number.isInteger(f.recoltes) && f.recoltes >= 0 ? f.recoltes : 0, Object.values(payes).reduce((n, v) => n + v, 0) + village({ projets })), dues = {};
     for (const lieu of ['potager', 'champs']) if (f.dues && [1, 2].includes(f.dues[lieu])) dues[lieu] = f.dues[lieu];
-    for (const lieu of [...LIEUX, 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes']) if (f.dues && Object.hasOwn(f.dues, lieu) && [0, 1, 2].includes(f.dues[lieu])) dues[lieu] = f.dues[lieu];
+    for (const lieu of [...LIEUX, 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes', 'village', 'tricot', 'paires']) if (f.dues && Object.hasOwn(f.dues, lieu) && [0, 1, 2].includes(f.dues[lieu])) dues[lieu] = f.dues[lieu];
     for (const [id, propose] of Object.entries(NOMS_PROPOSES)) noms[id] = texte(f.noms && f.noms[id]) || propose;
-    return rattraper({
+    const f2 = rattraper({
       direct: true,
       avatar: [1, 2, 3, 4].includes(f.avatar) ? f.avatar : 1,
       prenom: texte(f.prenom),
@@ -441,13 +520,15 @@
       recompenses: acquis, payes,
       poulailler: verifierPoulailler(f.poulailler), potager: verifierPotager(f.potager), champs: verifierChamps(f.champs), etable: verifierEtable(f.etable), pre: verifierPre(f.pre), hiver: verifierHiver(f.hiver),
       reserve: compteurs(f.reserve, PLEIN, PRODUITS), faits: compteurs(f.faits, 1e6), lieux: Object.fromEntries(LIEUX.map((id) => [id, verifierLieu(f.lieux && f.lieux[id])])), missions: verifierMissions(f.missions), cour: verifierCour(f.cour), tuyaux: verifierEau(f.tuyaux), enclos: verifierEnclos(f.enclos), remorque: verifierRemorque(f.remorque), chien: verifierChien(f.chien), petits: verifierPetits(f.petits), chat: verifierChat(f.chat), enquetes: { n: entier(f.enquetes && f.enquetes.n, 1e6), vus: f.enquetes && Array.isArray(f.enquetes.vus) ? [...new Set(f.enquetes.vus.filter((v) => typeof v === 'string' && v.length < 9))].slice(0, 6) : [], fini: Boolean(f.enquetes && f.enquetes.fini === true) }, jeux: nouveauxJeux(f.jeux), meteo: { n: entier(f.meteo && f.meteo.n, 1e6), calme: Boolean(f.meteo && f.meteo.calme === true) }, choix: verifierChoix(f.choix),
-      amenagement: verifierAmenagement(f.amenagement), route: verifierRoute(f.route), album: Array.isArray(f.album) ? f.album.map(verifierPhoto).filter(Boolean).slice(0, PHOTOS) : [], souvenirs: [...new Set(textes(f.souvenirs))].filter((s) => /^[a-z]{1,12}$/.test(s)).slice(0, 40),
+      amenagement: verifierAmenagement(f.amenagement), route: verifierRoute(f.route), projets, album: Array.isArray(f.album) ? f.album.map(verifierPhoto).filter(Boolean).slice(0, PHOTOS) : [], souvenirs: [...new Set(textes(f.souvenirs))].filter((s) => /^[a-z]{1,12}$/.test(s)).slice(0, 40),
       decouvertes: Object.fromEntries(ATELIERS.map((a) => {
         const d = (f.decouvertes && f.decouvertes[a]) || {};
         return [a, { vues: textes(d.vues), tour: textes(d.tour) }];
       })),
       modifiee: Number.isNaN(Date.parse(f.modifiee)) ? new Date().toISOString() : f.modifiee,
     }, f);
+    /* En version 14, la fête comptait aussi les bonnets abandonnés : une fête déjà vue le reste, sans rien à rattraper. */
+    projets.fete = Math.min(projets.fete, P.realisations(f2)); return f2;
   }
 
   /* Texte JSON -> état du jeu. Lève une erreur si ce n'est pas une sauvegarde du jeu. */
@@ -457,11 +538,16 @@
     if (d.version > VERSION) throw new Error('version');
     const etat = vide();
     for (let i = 0; i < PLACES; i++) etat.fermes[i] = verifierFerme(d.fermes[i]);
+    /* Trois enquêtes de plus en version 15 : chacun garde la sienne, et le même tour. */
+    if (d.version < 15) for (const f of etat.fermes) if (f) f.enquetes.n = Math.floor(f.enquetes.n / 13) * 16 + f.enquetes.n % 13;
     if (Number.isInteger(d.active) && etat.fermes[d.active]) etat.active = d.active;
     return etat;
   }
 
   const ecrire = (etat) => JSON.stringify({ ...etat, version: VERSION });
+
+  /* La partie gardée ici vient-elle d'une version du jeu plus récente que celle-ci ? Alors on n'y touche pas : elle reviendra avec le bon jeu. */
+  function plusRecente(stock) { try { const t = stock.getItem(CLE), n = t && JSON.parse(t).version; return Number.isInteger(n) && n > VERSION; } catch { return false; } }
 
   /* Une sauvegarde illisible est mise de côté, jamais écrasée sans copie. */
   function charger(stock) {
@@ -470,16 +556,17 @@
       brut = stock.getItem(CLE);
       return brut ? lire(brut) : vide();
     } catch (e) {
-      try { if (brut) stock.setItem(CLE_ABIMEE, brut); } catch (_) { /* stockage refusé */ }
+      try { if (brut && e.message !== 'version') stock.setItem(CLE_ABIMEE, brut); } catch (_) { /* stockage refusé */ }
       return vide();
     }
   }
 
   function enregistrer(stock, etat) {
+    if (plusRecente(stock)) return false;
     try { stock.setItem(CLE, ecrire(etat)); return true; } catch (e) { return false; }
   }
 
-  const api = { ESPECES, PELAGES, accueillir, rencontrer, attentePetit, attendrePetit, ramasser, POSES, OBJETS, GAGNES, PHOTOS, IMAGE, DESSIN, LIEUX_PHOTO, CLE, CLE_ABIMEE, VERSION, PLACES, LONGUEUR_NOM, NOMS_PROPOSES, texte, vide, nouvelleFerme, nouveauPoulailler, nouveauPotager, nouveauxChamps, nouvelleEtable, nouveauPre, nouvelHiver, REPOS, attente, finirAtelier, gagner, solder, ranger, estMur, finirTravail, chargerBotte, reveiller, PRODUITS, LIEUX, PLEIN, stock, assez, recolter, retirer, compter, nouvelleCour: (f, n) => { f.cour = nouvelleCour(n); }, temps, changerTemps, garderCour, lireCour, finirConstruction, nouvelleConstruction, finirJeu, finirCour, nouveauLieu, commencer, abandonner, finirLieu, accepter, renoncer, finirMission, depuis, choisir, nourrirTerre, EN_PLUS, HERBES, COUTS, a, paniers, obtenir, SAISONS, suivante, changerSaison, apresTravail, GRAINES, PLANTS, ETAPES, CASES, FROTTE, plier, deplier, lire, ecrire, charger, enregistrer };
+  const api = { ESPECES, PELAGES, accueillir, rencontrer, attentePetit, attendrePetit, ramasser, POSES, OBJETS, GAGNES, PHOTOS, IMAGE, DESSIN, LIEUX_PHOTO, CLE, CLE_ABIMEE, VERSION, PLACES, LONGUEUR_NOM, NOMS_PROPOSES, texte, vide, nouvelleFerme, nouveauPoulailler, nouveauPotager, nouveauxChamps, nouvelleEtable, nouveauPre, nouvelHiver, REPOS, attente, finirAtelier, gagner, solder, ranger, estMur, finirTravail, chargerBotte, reveiller, PRODUITS, LIEUX, PLEIN, stock, assez, recolter, retirer, compter, nouvelleCour: (f, n) => { f.cour = nouvelleCour(n); }, temps, changerTemps, garderCour, lireCour, finirConstruction, nouvelleConstruction, finirJeu, finirCour, nouveauLieu, commencer, abandonner, finirLieu, accepter, renoncer, finirMission, depuis, commander, servir, finirCommande, renoncerCommande, remplacerCommande, SEMIS, plusRecente, placer, retirerElement, acheterVillage, commencerBonnet, abandonnerBonnet, finirBonnet, garderBonnet, porter, finirPaire, garderPaire, verifierVue, verifierPaire, rend, choisir, nourrirTerre, EN_PLUS, HERBES, COUTS, a, paniers, obtenir, SAISONS, suivante, changerSaison, apresTravail, GRAINES, PLANTS, ETAPES, CASES, FROTTE, plier, deplier, lire, ecrire, charger, enregistrer };
   racine.Sauvegarde = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

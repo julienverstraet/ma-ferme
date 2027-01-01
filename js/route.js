@@ -51,6 +51,8 @@
 
   function ecran(jeu) {
     const f = jeu.ferme, saison = f.saison === 'ete' ? '' : '-' + f.saison;
+    /* Une route du marché du village (js/village.js) : gardée à part, elle n'écrase jamais la livraison classique. Les caisses sont déjà rangées, comme sur le plan. */
+    const projet = jeu.but && jeu.but.projet === 'village' && f.projets.village.cours && f.projets.village.cours.etape === 'route' ? f.projets.village.cours : null;
     let vivant = true, dest = null, phase = 'choix', m = null, arriere = false, doigt = null, cible = null, trame = 0, temps = 0, dernier = 0, panneau = null, compris = false, herbe = 0, arrive = false, mode = 'conduire', ligne = null, passes = 0, question = null, derriere = true;
     const charges = Array(NOMBRE).fill('sol'), fleches = new Set(), poussieres = [];      // sol : par terre, remorque, main, arrive
     const plusTard = (fn, ms) => setTimeout(() => { if (vivant) fn(); }, ms);
@@ -58,7 +60,7 @@
     const zone = h('button.zone.terrain', { type: 'button', 'aria-label': 'La route. Flèche du haut pour avancer, du bas pour reculer, gauche et droite pour tourner.', onpointerdown: debut, onpointermove: suivre, onpointerup: fin, onpointercancel: fin, onlostpointercapture: fin });
     const decor = h('div.decor', {}, window.Interface.image(`images/decors/4x3/route${saison}.webp`, 'La route de la ferme : un chemin mène au moulin, au marché et à l’étable'), zone, vehicules, effets);
     const consigne = A.consigne(), bandeau = h('div.bandeau.but');
-    const e = h('section.ecran.scene.atelier.aux-champs', {}, decor, h('header.haut', {}, jeu.retour, consigne, h('button.pastille.droite', { type: 'button', onclick: () => choisir() }, icone('remorque'), 'Livraisons')), bandeau);
+    const e = h('section.ecran.scene.atelier.aux-champs', {}, decor, h('header.haut', {}, jeu.retour, consigne, projet ? h('button.pastille.droite', { type: 'button', onclick: () => { lever(); question = null; mode = mode === 'suivre' ? 'conduire' : 'suivre'; window.Sons.jouer('poser'); garder(); afficher(); } }) : h('button.pastille.droite', { type: 'button', onclick: () => choisir() }, icone('remorque'), 'Livraisons')), bandeau);
     const main = A.main(decor, f.avatar, .15), moteur = G.creer(vehicules, CAM); let secours = null;
     const sens = [['Avant', 'avancer', false], ['Arrière', 'reculer', true]].map(([nom, ic, r]) => h('button.pastille.sens', { type: 'button', 'aria-pressed': 'false', onclick: () => { lever(); arriere = r; afficher(); zone.focus({ preventScroll: true }); } }, trace(ic), nom));
     const poste = h('div.poste', { role: 'group', 'aria-label': 'Sens de la marche' }, sens); e.append(poste);
@@ -68,7 +70,7 @@
       const im = icone('paille'), b = h('button.zone.caisse', { type: 'button', style: { zIndex: 907 }, onclick: () => bouger(i) }, im); decor.append(b); return { b, im };
     });
     /* Place d'une caisse sur le plateau de la remorque. */
-    const surPlateau = (i) => { const c = Math.cos(m.b), s = Math.sin(m.b), hx = m.x - Math.cos(m.a) * E.attache, hy = m.y - Math.sin(m.a) * E.attache, u = (-E.crochet - 1.75 + i * 1.75) * E.remorque; return image2(hx + c * u, hy + s * u, 1.55); };
+    const surPlateau = (i) => { const pile = projet && projet.niveau === 2 && i === 1, k = pile ? 1.62 : i, c = Math.cos(m.b), s = Math.sin(m.b), hx = m.x - Math.cos(m.a) * E.attache, hy = m.y - Math.sin(m.a) * E.attache, u = (-E.crochet - 1.75 + k * 1.75) * E.remorque; return image2(hx + c * u, hy + s * u, pile ? 2.5 : 1.55); };
     const auSol = (i) => image2(...CAISSES[i], .5);
     /* Où l'on décharge : la rangée la plus éloignée du tracteur et de sa remorque, là où ils se sont arrêtés. Elle ne change plus ensuite. */
     let rangee = null; const livree = (i) => { if (!rangee) rangee = choisirRangee(dest, m); return image2(...rangee[i], .5); };
@@ -79,7 +81,7 @@
     function bouger(i) {
       const but = phase === 'charger' && charges[i] === 'sol' ? 'remorque' : phase === 'decharger' && charges[i] === 'remorque' ? 'arrive' : null;
       if (!but) return;
-      const de = charges[i] === 'sol' ? auSol(i) : surPlateau(i), a = but === 'remorque' ? surPlateau(i) : livree(i), objet = { src: `images/icones/${dest.objet}.png`, l: 1.75 * a.m, ax: .5, ay: .3 };
+      const de = charges[i] === 'sol' ? auSol(i) : surPlateau(i), a = but === 'remorque' ? surPlateau(i) : livree(i), objet = { src: window.Interface.cheminIcone(dest.objet), l: 1.75 * a.m, ax: .5, ay: .3 };
       charges[i] = 'main'; caisses[i].b.classList.add('cachee');
       main.faire([{ x: de.x, y: de.y - .02, pose: 'ouverte', objet: null, duree: 380 }, { x: de.x, y: de.y - .05, objet, duree: 200 }, { x: a.x, y: a.y - .06, duree: 520 }, { x: a.x, y: a.y - .015, duree: 180, fait: () => {
         charges[i] = but; caisses[i].b.classList.remove('cachee'); window.Sons.jouer('poser');
@@ -100,13 +102,21 @@
     /* La livraison en cours est gardée : on la retrouve au même endroit. */
     const cle = () => Object.keys(DESTS).find((n) => DESTS[n] === dest);
     function garder() {
+      if (projet) { if (m && phase === 'conduire') projet.route = { dest: 'marche', phase, mode, charges: [true, true, true], m: [m.x, m.y, m.a, m.b].map((v) => Math.round(v * 1e3) / 1e3) }; jeu.enregistrer(); return; }
       if (dest && m && ['charger', 'conduire', 'decharger'].includes(phase === 'arreter' ? 'decharger' : phase)) f.route = { dest: cle(), phase: phase === 'arreter' ? 'decharger' : phase, mode, charges: charges.map((c) => (phase === 'charger' ? c === 'remorque' : phase === 'conduire' ? true : c === 'arrive')), m: [m.x, m.y, m.a, m.b].map((v) => Math.round(v * 1e3) / 1e3) };
       else f.route = null;
       jeu.enregistrer();
     }
     function reprendre() {
-      const r = f.route; dest = DESTS[r.dest]; rangee = null; mode = r.mode; phase = r.phase; r.charges.forEach((c, i) => { charges[i] = phase === 'charger' ? (c ? 'remorque' : 'sol') : phase === 'conduire' ? 'remorque' : c ? 'arrive' : 'remorque'; });
-      m = C.nouveau(r.m[0], r.m[1], r.m[2]); m.b = r.m[3]; ligne = trajet(r.dest); passes = CARREFOURS.filter((c) => m.x > c.x + 1).length; for (const c of caisses) c.im.src = `images/icones/${dest.objet}.png`; if (panneau) panneau.remove(); panneau = null; afficher();
+      const r = projet ? projet.route || { dest: 'marche', phase: 'conduire', mode: 'conduire', charges: [true, true, true], m: [...DEPART, .1] } : f.route; dest = DESTS[r.dest]; rangee = null; mode = r.mode; phase = r.phase; r.charges.forEach((c, i) => { charges[i] = phase === 'charger' ? (c ? 'remorque' : 'sol') : phase === 'conduire' ? 'remorque' : c ? 'arrive' : 'remorque'; });
+      m = C.nouveau(r.m[0], r.m[1], r.m[2]); m.b = r.m[3]; ligne = trajet(r.dest); passes = CARREFOURS.filter((c) => m.x > c.x + 1).length; caisses.forEach((c, i) => { c.im.src = projet ? caisseDuPlan(i) : window.Interface.cheminIcone(dest.objet); c.b.classList.toggle('du-village', Boolean(projet)); }); if (panneau) panneau.remove(); panneau = null; afficher();
+    }
+    /* Le fond de la remorque est devant, la porte derrière : même rangement que sur le plan. */
+    const caisseDuPlan = (i) => { const x = projet.plan[projet.niveau === 2 ? [1, 2, 0][i] : 2 - i]; return `images/village/caisse-${window.Projets.IDEES[projet.id].caisses[x].image}.webp`; };
+    /* Au village, les caisses sont posées devant l'étal : la suite est dans js/village.js. Rien n'est vendu ici. */
+    function auVillage() {
+      phase = 'arreter'; lever(); afficher(); consigne.dire('On est arrivés au village !'); window.Sons.jouer('juste');
+      plusTard(() => { const r = jeu.valider((g) => { const c = g.projets.village.cours; if (!c || c.etape !== 'route') return false; c.etape = 'installer'; c.route = null; window.Sauvegarde.compter(g, 'livrer-marche'); return true; }); if (r !== 'perime') jeu.aller('village'); }, 900);
     }
     function quiConduit() {
       const texte = 'Qui conduit le tracteur ?';
@@ -133,7 +143,7 @@
     }
     function partir(id) {
       window.Voix.arreter(); panneau.remove(); panneau = null; dest = DESTS[id]; rangee = null; mode = 'conduire'; ligne = trajet(id); passes = 0; question = null; phase = 'charger'; arriere = false; compris = false; charges.fill('sol'); m = C.nouveau(...DEPART); m.b = 0;
-      for (const c of caisses) { c.im.src = `images/icones/${dest.objet}.png`; } garder(); afficher();
+      for (const c of caisses) { c.im.src = window.Interface.cheminIcone(dest.objet); } garder(); afficher();
     }
 
     /* --- Conduite : le doigt devant le tracteur, comme aux champs --- */
@@ -163,7 +173,7 @@
         const c = Math.cos(m.b), s = Math.sin(m.b), u = -(E.crochet + 3.6) * E.remorque, v = (Math.random() < .5 ? -1 : 1) * .7;
         poussieres.push({ x: m.x - Math.cos(m.a) * E.attache + c * u - s * v, y: m.y - Math.sin(m.a) * E.attache + s * u + c * v, t: .8 });
       }
-      if (roule() && Math.hypot(m.x - dest.x, m.y - dest.y) < 1.7) { lever(); phase = 'arreter'; garder(); afficher(); plusTard(() => { phase = 'decharger'; afficher(); }, 700); }
+      if (roule() && Math.hypot(m.x - dest.x, m.y - dest.y) < 1.7) { if (projet) { auVillage(); return; } lever(); phase = 'arreter'; garder(); afficher(); plusTard(() => { phase = 'decharger'; afficher(); }, 700); }
     }
     function dessinerEngin(dt) {
       const plat = !moteur || moteur.perdu;
@@ -203,7 +213,8 @@
     const souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
     function afficher() {
       zone.classList.toggle('actif', roule()); zone.tabIndex = roule() ? 0 : -1; poste.hidden = !roule() || mode === 'suivre'; for (const { b, k } of panneaux) { b.disabled = question !== k; b.classList.toggle('demande', question === k); b.hidden = mode === 'suivre' && k < passes; b.classList.toggle('plus-loin', phase === 'conduire' && k > passes); } sens.forEach((b, i) => b.setAttribute('aria-pressed', String(arriere === Boolean(i)))); bandeau.hidden = !dest;
-      if (dest) bandeau.replaceChildren(icone(dest.icone), h('span', {}, h('b', {}, dest.nom), h('small', {}, `Porter ${quoi()}`)));
+      if (dest) bandeau.replaceChildren(icone(dest.icone), h('span', {}, h('b', {}, dest.nom), h('small', {}, projet ? window.Projets.IDEES[projet.id].nom : `Porter ${quoi()}`)));
+      if (projet) e.querySelector('.haut > .droite').replaceChildren(trace(mode === 'suivre' ? 'avancer' : 'route'), mode === 'suivre' ? 'Je conduis' : 'Accompagne-moi');
       caisses.forEach(({ b }, i) => { const oui = (phase === 'charger' && charges[i] === 'sol') || (phase === 'decharger' && charges[i] === 'remorque'); b.disabled = !oui; b.classList.toggle('brille', oui); b.style.display = dest ? '' : 'none'; b.setAttribute('aria-label', `${phase === 'charger' ? 'Charger' : 'Décharger'}, numéro ${i + 1}`); });
       if (!dest) { consigne.dire('Choisis ce que tu veux transporter.'); main.montrer(null); return; }
       const texte = phase === 'charger' ? `Pose ${dest.charge} sur la remorque.` : phase === 'choisir' ? 'Tout est chargé. En route !' : phase === 'conduire' && mode === 'suivre' ? (question === null ? (passes > (dest === DESTS.etable ? 0 : 1) ? `C’est le bon chemin ! On va ${dest.ici}.` : 'Regarde la route. Un panneau arrive bientôt.') : `Lis les panneaux. Lequel va ${dest.ici} ?`) : phase === 'conduire' ? (herbe > .6 ? 'L’herbe est molle ! Reviens sur le chemin.' : arriere && !derriere ? 'Avance d’abord : il n’y a pas de place derrière.' : compris && !arriere ? `Suis le chemin pour aller ${dest.ici}.` : `Garde ${souris ? 'le clic' : 'le doigt'} ${arriere ? 'derrière la remorque' : 'devant le tracteur'}.`) : phase === 'fini' ? merci() : `Tu es arrivé ! Décharge ${dest.charge}.`;
@@ -213,10 +224,11 @@
       main.montrer([{ x: de.x, y: de.y - .02, pose: 'ouverte', objet: null, duree: 500 }, { x: a.x, y: a.y - .03, duree: 900 }]);
     }
     trame = requestAnimationFrame(boucle); plusTard(() => {
+      if (projet) { reprendre(); zone.focus({ preventScroll: true }); return; }
       if (!f.route) { choisir(); return; } const d = DESTS[f.route.dest], texte = `Tu portais ${d.quoi} ${d.ici}.`;
       ouvrir('Ta livraison t’attend', texte, [h('p.question', {}, texte)], [bouton('Autre livraison', 'route', () => { f.route = null; jeu.enregistrer(); choisir(); }, '.doux'), bouton('Continuer', 'jouer', reprendre, '.premier')]);
     }, 0);
-    e.quitter = () => { if (phase === 'conduire' || phase === 'arreter') garder(); vivant = false; cancelAnimationFrame(trame); observateur.disconnect(); main.quitter(); document.removeEventListener('keydown', appui); document.removeEventListener('keyup', relache); window.removeEventListener('blur', partirDuJeu); };
+    e.quitter = () => { if (phase === 'conduire' || phase === 'arreter') garder(); vivant = false; if (moteur) moteur.fermer(); cancelAnimationFrame(trame); observateur.disconnect(); main.quitter(); document.removeEventListener('keydown', appui); document.removeEventListener('keyup', relache); window.removeEventListener('blur', partirDuJeu); };
     e.essai = { get m() { return m; }, get phase() { return phase; }, charges, partir, bouger, viser: (x, y) => { cible = { x, y }; } };      // pour les essais automatiques
     return e;
   }

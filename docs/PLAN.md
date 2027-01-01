@@ -230,6 +230,15 @@ Ensuite viennent les [extensions](Ma-ferme-Extensions-Claude-Code.md) proposées
 
 Version 13, à la demande de Julien le 1er janvier 2027 : entrer dans la maison et y jouer (mémoire, puzzle, mots, trois en ligne, en quatre niveaux), dix enquêtes de difficulté croissante, 48 missions, de nouvelles surprises à gagner.
 
+Version 14, à la demande de Julien le 1er janvier 2027, d'après le [cahier de Codex](CAHIER-CHARGES-13-1-SUITE-CLAUDE.md) : une suite pour l'enfant qui a tout obtenu.
+
+- **Le marché du village** : choisir une commande qui peut se faire, préparer les produits, ranger la remorque, installer et servir. L'étal garde sa décoration.
+- **De la laine au bonnet** : trier, filer, tricoter un motif, puis le porter. Sans laine, le voisin en prête pour s'entraîner.
+- **L'album vivant** : garder une vue, changer quelque chose, retrouver la différence.
+- **La fête de la ferme**, de temps en temps, et trois nouvelles enquêtes.
+
+Aucun de ces projets n'est obligatoire, et chacun se reprend où on l'avait laissé.
+
 Écart avec le cahier : Codex conseille de commencer sans contour ni main. Julien les a demandés, donc « Montre-moi » reste le réglage de départ.
 
 ## Partage du travail avec Codex

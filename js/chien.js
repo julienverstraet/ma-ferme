@@ -139,7 +139,7 @@
     const observateur = new ResizeObserver(() => { W = decor.clientWidth; Ht = decor.clientHeight; res = Math.min(2, (devicePixelRatio || 1) * 1.5); for (const v of [toile, effets, secours]) if (v) { v.width = W * res; v.height = Ht * res; } });
     observateur.observe(decor); trame = requestAnimationFrame(boucle);
     if (e.fini) { phase = 'fini'; troupe.length || (troupe = preparer()); troupe.forEach((m) => { m.dedans = true; m.x = 6 + m.i; m.y = 3 + m.i * 2; }); ouvert = veut = 0; plusTard(() => (Object.hasOwn(f.dues, 'chien') ? decouverte() : bilan()), 600); } else if (phase === 'choix') plusTard(choisir, 0);
-    maj(); el.quitter = () => { vivant = false; cancelAnimationFrame(trame); observateur.disconnect(); if (phase === 'garder') garder(); }; el.essai = { c, e, get troupe() { return troupe; }, get phase() { return phase; }, rassembler };
+    maj(); el.quitter = () => { vivant = false; if (moteur) moteur.fermer(); cancelAnimationFrame(trame); observateur.disconnect(); if (phase === 'garder') garder(); }; el.essai = { c, e, get troupe() { return troupe; }, get phase() { return phase; }, rassembler };
     return el;
   }
 

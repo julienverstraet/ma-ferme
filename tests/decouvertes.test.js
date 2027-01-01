@@ -26,6 +26,7 @@ test('aucune découverte ne revient avant la fin de la série', () => {
 });
 
 test('les plantes du potager et celles de la sauvegarde ont le même nombre de plants et d’étapes', () => {
+  window.Sauvegarde = require('../js/sauvegarde.js');
   for (const f of ['morceaux', 'potager']) new Function('window', fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8'))(window);
   const { PLANTS } = require('../js/sauvegarde.js');
   const vues = Object.fromEntries(Object.entries(window.Potager.PLANTES).map(([id, p]) => [id, [p.grille[0] * p.grille[1], p.stades.length]]));

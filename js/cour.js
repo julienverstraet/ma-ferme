@@ -133,7 +133,7 @@
     const observateur = new ResizeObserver(() => { W = decor.clientWidth; H = decor.clientHeight; r = Math.min(2, (devicePixelRatio || 1) * 1.5); for (const v of [vehicules, effets, secours]) if (v) { v.width = W * r; v.height = H * r; } });
     observateur.observe(decor); trame = requestAnimationFrame(boucle); afficher();
     if (e.rangees.every(Boolean)) plusTard(() => (Object.hasOwn(f.dues, 'cour') ? decouverte() : bilan()), 300);
-    el.quitter = () => { if (sale) garder(); vivant = false; cancelAnimationFrame(trame); observateur.disconnect(); window.Sons.lacher('moteur'); document.removeEventListener('keydown', appui); document.removeEventListener('keyup', relache); window.removeEventListener('blur', partir); document.removeEventListener('visibilitychange', partir); };
+    el.quitter = () => { if (sale) garder(); vivant = false; if (moteur) moteur.fermer(); cancelAnimationFrame(trame); observateur.disconnect(); window.Sons.lacher('moteur'); document.removeEventListener('keydown', appui); document.removeEventListener('keyup', relache); window.removeEventListener('blur', partir); document.removeEventListener('visibilitychange', partir); };
     el.essai = { e, etat };      // pour les essais automatiques
     return el;
   }

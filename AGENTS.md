@@ -45,6 +45,9 @@ Jeu calme pour un enfant de 6 ans qui lit déjà. Répondre à Julien en frança
 - Un outil agit par son bout visible : `TENUS` dans `js/atelier.js`, et `bout: true` dans les étapes de la main.
 - Un travail suit toujours le même ordre : la consigne nomme l'objet, il brille, l'enfant le prend, la cible brille, l'enfant agit. Un atelier fini passe par `finirAtelier()` et se repose (`REPOS`) ; le potager, les champs et l'hiver passent par `gagner()`, puis `solder()` après la découverte. Le message de fin passe par `repos()` : court, à fermer, et l'enfant peut rester regarder.
 - Maison : `js/jeux.js` calcule les quatre jeux (fonctions pures, testées), `js/maison.js` dessine la pièce et les jeux. Un jeu fini passe par `finirJeu()` et donne un panier.
+- Mes projets : `js/projets.js` ne contient que des règles (recettes, commandes, chargements, motifs, différences), sans lire la page ni modifier la ferme. Débits et gains : seulement dans `js/sauvegarde.js` (`commander()`, `servir()`, `acheterVillage()`, `commencerBonnet()`, `finirBonnet()`, `finirPaire()`), avec le numéro de la réalisation. Dernier geste : `jeu.valider(fn)`, qui relit la ferme avant d'écrire et répond « oui », « non », « echec » ou « perime ». Écrans : `js/mes-projets.js`, `js/village.js`, `js/tricot.js`, `js/bonnet.js`, `js/paires.js`, `js/fete.js`. `js/village-morceaux.js`, `js/tricot-donnees.js` et `js/debout-donnees.js` sont écrits par des scripts.
+- Chien et chat debout : `js/debout.js`, une seule toile 2D ; les os gardent leur longueur et chaque patte son appui. Placé par `js/parcours.js`, qui garde l'ancien échange court en mouvement réduit.
+- Icônes : `icone(nom)` ou `cheminIcone(nom)` (`js/interface.js`), jamais un chemin écrit à la main. Les `d-`, `l-` et `e-` sont en WebP.
 - Enquêtes : règles et indices dans `js/mysteres.js`, outils (grille des suspects, loupe, comptage) dans `js/enquetes-plus.js`.
 - Lancement : `index.html` montre « La ferme arrive… » jusqu'au premier `afficher()`. Les gros fichiers (pièces 3D, images des animaux, sons) arrivent ensuite, un par un, par `js/suite.js` : un lieu qui en a besoin est noté dans `BESOINS` et montre un écran d'attente. Un nouveau gros fichier va dans cette liste, jamais dans `index.html` : les scripts du premier écran restent sous 1,35 Mo (`tests/depart.test.js`). Ne jamais laisser `#jeu` vide.
 - Mise à jour : `window.MiseAJour` (`js/plein-ecran.js`) suit la nouvelle édition ; `mettreAJour()` (`js/jeu.js`) recharge le jeu à l'accueil seulement, jamais pendant un travail.
@@ -111,7 +114,11 @@ python3 outils/blender/reprendre_objets.py rendus . poulailler objets-poulailler
 python3 outils/blender/preparer_maison.py textures /tmp/tex ; python outils/blender/jeu_maison.py rendus 1600 48 ; python3 outils/blender/preparer_maison.py rendus   # la pièce de la maison
 python outils/blender/jeu_table.py rendus 1600 48                 # la table des jeux, à convertir en images/decors/4x3/table.webp
 python outils/blender/jeu_amenagement.py rendus 1600 48           # objets à poser et à gagner (formes dans objets_gagnes.py), puis preparer_amenagement.py
-python outils/blender/jeu_enquetes.py .                           # indices des enquêtes, images/icones/e-*.png
+python outils/blender/jeu_enquetes.py .                           # indices des enquêtes, images/icones/e-*
+python outils/blender/jeu_village.py rendus_village 1600 48 ; python outils/blender/jeu_caisses.py rendus_caisses 1600 48 ; python3 outils/blender/preparer_village.py rendus_village rendus_caisses   # le village, l'étal, les caisses
+python outils/blender/jeu_bonnet.py rendus_bonnet ; python3 outils/blender/preparer_bonnet.py rendus_bonnet ; python3 outils/blender/preparer_laine.py   # les bonnets, dans cet ordre
+python3 outils/blender/preparer_debout.py docs/animaux-realistes .      # le chien et le chat debout, sept pelages
+python3 outils/alleger_icones.py                                 # toujours après un script qui dessine des icônes d-, l- ou e-
 python3 outils/blender/preparer_ballon.py . ; python3 outils/blender/preparer_cartes_missions.py ; python3 outils/blender/effacer_carres.py
 python outils/blender/jeu_poulailler.py rendus 1600 56 fond       # le décor du poulailler, sans panier
 ```

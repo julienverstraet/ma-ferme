@@ -33,3 +33,8 @@ test('le mouvement d’oreille s’éteint et la mastication entre progressiveme
   assert.equal(doux(.5), .5);
   assert.equal(doux(1.5), 1);
 });
+
+test('le chien et le chat debout : un os plié garde sa longueur, où que soit la patte', () => {
+  const { plier, CORPS } = require('../js/debout.js');
+  for (const c of Object.values(CORPS)) for (const p of [c.avant, c.arriere]) { const [l1, l2] = p[1]; for (let x = -400; x <= 400; x += 50) for (let y = -50; y <= 400; y += 50) { if (!x && !y) continue; const { genou, bout } = plier([0, 0], [x, y], l1, l2, p[3]); assert.ok(Math.abs(Math.hypot(...genou) - l1) < .01); assert.ok(Math.abs(Math.hypot(bout[0] - genou[0], bout[1] - genou[1]) - l2) < .01); } }
+});

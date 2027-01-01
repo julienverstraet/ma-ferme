@@ -162,5 +162,43 @@
     L.Q = Q; L.ouvrirCoffre = ouvrir; L.chiffres = chiffres; L.pret(); return el;
   }
 
-  window.EnquetesPlus = { fiche, GENRES: { suspects, cachette, message, plan, coffre } };
+  /* --- Retrouver la bonne --- Trois témoins donnent chacun un indice ; on compare ensuite quatre choses qui se ressemblent. */
+  const TEINTES = { rouge: ['#c9362c', 'etoile'], bleu: ['#3c6fb0', 'lune'], jaune: ['#e9b42c', 'soleil'], vert: ['#5b9a4a', 'feuille'] };
+  const DESSINER = {
+    etal: (c) => h('div.mini-etal', {}, h('div.toit', {}), h('div.produits', {}, c.objets.map(icone)), h('div.nappe', { style: { background: TEINTES[c.nappe][0] } }, [0, 1, 2].map(() => trace(TEINTES[c.nappe][1])))),
+    caisse: (c) => h('div.mini-etagere', {}, c.objets.map((x) => h('div', {}, icone(x)))),
+    bonnet: (c) => h('div.mini-bonnet', {}, h('i', {}), [...c.bandes].reverse().map((b) => h('div', { style: { background: TEINTES[b][0] } }, [0, 1, 2, 3].map(() => trace(TEINTES[b][1]))))),
+  };
+  const NOM_TEMOIN = { 'chien-brun': 'Le chien', 'chien-noir': 'Le chien', 'chat-gris': 'Le chat', 'chat-roux': 'Le chat', oie: 'L’oie', poule: 'La poule', mouton: 'Le mouton', canard: 'Le canard', lapin: 'Le lapin' };
+  function trouver(jeu, k) {
+    const L = socle(jeu, k, k.saisons ? deSaison(jeu.ferme, k.decor) : `images/decors/4x3/${k.decor}.webp`, k.alt), { e, el } = L, Q = M.trouver(k, L.t), barres = new Set(), vus = () => Q.indices.filter((d) => e.vus.includes(d.id));
+    const carnet = h('div.indices', { role: 'group', 'aria-label': 'Tes indices' }), savoir = bouton(k.quoi, 'loupe', tableau, '.principal'); el.append(carnet, h('div.poste', {}, savoir));
+    const zones = k.temoins.map(([ic, x, y], i) => { L.poser(ic, x, y - .08, .15); return L.zone(x, y - .08, .16, .22, `${NOM_TEMOIN[ic]} a vu quelque chose`, () => regarder(i)); });
+    function regarder(i) {
+      const d = Q.indices[i], [ic] = k.temoins[i], titre = `${NOM_TEMOIN[ic]} raconte`; if (L.trouve(d.id)) window.Sons.jouer('juste'); else window.Sons.jouer('prendre', .5); L.avis = '';
+      L.ouvrir('.loupe', titre, `${titre}. ${d.texte}`, [h('div.vu', {}, icone(ic)), h('p.question', {}, `« ${d.texte} »`), h('div.rangee.fin', {}, bouton('Ranger l’indice', 'ok', L.fermer, '.premier'))], false);
+    }
+    function tableau() {
+      if (L.occupe || L.panneau || vus().length < 2) return; L.avis = '';
+      const cartes = Q.choix.map((c, i) => {
+        const carte = h('div.suspect', {}), barrer = h('button.pastille', { type: 'button' }), oui = h('button.bouton.principal', { type: 'button', 'aria-label': `C’est le numéro ${i + 1}`, onclick: () => verdict(i) }, 'C’est ça !');
+        const voir = () => { const non = barres.has(i); carte.classList.toggle('barre', non); barrer.replaceChildren(trace(non ? 'retourner' : 'fermer'), non ? 'Remettre' : 'Pas ça'); oui.hidden = non; };
+        barrer.onclick = () => { if (!barres.delete(i)) barres.add(i); window.Sons.jouer('poser', .5); voir(); }; carte.append(DESSINER[k.sorte](c), barrer, oui); voir(); return carte;
+      });
+      L.ouvrir('.tableau.choisir-un', 'Une seule va avec tous les indices', vus().map((d) => d.texte).join(' '), [h('ul.rappels', {}, vus().map((d) => h('li', {}, icone(k.temoins[Q.indices.indexOf(d)][0]), h('span', {}, d.texte)))), h('div.suspects-grille', { style: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' } }, cartes)]);
+    }
+    function verdict(i) {
+      const V = vus(), faux = V.find((d) => !d.va(Q.choix[i])), reste = Q.choix.filter((c) => V.every((d) => d.va(c)));
+      if (faux || reste.length > 1) { if (faux) barres.add(i); L.fermer(); L.avis = faux ? `Pas celle-là. Relis : « ${faux.texte} »`.replace('celle-là', k.sorte === 'caisse' ? 'celle-là' : 'celui-là') : 'C’est possible, mais pas encore sûr. Il te manque un indice !'; window.Sons.jouer('prendre', .5); L.maj(); return; }
+      L.fermer(); const g = h('div.trouvaille', {}, DESSINER[k.sorte](Q.choix[i])); L.decor.append(g); L.reussir(k.trouve);
+    }
+    L.maj = () => {
+      const n = vus().length; zones.forEach((b, i) => { b.disabled = L.occupe || Boolean(L.panneau); const vu = e.vus.includes(Q.indices[i].id); b.classList.toggle('vu', vu); b.classList.toggle('brille', !L.occupe && !vu && L.f.aide === 'apprenti'); });
+      savoir.hidden = carnet.hidden = L.occupe; savoir.disabled = n < 2; carnet.replaceChildren(...Q.indices.map((d, i) => (e.vus.includes(d.id) ? h('button.pastille.indice-garde', { type: 'button', 'aria-label': `Revoir ce que dit ${NOM_TEMOIN[k.temoins[i][0]].toLowerCase()}`, onclick: () => { if (!L.panneau) regarder(i); } }, icone(k.temoins[i][0])) : h('span.pastille.indice-garde.vide', { 'aria-hidden': 'true' }, trace('loupe')))));
+      L.dire(n < 2 ? `${k.titre} ${n ? 'Écoute un autre témoin.' : 'Écoute les trois témoins.'}` : n < 3 ? `${n} indices sur 3. Continue, ou touche « ${k.quoi} ».` : `Tu as tous les indices ! Touche « ${k.quoi} ».`);
+    };
+    L.Q = Q; L.regarder = regarder; L.verdict = verdict; L.pret(); return el;
+  }
+
+  window.EnquetesPlus = { fiche, GENRES: { trouver, suspects, cachette, message, plan, coffre } };
 })();

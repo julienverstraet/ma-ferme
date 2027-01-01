@@ -73,12 +73,12 @@
     if (ferme) { const mot = A.repos(jeu, def.id, e, jeu.avecNoms(ferme)); e.quitter = () => mot.quitter(); return e; }
     const L = def.choix(f), question = valeur(def.question, f) || 'Que veux-tu préparer ?';
     const carte = (c) => {
-      const pret = S.assez(f, c.besoin), manque = Object.keys(c.besoin || {}).filter((k) => S.stock(f, k) < c.besoin[k]);
-      return h('button.champ-carte' + (c.conseil ? '.premier' : ''), { type: 'button', onclick: () => {
+      const pret = S.assez(f, c.besoin), plein = pret && Object.entries(c.gain || {}).find(([k, n]) => S.stock(f, k) + n > S.PLEIN), manque = Object.keys(c.besoin || {}).filter((k) => S.stock(f, k) < c.besoin[k]);
+      return h('button.champ-carte' + (c.conseil || (jeu.but && jeu.but.projet && jeu.but.produit === c.id) ? '.premier' : ''), { type: 'button', onclick: () => {
         if (c.refus) { dire(c.refus); return; }
         S.commencer(f, def.id, c.id, c.besoin); jeu.enregistrer(); jeu.rejouer();
       } }, icone(c.icone), h('b', {}, c.nom), c.besoin ? portions(f, c.besoin) : c.texte ? h('span', {}, c.texte) : null,
-      c.besoin ? h('small', {}, pret ? 'Tu as tout ce qu’il faut' : `Le voisin te prête ${window.Reserve.nommer(manque[0])}`) : null);
+      c.besoin ? h('small', {}, plein ? `Ta réserve est presque pleine : ${window.Reserve.compter(plein[0], S.stock(f, plein[0]))}` : pret ? 'Tu as tout ce qu’il faut' : `Le voisin te prête ${window.Reserve.nommer(manque[0])}`) : null);
     };
     const mot = h('p.question', { role: 'status' }, question), boutonSon = h('span', {}, ecouter(question, 'la question'));
     const dire = (t) => { mot.textContent = t; boutonSon.replaceChildren(ecouter(t, 'la phrase')); };
@@ -176,7 +176,7 @@
           if (!origine) return;
           const dx = (ev.clientX-origine[0])/decor.clientWidth, dy = (ev.clientY-origine[1])/decor.clientHeight;
           origine = null;
-          if (Math.hypot(dx,dy)>.03) lancer = { portee: borner(dx*.35,-.18,.128), hauteur: borner(.13-dy*.48,.06,.36) };
+          if (Math.hypot(dx,dy)>.03) lancer = { portee: borner(dx*.35,-.18,.128), hauteur: borner(.13-dy*.48,.06,.36), glisse: [dx, dy] };
         };
         q.zone.onpointercancel = () => { origine = lancer = null; };
       }
@@ -249,7 +249,7 @@
     }
     function toucher(c) {
       if (occupe) return;
-      const q = pour(c); if (!q) return;
+      const q = pour(c); if (!q) { if (jouets.has(c)) relancer(c); return; }
       const { id, s } = q; if (!avoir(id, s)) return;
       const val = lire(p, s); if (s.puise && c === s.puise.dans) c = s.cibles.length > 1 ? s.cibles[val.indexOf('0')] : s.cibles[0];
       const pt = cible[c].pt;
@@ -260,6 +260,10 @@
       p.e[s.id] = cocher(val, i);
       const envoi = s.jouet && { ...s.jouet, lancer };
       if (envoi) lancer = null;
+      if (envoi && coureur && (echange || envois.length)) {      // le jouet est encore en route : la relance est prête, et son endroit se voit
+        if (envois.length) { p.e[s.id] = val; envois[0].lancer = envoi.lancer || envois[0].lancer; } else { vu[s.id] = cocher(vu[s.id], i); jouer(envoi); reagir(s); }
+        marquer(); noter(); return;
+      }
       const etapesMain = geste(s, pt, () => { vu[s.id] = cocher(vu[s.id], i); window.Sons.jouer(s.son || (s.type === 'toucher' ? 'poser' : 'paille')); if (s.type === 'outil' && faite(p, s) && !vu[s.id].includes('0')) finOutil(s); afficherImages(); if (envoi) jouer(envoi); reagir(s); });
       if (s.type === 'poser') { prises.vider(); if (O[s.objet].revient) revenir(s.objet); }
       main.faire(etapesMain);
@@ -274,9 +278,43 @@
     if (ombreBalle) { ombreBalle.className = 'morceau visible'; ombreBalle.dataset.nom = 'ballon-ombre'; Object.assign(ombreBalle.style, place(M[rond].pos)); images[rond].before(ombreBalle); }
     function jouer({ piece, x, lancer }) {
       envois.push({ piece, x, lancer, t: 0, rang: voir.n('jouer') });
-      lueurs.eteindre();
+      lueurs.eteindre(); main.montrer(null);
+    }
+    /* Le chien et le chat se lèvent pour de vrai (js/debout.js). Sans mouvement demandé, l'échange reste une courte image avant et après. */
+    const coureur = (def.id === 'chat' || def.id === 'niche') && !calme() && window.Debout ? window.Debout.creer(decor, def.id, def.animaux(f, rec.id)[0].image.replace('bete-', ''), { z: 5 }) : null, COUSSIN = [def.id === 'chat' ? .49 : .46, .765];
+    /* Le corps est long : il contourne les bols d'assez loin, et reste sur les dalles. */
+    const BOLS = ['bol', 'gamelle'].filter((n) => P[n]).map((n) => ({ x0: P[n][0] - .24, x1: P[n][0] + .24, y0: .795, y1: P[n][1] + .05 })), DALLES = { x0: .14, x1: .86, y0: .76, y1: .925 };
+    const chemin = (a, b) => { if (b[0] < DALLES.x0 || b[0] > DALLES.x1 || b[1] > DALLES.y1 + .01) return null; const r = window.Chemins.trajet({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, BOLS, DALLES); return r && r.map((p) => [p.x, p.y]); };
+    const CIBLES = [[.58, .905], [.47, .915], [.64, .915]], auSol = ([x, y]) => { const r = .085, q = [borner(x, .24, .84), borner(y, .845, .925)]; for (const n of ['bol', 'gamelle']) if (P[n] && Math.abs(q[0] - P[n][0]) < r + .02 && q[1] < P[n][1] + .07) q[1] = Math.min(.925, P[n][1] + .075); return q; };
+    function viser(l, rang, depart) { if (l && l.cible) return auSol(l.cible); if (l && l.glisse) return auSol([depart[0] + Math.abs(l.glisse[0]) * 1.5 + .16, .90 + borner(l.glisse[1], -.06, .03)]); return CIBLES[rang % CIBLES.length]; }
+    /* Après le travail, on joue encore si l'on veut : rien ne se compte. Le dernier endroit montré remplace le précédent. */
+    let plaisir = 0; const marque = coureur && h('span.endroit', { 'aria-hidden': 'true', hidden: true }); if (marque) decor.append(marque);
+    function marquer() { const j = envois[0]; marque.hidden = !j; if (!j) return; const [x, y, l, k] = M[j.piece].pos, [u, v] = viser(j.lancer, j.rang, [x + l / 2, y + k]); marque.style.left = u * 100 + '%'; marque.style.top = v * 100 + '%'; }
+    /* Toucher le sol choisit l'endroit où lancer. */
+    if (coureur) decor.addEventListener('click', (ev) => {
+      if (ev.target.closest('button') || occupe || prises.tenu || (main.occupee && !echange)) return;
+      const r = decor.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height, s = courante(travail), piece = [...jouets][0];
+      if (y < .79 || !piece || !(fait('jouer') || (s && s.jouet))) return;
+      lancer = { cible: [x, y] }; toucher(piece);
+    });
+    function relancer(piece) { if (!coureur || occupe || prises.tenu || (main.occupee && !echange)) return; envois.length = 0; jouer({ piece, x: .4, lancer }); envois[0].rang = plaisir++; lancer = null; window.Sons.jouer('poser', .5); if (echange) marquer(); }
+    function courir(a, dt) {
+      if (!echange || (echange.e.libre && envois.length)) {
+        const leve = Boolean(echange), j = envois.shift(), [x, y, l, k] = M[j.piece].pos, chien = def.id === 'niche', rayon = chien ? l / 2 : .034, depart = chien ? [x + l / 2, y + k] : [P.pelote[0], P.pelote[1] + rayon * 4 / 3];
+        if (!repos && !prises.tenu) { consigne.dire(jeu.avecNoms(chien ? '{chien} court chercher le ballon !' : '{chat} joue avec la pelote !')); if (barre) barre.maj('jouer', fait, (id) => !libre(id)); }      // la consigne suit ce que l'enfant a choisi ; l'eau revient juste après
+        marquer(); if (!leve) { coureur.q.x = COUSSIN[0]; coureur.q.y = COUSSIN[1]; coureur.q.sale = a.sale ? a.sale.opacite * (voir.fait('brosser', 0) ? 0 : 1) : 0; }
+        echange = { ...j, depart, rayon, haut: 1, e: window.Debout.echanger(coureur, { depart, cible: viser(j.lancer, j.rang, depart), hauteur: (j.lancer && j.lancer.hauteur) || .2, coussin: COUSSIN, chemin, rayon, leve }) };
+      }
+      const j = echange, e = j.e, im = images[j.piece], [x, y, l, k] = M[j.piece].pos, avant = e.jouet.z; a.attention = .3; if (prises.tenu || (travail && travail !== 'jouer')) e.presser(); e.pas(dt); const b = e.jouet;
+      if (avant > 0 && b.z < .012 && j.haut) { j.haut = 0; if (!e.touche) window.Sons.jouer('poser', .28); } else if (b.z > .03) j.haut = 1; if (e.touche && !j.crie) { j.crie = true; crier(a, .45); }
+      const dx = b.x - j.depart[0], dy = b.y - b.z - j.depart[1]; im.style.transformOrigin = `${(j.depart[0] - x) / l * 100}% ${(j.depart[1] - j.rayon * 4 / 3 - y) / k * 100}%`; im.style.transform = `translate(${dx / l * 100}%,${dy / k * 100}%) rotate(${def.id === 'chat' ? b.tourne * .12 : b.tourne}deg)`;
+      if (ombreBalle) { ombreBalle.style.translate = `${dx / l * 100}% ${(b.y - j.depart[1]) / k * 100}%`; ombreBalle.style.opacity = String(borner(1 - b.z * 4, .15, 1)); }
+      const vu = coureur.q.vu; coureur.montrer(vu); coureur.dessiner(); a.corps.opacite = 1 - vu; if (a.sale) a.sale.ombre = 1 - vu; if (a.corps.sol) a.corps.sol.ombre = 1 - vu;
+      if (e.rendu && !j.rendu) { j.rendu = true; im.style.transform = ''; if (ombreBalle) ombreBalle.style.translate = ombreBalle.style.opacity = ''; if (!envois.length && !main.occupee) annoncer(); }
+      if (e.fini) { echange = null; a.corps.opacite = 1; if (a.sale) a.sale.ombre = 1; if (a.corps.sol) a.corps.sol.ombre = 1; coureur.montrer(0); coureur.dessiner(); }
     }
     function renvoyer(a, dt) {
+      if (coureur && coureur.pret()) { courir(a, dt); return; }
       if (!echange) echange = envois.shift();
       const j = echange, chat = def.id === 'chat', chien = def.id === 'niche', compagnon = chat || chien;
       const im = images[j.piece], [x, y, l, h] = M[j.piece].pos;
@@ -467,7 +505,7 @@
       afficherImages();
       const actifs = new Set(); for (const t of travaux) { const s = courante(t.id); if (s && s.cibles && !occupe) { for (const c of servent(s)) if (!partis.has(c) || !faite(p, s)) actifs.add(c); if (s.vers) actifs.add(s.vers); } }
       const en = courante(travail); passer.hidden = true;
-      for (const c of noms) { cible[c].zone.classList.toggle('cachee', !actifs.has(c)); cible[c].zone.style.zIndex = en && en.cibles && (en.cibles.includes(c) || en.vers === c) ? 906 : 901; }
+      for (const c of noms) { cible[c].zone.classList.toggle('cachee', !actifs.has(c) && !(coureur && jouets.has(c) && fait('jouer'))); cible[c].zone.style.zIndex = en && en.cibles && (en.cibles.includes(c) || en.vers === c) ? 906 : 901; }
       for (const m of Object.values(manivelles)) m.zone.classList.toggle('cachee', occupe || faite(p, m.s) || !T[m.s.travail].etapes.includes(m.s) || courante(m.s.travail) !== m.s);
       for (const g of Object.values(pousses)) g.zone.classList.toggle('cachee', occupe || courante(g.s.travail) !== g.s);
       for (const [k, b] of Object.entries(frottes)) b.zone.classList.toggle('actif', travail === E[k].travail && courante(travail) === E[k]);
@@ -476,7 +514,7 @@
     }
     /* Consigne, contours et suite : seulement quand la main a fini son geste. */
     function annoncer() {
-      if (echange || envois.length) return;
+      if ((echange && !echange.rendu) || envois.length) { if (prises.tenu && !repos) { consigne.dire(jeu.avecNoms(avis || phrase())); if (barre) barre.maj(travail, fait, (id) => !libre(id)); } return; }
       const s = courante(travail), tenu = logique(prises.tenu), actif = !occupe && s, pretes = actif && (!s.objet || tenu === s.objet);
       for (const cle of Object.keys(liste)) lueurs.montrer('o-' + cle, actif && s.objet === logique(cle) && tenu !== s.objet && (!cle.includes('#') || !pris(logique(cle), Number(cle.split('#')[1]))));
       const val = actif && lire(p, s);
@@ -662,7 +700,7 @@
     }
     trame = requestAnimationFrame(boucle);
 
-    e.quitter = () => { vivant = false; cancelAnimationFrame(trame); clearTimeout(minuteur); observateur.disconnect(); if (theatre) theatre.quitter(); main.quitter(); if (mot) mot.quitter(); };
+    e.quitter = () => { vivant = false; cancelAnimationFrame(trame); clearTimeout(minuteur); observateur.disconnect(); if (theatre) theatre.quitter(); if (coureur) coureur.quitter(); main.quitter(); if (mot) mot.quitter(); };
     e.essai = { avance, p, etapes, travaux, courante: () => courante(travail), cible, prises, main };      // pour les essais automatiques
     afficher();
     if (repos) { plusTard(() => { if (Object.hasOwn(f.dues, def.id)) decouverte(); else saluer(); }, 300); }

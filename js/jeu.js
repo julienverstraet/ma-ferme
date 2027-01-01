@@ -20,10 +20,29 @@
   function enregistrer(modifiee = true, tout = false) {
     if (brouillon) return;
     if (modifiee && ferme()) ferme().modifiee = new Date().toISOString();
-    if (!tout) relire();
+    if (!tout) { if (perime()) { signaler(); return false; } relire(); }
     sauvegardeOk = S.enregistrer(stock, etat); connu = lu();
-    if (ferme()) annoncer(window.Missions.nouvelles(ferme()));
+    if (ferme()) { annoncer(window.Missions.nouvelles(ferme())); rapporter(); }
     return sauvegardeOk;
+  }
+  /* Un autre onglet a changé la même ferme depuis notre dernière lecture : écrire maintenant effacerait son travail. On n'écrit rien, et l'on reprend la ferme enregistrée. */
+  function perime() {
+    const n = lu(); if (n === connu || !n || etat.active === null) return false;
+    const la = (t) => { try { return JSON.stringify(S.lire(t).fermes[etat.active]); } catch { return ''; } };
+    return la(n) !== la(connu);
+  }
+  let signale = null;
+  function signaler() {
+    if (signale && signale.isConnected) return; Voix.arreter(); const t = 'Tu as joué à cette ferme dans une autre fenêtre. On la reprend comme elle est là-bas.';
+    signale = h('dialog', { 'aria-label': 'Retrouver ma ferme' }, h('h2', {}, 'Ta ferme a changé'), h('p', {}, t), h('div.rangee', {}, ecouter(t, 'la phrase'), bouton('Retrouver ma ferme', 'jouer', () => { const d = signale; signale = null; d.close(); d.remove(); reprendre(); afficher(); })));
+    signale.addEventListener('cancel', (ev) => ev.preventDefault()); document.body.append(signale); signale.showModal();
+  }
+  /* Une validation qui compte (servir, acheter, prendre une laine) : tout s'écrit ensemble. Si l'appareil refuse, la ferme redevient ce qu'elle était.
+     Rend 'oui', 'non' (la règle a refusé), 'echec' (rien n'est écrit) ou 'perime' (autre fenêtre). */
+  function valider(fn) {
+    if (perime()) { signaler(); return 'perime'; }
+    const f = ferme(), avant = JSON.stringify(f); if (fn(f) === false) return 'non'; if (enregistrer()) return 'oui';
+    for (const k of Object.keys(f)) delete f[k]; Object.assign(f, JSON.parse(avant)); return 'echec';
   }
   /* Une petite étiquette dit qu'un objet rangé compte pour la mission. Elle s'efface seule et ne bloque rien. */
   let etiquette = null, fermeture = 0;
@@ -54,11 +73,29 @@
   /* ---------- Construction des écrans ---------- */
 
   const portrait = (id) => (id === 'chien' ? icone('chien-' + (ferme().chien.robe || 'noir')) : id === 'chat' ? icone('chat-' + (ferme().chat.robe || 'roux')) : image(`images/portraits/${id}.webp`));
-  const avatar = (n, classe) => image(`images/avatars/avatar${n}.webp`, '', classe);
+  /* Le fermier, avec le bonnet qu'il porte dans cette ferme. Sans bonnet, rien de plus n'est chargé. */
+  const avatar = (n, classe, f = null) => {
+    const im = image(`images/avatars/avatar${n}.webp`, '', classe), m = f && f.projets.bonnet.porte;
+    if (m) window.Suite.charger(['tricot-donnees', 'bonnet']).then(() => window.Bonnet.habiller(n, m)).then((u) => { im.src = u; }, () => { /* le chapeau de paille reste */ });
+    return im;
+  };
   const aller = (ecran) => { location.hash = ecran; };
   /* Le but d'une mission suit l'enfant jusque dans l'atelier : { ecran, mission, produit }. L'atelier montre le bon travail, et le retour ramène à la mission. */
   let but = null;
   const allerPour = (ecran, mission, produit) => { but = { ecran, mission, produit }; aller(ecran); };
+  /* Un projet envoie lui aussi dans un atelier, avec son propre retour : « Retour au goûter ». Une mission en cours n'est pas touchée. */
+  const AU_PROJET = { boulangerie: 'à la boulangerie', gouter: 'au goûter', jus: 'au bar à jus', piquenique: 'au pique-nique', cremerie: 'à la crèmerie', soupe: 'à la soupe' };
+  const ECRAN_PROJET = { village: 'village', bonnet: 'tricot', album: 'paires' };
+  function allerProjet(famille, ecran, produit) {
+    const f = ferme(), c = f.projets.village.cours, V = famille === 'village' && c; f.projets.vu = famille;
+    but = { ecran, projet: famille, produit, retour: ECRAN_PROJET[famille], nom: V ? window.Projets.IDEES[c.id].nom : famille === 'bonnet' ? 'Mon bonnet' : 'Mon album', long: V ? `Retour ${AU_PROJET[c.id]}` : famille === 'bonnet' ? 'Retour au bonnet' : 'Retour à l’album', icone: V ? 'l-marche' : famille === 'bonnet' ? 'pelote' : 'maison', avant: produit ? S.stock(f, produit) : 0, eu: false }; aller(ecran);
+  }
+  /* Le produit que l'on venait chercher est rangé : le retour vers le projet s'allume. */
+  function rapporter() {
+    if (!but || !but.projet || but.eu || !but.produit || S.stock(ferme(), but.produit) <= but.avant) return;
+    but.eu = true; const b = jeu.querySelector('.atelier .haut > .pastille'); if (b) b.classList.add('premier');
+  }
+  const retourBut = () => (but.mission ? retour('missions', 'Ma mission') : h('button.pastille' + (but.eu ? '.premier' : ''), { type: 'button', 'aria-label': but.long, onclick: () => aller(but.retour) }, trace('retour'), icone(but.icone), but.nom));
 
   /* {marguerite} -> nom choisi par l'enfant */
   const avecNoms = (phrase) => phrase.replace(/\{(\w+)\}/g, (_, id) => ferme().noms[id]);
@@ -69,7 +106,7 @@
   };
 
   const retour = (vers = 'ferme', texte = 'La ferme') =>
-    h('button.pastille', { type: 'button', onclick: () => aller(vers) }, trace('retour'), icone({ missions: 'l-missions', lieux: 'l-moulin' }[vers] || 'maison'), texte);
+    h('button.pastille', { type: 'button', onclick: () => aller(vers) }, trace('retour'), icone({ missions: 'l-missions', lieux: 'l-moulin', projets: 'l-marche' }[vers] || 'maison'), texte);
 
   function page(titre, corps, lien, action) {
     return h('section.ecran.page', {}, h('header.entete', {}, lien, h('h1', {}, titre), action), corps);
@@ -191,7 +228,7 @@
     points.push(...window.Petits.points(f)); const chat = window.Petits.chat(f);
     if (chat) points.push({ hote: chat.e, animal: 'chat', dire: () => { chat.parler(); return Recompenses.parler('chat'); } });
     const e = scene({ ...FERME, points, couches: [...window.Amenager.couches(f), ...Recompenses.surLaFerme(f), ...window.Petits.surLaFerme(f), ...compagnon(f), ...(chat ? [chat.e] : [])], decor: window.Saisons.decor(f.saison), alt: `Vue d’ensemble de la ferme : ${SAISONS[f.saison].toLowerCase()}` }, [
-      h('button.pastille', { type: 'button', 'aria-label': `${titreFerme(f, etat.active)} : changer mon fermier`, onclick: () => aller('fermier') }, avatar(f.avatar, 'tete'), titreFerme(f, etat.active)),
+      h('button.pastille', { type: 'button', 'aria-label': `${titreFerme(f, etat.active)} : changer mon fermier`, onclick: () => aller('fermier') }, avatar(f.avatar, 'tete', f), titreFerme(f, etat.active)),
       h('button.pastille.saison', { type: 'button', 'aria-label': `${SAISONS[f.saison]} : voir les saisons`, onclick: () => aller('saisons') }, trace(window.Saisons.INFOS[f.saison].trace), SAISONS[f.saison]),
       h('button.pastille.meteo', { type: 'button', 'aria-label': `${window.Meteo.TEMPS[window.Meteo.temps(f)].nom} : voir le temps qu’il fait`, onclick: () => aller('meteo') }, trace(window.Meteo.TEMPS[window.Meteo.temps(f)].trace)),
       pastillePaniers(f),
@@ -216,13 +253,15 @@
   let arrivee = false;
   function ecranSaisons() {
     const f = ferme(), suite = window.Saisons.INFOS[S.suivante(f.saison)];
-    const changer = () => demander('Passer à la saison suivante\u00a0?', `On passe ${suite.vers}. Tes plantes et tes animaux t’attendent, rien n’est perdu.`, 'C’est parti', 'jouer', () => { S.changerSaison(f); enregistrer(); arrivee = true; aller('ferme'); });
-    return page('Les saisons', window.Saisons.corps(f, changer), retour());
+    const changer = () => demander('Passer à la saison suivante\u00a0?', `On passe ${suite.vers}. Tes plantes et tes animaux t’attendent, rien n’est perdu.`, 'C’est parti', 'jouer', () => { S.changerSaison(f); enregistrer(); arrivee = true; aller(but && but.ecran === 'saisons' ? but.retour : 'ferme'); });
+    return page('Les saisons', window.Saisons.corps(f, changer), but && but.ecran === 'saisons' ? retourBut() : retour());
   }
 
   /* Les nouveaux lieux et les soins aux animaux gagnés (js/parcours.js), et la route des livraisons. */
   const LIEUX = Object.fromEntries(S.LIEUX.map((id) => [id, { ecran: (jeu) => window.Parcours.ecran(id, jeu), resume: (_, noms, f) => avecNoms(window.Parcours.resume(id, f)) }]));
-  const ATELIERS = { poulailler: window.Poulailler, potager: window.Potager, champs: window.Champs, etable: window.Etable, pre: window.Pre, ...LIEUX, route: window.Route, chat: { ...LIEUX.chat, ecran: window.Petits.ecranChat }, cour: window.Cour, tuyaux: window.Construire.tuyaux, enclos: window.Construire.enclos, remorque: window.Remorque, chien: window.Chien, enquetes: window.Enquetes, amenager: window.Amenager, ...window.Maison.JEUX };
+  const ATELIERS = { poulailler: window.Poulailler, potager: window.Potager, champs: window.Champs, etable: window.Etable, pre: window.Pre, ...LIEUX, route: window.Route, chat: { ...LIEUX.chat, ecran: window.Petits.ecranChat }, cour: window.Cour, tuyaux: window.Construire.tuyaux, enclos: window.Construire.enclos, remorque: window.Remorque, chien: window.Chien, enquetes: window.Enquetes, amenager: window.Amenager, ...window.Maison.JEUX,
+    /* Les trois projets arrivent à la demande (js/suite.js). */
+    ...Object.fromEntries([['village', 'Village'], ['tricot', 'Tricot'], ['paires', 'Paires']].map(([id, M]) => [id, { ecran: (jeu) => window[M].ecran(jeu), resume: (_, n, f) => window.Projets.avancement(f, { village: 'village', tricot: 'bonnet', paires: 'album' }[id]).geste }])), fete: { ecran: (jeu) => window.Fete.ecran(jeu) } };
   /* Un animal qui n'est pas encore arrivé à la ferme n'a pas de soins. */
   const AMIS = ['poney', 'chevre', 'lapins', 'oies', 'chat'], peutAller = (id) => Boolean(ATELIERS[id] || ECRANS[id]) && (!AMIS.includes(id) || S.a(ferme(), id)) && (id !== 'niche' || Boolean(ferme().chien.robe));
   const sousLieux = (f) => (AMIS.some((id) => S.a(f, id) && !S.attente(f, id)) ? 'Tes amis t’attendent' : 'Moulin, cuisine, marché…');
@@ -271,16 +310,37 @@
   const resume = (id, f) => (enHiver(id, f) ? window.Hiver[id].resume(f.hiver) : ATELIERS[id].resume(f[id], f.noms, f));
   /* Les images des animaux et les pièces des engins finissent parfois d'arriver (js/suite.js). */
   function ecranAttente(id) {
-    const TEXTE = ['champs', 'route', 'cour', 'tuyaux', 'enclos'].includes(id) ? 'On prépare le matériel…' : 'Les animaux arrivent…';
-    const texte = h('p', {}, TEXTE), refaire = bouton('Recommencer', 'retourner', () => lancer(), '.principal'), e = h('section.ecran.attente', { role: 'status' }, h('div.haut', {}, but ? retour('missions', 'Ma mission') : retour()), image('images/icones/maison.png', ''), texte, h('i', {}), refaire);
+    const TEXTE = ['projets', 'village', 'tricot', 'paires', 'fete'].includes(id) ? 'On ouvre ton projet…' : ['route', 'cour', 'tuyaux', 'enclos'].includes(id) ? 'On prépare le matériel…' : id === 'carnet' ? 'On cherche le carnet…' : 'Les animaux arrivent…';
+    const texte = h('p', {}, TEXTE), refaire = bouton('Recommencer', 'retourner', () => lancer(), '.principal'), e = h('section.ecran.attente', { role: 'status' }, h('div.haut', {}, but ? retourBut() : ['village', 'tricot', 'paires', 'fete'].includes(id) ? retour('projets', 'Mes projets') : retour()), image('images/icones/maison.png', ''), texte, h('i', {}), refaire);
     const lancer = () => { refaire.hidden = true; texte.textContent = TEXTE; window.Suite.charger(window.Suite.besoins(id)).then(() => { if (jeu.firstChild === e) afficher(); }, () => { texte.textContent = 'Il manque quelque chose. Vérifie la connexion.'; refaire.hidden = false; }); };
     lancer(); return e;
+  }
+  /* Les images d'un lieu arrivent : son décor flou d'abord (js/apercus.js), puis tout à la fois. Pas d'outil réduit à son contour, pas d'ancienne cible sous le doigt.
+     Le bouton de retour marche tout de suite, et une image trop lente ne bloque personne : après 6 secondes, on joue avec ce qui est là. */
+  function arriver(e, cacher) {
+    const decor = e.querySelector('.decor'), fond = decor && decor.querySelector(':scope > img:first-child'); if (!fond) return;
+    const nom = /4x3\/([^/]+)\.webp$/.exec(fond.getAttribute('src') || ''), flou = nom && window.Apercus[nom[1]];
+    const L = [...e.querySelectorAll('img')], manque = () => L.filter((i) => i.isConnected && !i.complete); if (!manque().length) return;
+    if (flou) { decor.style.backgroundImage = `url(data:image/webp;base64,${flou})`; decor.classList.add('flou'); }
+    window.Suite.occuper(L); const debut = Date.now(); let fini = false;
+    const pret = () => { if (fini) return; fini = true; clearInterval(veille); e.classList.remove('arrive'); decor.classList.remove('flou'); decor.style.backgroundImage = ''; };
+    const voir = () => { if (!e.isConnected && Date.now() - debut > 500) { fini = true; clearInterval(veille); return; } const q = manque(); if (!q.length || (Date.now() - debut > 6000 && fond.complete) || Date.now() - debut > 20000) pret(); };
+    const veille = setInterval(voir, 60); if (cacher) setTimeout(() => { if (!fini) e.classList.add('arrive'); }, 0);
+  }
+  let vueDemandee = null, vueLibre = null;      // une vue ouverte à l'intérieur d'un projet (« Mon étal »), gardée si l'on tourne l'appareil
+  /* « Mes projets ». Le retour ramène là d'où l'on est venu, même après avoir visité un projet. */
+  let origineProjets = 'ferme';
+  function ecranProjets() {
+    if (['missions', 'maison', 'recompenses', 'ferme'].includes(venuDe)) origineProjets = venuDe;
+    if (!window.Suite.prete('projets')) return ecranAttente('projets');
+    const o = { missions: ['missions', 'Les missions'], maison: ['maison', 'La maison'], recompenses: ['recompenses', 'Les surprises'] }[origineProjets];
+    return page('Mes projets', window.MesProjets.corps(ferme(), { aller, enregistrer, rejouer: afficher, demander, valider, ouvrir: (famille) => { ferme().projets.vu = famille; enregistrer(false); aller(ECRAN_PROJET[famille]); }, autres: () => { ferme().projets.vu = 'village'; enregistrer(false); aller('village'); vueDemandee = 'autres'; } }), o ? retour(...o) : retour());
   }
   function ecranAtelier(id) {
     if (!enHiver(id, ferme()) && !window.Suite.prete(id)) return ecranAttente(id);
     window.Atelier.regler(ferme().aide);
-    const jeuAtelier = { ferme: ferme(), but, retour: but ? retour('missions', 'Ma mission') : id === 'amenager' || window.Maison.JEUX[id] ? retour('maison', 'La maison') : S.LIEUX.includes(id) || ['route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes'].includes(id) ? retour('lieux', 'Les lieux') : retour(), avecNoms, portrait, enregistrer, rejouer: afficher, aller, peutAller };
-    const e = (enHiver(id, ferme()) || ATELIERS[id]).ecran(jeuAtelier); window.Atelier.cadrer(e, id);
+    const jeuAtelier = { ferme: ferme(), but, vue: vueLibre, montrer: (v) => { vueLibre = v; afficher(); jeu.focus({ preventScroll: true }); }, valider, demander, allerProjet, retour: but ? retourBut() : ['village', 'tricot', 'paires', 'fete'].includes(id) ? retour('projets', 'Mes projets') : id === 'amenager' || window.Maison.JEUX[id] ? retour('maison', 'La maison') : S.LIEUX.includes(id) || ['route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes'].includes(id) ? retour('lieux', 'Les lieux') : retour(), avecNoms, portrait, avatar, enregistrer, rejouer: () => { vueLibre = null; afficher(); }, aller: (ou, vue) => { aller(ou); if (vue) vueDemandee = vue; }, peutAller };
+    const e = (enHiver(id, ferme()) || ATELIERS[id]).ecran(jeuAtelier); window.Atelier.cadrer(e, id); arriver(e, true);
     const stop = window.Noms.rencontre(e, id, jeuAtelier), quitter = e.quitter;
     e.quitter = () => { stop(); if (quitter) quitter(); };
     return e;
@@ -289,6 +349,7 @@
   /* Le carnet : une rubrique par lieu et par saison, puis ses découvertes. */
   let rubrique = null;
   function ecranCarnet() {
+    if (!window.Suite.prete('carnet')) return ecranAttente('carnet');
     const f = ferme(), SERIES = window.Decouvertes.SERIES, dessin = (serie) => (serie.trace ? trace(serie.trace) : icone(serie.icone));
     const compte = (id) => `${f.decouvertes[id].vues.length} sur ${SERIES[id].liste.length}`;
     if (!rubrique) {
@@ -317,7 +378,7 @@
   }
   function ecranMaison() {
     const f = ferme(), M = window.Maison; let e = null;
-    e = scene({ decor: 'images/decors/4x3/maison.webp', alt: 'La pièce à vivre de la ferme, avec quatre jeux sur la grande table', points: [], couches: [...M.couches(f, avatar(f.avatar, 'portrait')), ...M.zones(aller, () => e)] }, [
+    e = scene({ decor: 'images/decors/4x3/maison.webp', alt: 'La pièce à vivre de la ferme, avec quatre jeux sur la grande table', points: [], couches: [...M.couches(f, avatar(f.avatar, 'portrait', f)), ...M.zones(aller, () => e)] }, [
       retour(), h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes'), pastillePaniers(f), h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents'),
     ], M.etiquettes(aller));
     e.classList.add('vue-maison', 'panneau'); window.Atelier.cadrer(e, 'maison'); return e;
@@ -327,18 +388,26 @@
   const ecranAlbum = () => page('Mon album', window.Album.corps(ferme(), { enregistrer, rejouer: () => { afficher(); jeu.focus({ preventScroll: true }); } }), retour('maison', 'La maison'));
 
   function creer(place) { brouillon = { place, ferme: S.nouvelleFerme() }; PleinEcran.auto(); aller('fermier'); }
-  function continuer(i) { etat.active = i; enregistrer(false); PleinEcran.auto(); setTimeout(() => Sons.jouer('coq', .5), 250); aller('ferme'); }
+  function continuer(i, ecran = 'ferme') { etat.active = i; enregistrer(false); PleinEcran.auto(); setTimeout(() => Sons.jouer('coq', .5), 250); aller(ecran); }
 
+  /* La partie gardée sur l'appareil vient d'un jeu plus récent (onglet resté ouvert, ancienne copie) : on n'écrit rien, et l'on recharge le bon jeu. */
+  function copier() { const nom = `ma-ferme-${new Date().toLocaleDateString('fr-CA')}.json`, url = URL.createObjectURL(new Blob([lu()], { type: 'application/json' })), a = h('a', { href: url, download: nom }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+  function ecranRecente() {
+    const t = 'Ta ferme est bien gardée. Elle a été ouverte avec un jeu plus récent. Recharge le jeu pour la retrouver.';
+    return h('section.ecran.scene.accueil', {}, h('div.decor', {}, image(window.Saisons.decor('printemps'), 'La ferme vue d’en haut')), h('header.haut', {}, h('h1.enseigne', {}, icone('maison'), 'Ma ferme')),
+      h('div.entree', {}, h('p.message', { role: 'alert' }, t, ' ', ecouter(t, 'la phrase')), h('button.bouton.grand', { type: 'button', onclick: () => location.reload() }, trace('retourner'), h('span.agir', {}, 'Recharger')), window.self !== window.top ? null : h('button.pastille', { type: 'button', onclick: copier }, trace('sortir'), 'Garder une copie (parents)')));
+  }
   /* Accueil : la ferme elle-même, et un seul grand bouton. */
   function ecranAccueil() {
-    const derniere = etat.active !== null && etat.fermes[etat.active] ? etat.active : etat.fermes.findIndex(Boolean), f = etat.fermes[derniere], S0 = f ? f.saison : 'printemps';
+    if (S.plusRecente(stock)) return ecranRecente();
+    const derniere = etat.active !== null && etat.fermes[etat.active] ? etat.active : etat.fermes.findIndex(Boolean), f = etat.fermes[derniere], S0 = f ? f.saison : 'printemps', projet = f && window.Projets.reprendre(f);
     const e = h('section.ecran.scene.accueil', {}, h('div.decor', {}, image(window.Saisons.decor(S0), 'La ferme vue d’en haut')),
       h('header.haut', {}, h('h1.enseigne', {}, icone('maison'), 'Ma ferme'), h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents')),
       h('div.entree', {},
         sauvegardeOk ? null : h('p.message', { role: 'alert' }, 'Cet appareil refuse d’enregistrer la partie. Demande à un parent.'),
-        f ? h('button.bouton.grand', { type: 'button', onclick: () => continuer(derniere) }, avatar(f.avatar, 'tete'), h('span', {}, h('span.agir', {}, trace('jouer'), 'Continuer'), h('small', {}, `${titreFerme(f, derniere)} · ${SAISONS[f.saison]}`)))
+        f ? h('button.bouton.grand', { type: 'button', onclick: () => continuer(derniere) }, avatar(f.avatar, 'tete', f), h('span', {}, h('span.agir', {}, trace('jouer'), 'Continuer'), h('small', {}, `${titreFerme(f, derniere)} · ${SAISONS[f.saison]}`)))
           : h('button.bouton.grand', { type: 'button', onclick: () => creer(0) }, trace('jouer'), h('span.agir', {}, 'Jouer')),
-        f ? h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes') : null));
+        f ? h('div.rangee', {}, projet ? h('button.pastille.reprise', { type: 'button', onclick: () => { f.projets.vu = projet.famille; continuer(derniere, ECRAN_PROJET[projet.famille]); } }, icone({ village: 'l-marche', bonnet: 'pelote', album: 'maison' }[projet.famille]), `Reprendre : ${projet.court}`) : null, h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes')) : null));
     const finir = window.Saisons.chute(S0, e.querySelector('.decor')); e.quitter = finir; e.append(h('p.maj', { role: 'status', hidden: true })); mettreAJour(window.MiseAJour.etat(), e);
     return e;
   }
@@ -356,7 +425,7 @@
 
   function ecranFermes() {
     return page('Mes fermes', h('div.corps.trois', {}, etat.fermes.map((f, i) => (f
-      ? h('button.carte.ferme.tactile', { type: 'button', onclick: () => continuer(i) }, avatar(f.avatar, 'portrait'), h('div', {}, h('h2', {}, titreFerme(f, i)), h('p', {}, SAISONS[f.saison])), h('span.bouton', {}, trace('jouer'), 'Continuer'))
+      ? h('button.carte.ferme.tactile', { type: 'button', onclick: () => continuer(i) }, avatar(f.avatar, 'portrait', f), h('div', {}, h('h2', {}, titreFerme(f, i)), h('p', {}, SAISONS[f.saison])), h('span.bouton', {}, trace('jouer'), 'Continuer'))
       : h('button.carte.ferme.tactile', { type: 'button', onclick: () => creer(i) }, image('images/decors/4x3/moisson.webp'), h('div', {}, h('h2', {}, `Ferme ${i + 1}`), h('p', {}, 'Un champ tout neuf')), h('span.bouton.doux', {}, trace('pousse'), 'Commencer'))))),
     retour('accueil', 'Accueil'), h('button.pastille.droite', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents'));
   }
@@ -367,7 +436,7 @@
       if (brouillon) { const { place } = brouillon; brouillon = null; etat.fermes[place] = f; etat.active = place; enregistrer(); setTimeout(() => Sons.jouer('coq', .5), 250); }
       aller('ferme');
     };
-    const avatars = [1, 2, 3, 4].map((n) => h('button.avatar', { type: 'button', role: 'radio', 'aria-label': `Fermier ${n}`, 'aria-checked': String(n === f.avatar), tabindex: n === f.avatar ? 0 : -1, onclick: () => choisir(n) }, avatar(n), trace('ok')));
+    const avatars = [1, 2, 3, 4].map((n) => h('button.avatar', { type: 'button', role: 'radio', 'aria-label': `Fermier ${n}`, 'aria-checked': String(n === f.avatar), tabindex: n === f.avatar ? 0 : -1, onclick: () => choisir(n) }, avatar(n, '', f), trace('ok')));
     const choisir = (n) => {
       f.avatar = n; enregistrer();
       avatars.forEach((b, i) => { b.setAttribute('aria-checked', String(i + 1 === n)); b.tabIndex = i + 1 === n ? 0 : -1; });
@@ -384,7 +453,7 @@
       oninput: (ev) => { f.prenom = S.texte(ev.target.value); enregistrer(); }, onkeydown: (ev) => { if (ev.key === 'Enter') ev.target.blur(); } });
     return page('Choisis ton fermier', h('div.corps', {}, groupe,
       h('div.corps.identite', {},
-        h('div.carte', {}, h('h2', {}, h('label', { for: 'prenom' }, 'Ton prénom')), prenom, h('p.note', {}, 'Ton prénom reste sur cet appareil.'), f.choix.echarpe ? h('p.mon-echarpe', {}, icone('echarpe-' + f.choix.echarpe), 'Ton écharpe, en laine de tes moutons') : null),
+        h('div.carte', {}, h('h2', {}, h('label', { for: 'prenom' }, 'Ton prénom')), prenom, h('p.note', {}, 'Ton prénom reste sur cet appareil.'), f.projets.bonnet.porte || f.projets.bonnet.favoris.length ? h('div.rangee', {}, f.projets.bonnet.porte ? h('button.pastille', { type: 'button', onclick: () => { S.porter(f, null); enregistrer(); afficher(); } }, icone('e-chapeau'), 'Remettre mon chapeau') : h('button.pastille', { type: 'button', onclick: () => { S.porter(f, f.projets.bonnet.favoris[f.projets.bonnet.favoris.length - 1]); enregistrer(); afficher(); } }, icone('pelote'), 'Mettre mon bonnet')) : null, f.choix.echarpe ? h('p.mon-echarpe', {}, icone('echarpe-' + f.choix.echarpe), 'Ton écharpe, en laine de tes moutons') : null),
         h('div.carte', {}, h('h2', {}, 'Ton aide'), h('div.aides', { role: 'radiogroup', 'aria-label': 'Ton aide' }, aides)))),
     brouillon ? h('button.pastille', { type: 'button', onclick: () => aller('accueil') }, trace('retour'), 'Accueil') : retour(), bouton('C’est prêt', 'ok', pret, '.droite'));
   }
@@ -393,6 +462,10 @@
 
   /* Page d'essai affichée dans un cadre (claude.ai) : le navigateur y refuse les téléchargements. */
   const incrustee = window.self !== window.top;
+  function sansInternet() {
+    const DIT = { pret: 'Prêt sur cet appareil : le jeu marche aussi sans connexion.', prepare: 'Préparation en cours. On peut jouer pendant ce temps ; laisse le jeu ouvert quelques minutes.', attend: 'À terminer : connecte cet appareil à internet, puis rouvre le jeu.', non: 'Le jeu ouvert ici ne se garde pas tout seul sur l’appareil.' }, p = h('p', { role: 'status' }, '…');
+    const voir = () => window.MiseAJour.horsLigne().then((v) => { if (p.textContent !== DIT[v]) p.textContent = DIT[v]; if (v === 'prepare') setTimeout(() => { if (p.isConnected) voir(); }, 3000); }); voir(); return h('div.carte', {}, h('h2', {}, 'Sans internet'), p);
+  }
   let messageParents = '';
   function ecranParents() {
     const dire = (m) => { messageParents = m; afficher(); };
@@ -441,6 +514,7 @@
         PleinEcran.possible() ? h('div.rangee', {}, bouton('Plein écran', 'ecran', PleinEcran.basculer, '.doux')) : null,
         h('p', {}, PleinEcran.enLigne ? 'Pour l’ouvrir comme une application : dans Safari, touche « Partager », puis « Sur l’écran d’accueil ». Sur Android, ouvre le menu, puis « Installer ».'
           : 'Sur iPhone, le plein écran demande que le jeu ait sa propre adresse internet. Il pourra alors être ajouté à l’écran d’accueil.')])),
+      sansInternet(),
       pleines.length ? h('div.carte', {}, h('h2', {}, 'Effacer une ferme'), pleines.map(([f, i]) => h('div.rangee', {}, h('b', {}, titreFerme(f, i)),
         bouton('Effacer', 'effacer', () => demander(`Effacer «\u00a0${titreFerme(f, i)}\u00a0»\u00a0?`, 'Cette ferme sera perdue, sauf si elle est dans un fichier de secours.', 'Effacer', 'effacer', () => {
           etat.fermes[i] = null;
@@ -452,7 +526,7 @@
 
   /* ---------- Navigation ---------- */
 
-  const ECRANS = { accueil: ecranAccueil, fermes: ecranFermes, fermier: ecranFermier, lieux: ecranLieux, missions: ecranMissions, reserve: ecranReserve, ferme: ecranFerme, saisons: ecranSaisons, meteo: ecranMeteo, maison: ecranMaison, album: ecranAlbum, animaux: ecranAnimaux, carnet: ecranCarnet, recompenses: ecranRecompenses, parents: ecranParents };
+  const ECRANS = { accueil: ecranAccueil, fermes: ecranFermes, fermier: ecranFermier, lieux: ecranLieux, missions: ecranMissions, reserve: ecranReserve, ferme: ecranFerme, saisons: ecranSaisons, meteo: ecranMeteo, maison: ecranMaison, album: ecranAlbum, animaux: ecranAnimaux, carnet: ecranCarnet, recompenses: ecranRecompenses, parents: ecranParents, projets: ecranProjets };
   const HORS = ['accueil', 'fermes', 'parents'];      // écrans qui n'ont pas besoin d'une ferme ouverte
   let precedent = null, venuDe = null;
 
@@ -461,10 +535,11 @@
     let nom = location.hash.slice(1);
     if (!ECRANS[nom] && !ATELIERS[nom]) nom = 'accueil';
     if (nom !== 'fermier') brouillon = null;
+    if (nom !== 'accueil' && S.plusRecente(stock)) nom = 'accueil';
     if (!ferme() && !HORS.includes(nom)) nom = 'accueil';
     if (ferme() && !HORS.includes(nom) && !peutAller(nom)) nom = 'lieux';
     if (but && nom !== but.ecran) but = null;
-    if (precedent !== nom) { if (nom === 'lieux' && !ATELIERS[precedent] && precedent !== 'reserve') { famille = null; carteVue = null; } venuDe = precedent; rubrique = null; window.Album.fermer(); }
+    if (precedent !== nom) { vueLibre = vueDemandee; vueDemandee = null; if (nom === 'lieux' && !ATELIERS[precedent] && precedent !== 'reserve') { famille = null; carteVue = null; } venuDe = precedent; rubrique = null; window.Album.fermer(); }
     Voix.arreter();
     if (jeu.firstChild && jeu.firstChild.quitter) jeu.firstChild.quitter();
     if (nom !== 'parents') messageParents = '';
@@ -472,6 +547,7 @@
     jeu.replaceChildren(ECRANS[nom] ? ECRANS[nom]() : ecranAtelier(nom));
     if (ferme() && window.Meteo.DEHORS.includes(nom) && !(nom === 'potager' && ferme().saison === 'hiver')) {      // en hiver, on trie les graines dans la cabane : la neige n'y tombe pas
       const e = jeu.firstChild, arreter = window.Meteo.ciel(e, ferme(), nom === 'ferme' ? 1 : .55), quitter = e.quitter; e.quitter = () => { arreter(); if (quitter) quitter(); }; }
+    if (ECRANS[nom]) arriver(jeu.firstChild, false);
     if (nom === 'parents' || nom === 'animaux') jeu.firstChild.scrollTop = haut;
     if (precedent !== null && precedent !== nom) jeu.focus({ preventScroll: true });
     const vue = nom === 'lieux' && carteVue && precedent !== nom && jeu.querySelector(`[data-lieu="${carteVue}"]`);
@@ -503,5 +579,5 @@
   history.replaceState(null, '', '#accueil');
   afficher();
   /* Le premier écran est là : la suite peut venir, sans gêner. */
-  window.addEventListener('load', () => window.Suite.charger().catch(() => {}));
+  window.addEventListener('load', () => window.Suite.reste().catch(() => {}));
 })();

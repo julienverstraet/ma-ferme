@@ -108,7 +108,7 @@ for n, (W, H, liste) in AMIS.items():
     toile.save(f'{F}/images/recompenses/{n}.webp', quality=88, method=5)
 for nom, a in (('vache', rogne('poses/marguerite')), ('mouton', rogne('poses/mouton')), ('poney', SRC['poney']), ('chevre', SRC['chevre']), ('lapin', rogne('poses/lapin')), ('oie', SRC['oie']), ('canard', rogne('poses/colvert')), ('poule', rogne('poses/rubis'))): icone(a, nom)
 # La laine coupée prend la couleur crème des moutons.
-for n in [f'{F}/images/pre/{x}.webp' for x in ('toison', 'panier1', 'panier2', 'panier3')] + [f'{F}/images/icones/d-laine.png']:
+for n in [f'{F}/images/pre/{x}.webp' for x in ('toison', 'panier1', 'panier2', 'panier3')] + [f'{F}/images/icones/d-laine.webp']:
     a = np.asarray(Image.open(n).convert('RGBA')).copy(); c = a[..., :3].astype(np.float32); w = (np.clip((c.min(2) - 95) / 50, 0, 1) * np.clip((38 - (c.max(2) - c.min(2))) / 14, 0, 1))[..., None]; clair = (w[..., 0] > .5) & (a[..., 3] > 200)
     if not clair.any() or (c[..., 2][clair] / c[..., 0][clair]).mean() < .88: continue      # déjà crème
     a[..., :3] = (c * (1 - w) + c * np.array((1, .92, .80)) * w).clip(0, 255).astype(np.uint8); im = Image.fromarray(a); im.save(n) if n.endswith('png') else im.save(n, quality=88, method=5)

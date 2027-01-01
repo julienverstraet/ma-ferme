@@ -81,19 +81,29 @@
     const gl = toile.getContext('webgl', { alpha: true, antialias: true, stencil: true, premultipliedAlpha: true });
     if (!gl) return null;
     const D = window.EnginsDonnees, prets = {};
-    const compiler = (type, texte) => { const s = gl.createShader(type); gl.shaderSource(s, texte); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-    let prog, U, perdu = false;
+    const compiler = (type, texte) => { const s = gl.createShader(type); gl.shaderSource(s, texte); gl.compileShader(s); return s; };
+    /* Préparer la carte graphique peut prendre plus d'une seconde. On lance le travail, puis on revient voir à chaque image : pendant ce temps, l'écran répond.
+       attente : images passées sans réponse ; sans l'extension, on ne peut que demander une fois l'écran affiché. */
+    const parallele = gl.getExtension('KHR_parallel_shader_compile'); let prog, U, perdu = false, pret = false, attente = 0;
     function preparer() {
+      pret = false; attente = 0;
       const sommet = troupeau ? '#define TROUPEAU\nuniform vec3 allure; uniform vec4 pieds;\n' + SOMMET : SOMMET;
       prog = gl.createProgram(); gl.attachShader(prog, compiler(gl.VERTEX_SHADER, sommet)); gl.attachShader(prog, compiler(gl.FRAGMENT_SHADER, FRAGMENT));
-      ['p', 'n', 'g', 'c'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog)); gl.useProgram(prog);
+      ['p', 'n', 'g', 'c'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog);
+    }
+    function verifier() {
+      if (pret) return true;
+      if (gl.isContextLost()) return false;
+      if (parallele ? !gl.getProgramParameter(prog, parallele.COMPLETION_STATUS_KHR) : ++attente < 4) return false;
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { perdu = true; return false; }
+      gl.useProgram(prog); pret = true;
       U = Object.fromEntries(['M', 'cam', 'axe', 'soleil', 'ombre', 'bleu', 'clair', 'grain'].map((n) => [n, gl.getUniformLocation(prog, n)]));
       if (troupeau) { U.allure = gl.getUniformLocation(prog, 'allure'); U.pieds = gl.getUniformLocation(prog, 'pieds'); }
       const l = Math.hypot(cam.vise - cam.y, cam.z); gl.uniform4f(U.cam, cam.x, cam.y, cam.z, cam.focale); gl.uniform2f(U.axe, (cam.vise - cam.y) / l, cam.z / l); gl.uniform3fv(U.soleil, SOLEIL);
       for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
-      gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return true;
     }
-    try { preparer(); } catch { return null; }
+    preparer();
     /* Un téléphone peut reprendre la carte graphique quand le jeu passe en arrière-plan. */
     toile.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); perdu = true; });
     toile.addEventListener('webglcontextrestored', () => { for (const n of Object.keys(prets)) delete prets[n]; preparer(); perdu = false; });
@@ -101,6 +111,7 @@
     const octets = (s) => { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < o.length; i++) o[i] = b.charCodeAt(i); return o; };
     function piece(engin, nom) {
       const cle = engin + '/' + nom; if (prets[cle]) return prets[cle];
+      if (!D[engin]) return {};      // ses pièces sont encore en route (js/suite.js)
       const L = {};
       for (const [genre, d] of Object.entries(D[engin].pieces[nom])) {
         const s = gl.createBuffer(), i = gl.createBuffer(), index = octets(d.i);
@@ -122,9 +133,13 @@
     }
     return {
       get perdu() { return perdu; },
+      /* Vrai dès que l'on peut dessiner pour de bon. */
+      get pret() { return pret; },
+      /* En quittant le lieu, on rend la carte graphique tout de suite : un téléphone n'en prête que quelques-unes. */
+      fermer() { const q = gl.getExtension('WEBGL_lose_context'); if (q) q.loseContext(); },
       /* liste : [{ engin, piece, M, bleu }], du sol vers le ciel peu importe : la profondeur s'en charge. */
       dessiner(liste) {
-        if (perdu) return;
+        if (perdu || !verifier()) return;
         gl.viewport(0, 0, toile.width, toile.height); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
         /* Les ombres d'abord, une seule fois par point grâce au pochoir. */
         gl.uniform1f(U.ombre, 1); gl.uniform1f(U.clair, 1); gl.disable(gl.DEPTH_TEST); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);

@@ -1,4 +1,4 @@
-/* La réserve : ce que la ferme a récolté et fabriqué. Les quantités sont dans la sauvegarde (js/sauvegarde.js), les images dans images/icones/d-….png. */
+/* La réserve : ce que la ferme a récolté et fabriqué. Les quantités sont dans la sauvegarde (js/sauvegarde.js), les images dans images/icones/d-….webp. */
 (function () {
   'use strict';
   const { h, icone, ecouter } = window.Interface;

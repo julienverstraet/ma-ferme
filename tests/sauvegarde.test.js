@@ -47,7 +47,7 @@ test('une sauvegarde de la version 1 garde sa ferme et reçoit un poulailler neu
   const lue = S.lire(JSON.stringify({ version: 1, active: 0, fermes: [f, null, null] })).fermes[0];
   assert.equal(lue.prenom, 'Zoé');
   assert.deepEqual(lue.poulailler, S.nouveauPoulailler());
-  assert.ok(Object.values(lue.decouvertes).length === 33 && Object.values(lue.decouvertes).every((d) => !d.vues.length && !d.tour.length));
+  assert.ok(Object.values(lue.decouvertes).length === 36 && Object.values(lue.decouvertes).every((d) => !d.vues.length && !d.tour.length));
 });
 
 test('le poulailler commencé est relu tel quel, et réparé s’il est abîmé', () => {
@@ -231,4 +231,10 @@ test('la pluie arrose une fois les bacs qui ont soif, et la prévision ne change
   assert.ok(S.changerTemps(f) > 0); assert.equal(S.temps(f), 'pluie'); const apres = f.potager.bacs.map((b) => b.stade); assert.ok(apres.every((s, i) => s === avant[i] || s === avant[i] + 1));
   const g = S.lire(JSON.stringify({ version: S.VERSION, active: 0, fermes: [f, null, null] })).fermes[0]; assert.equal(S.temps(g, 1), S.temps(f, 1)); assert.deepEqual(g.potager.bacs.map((b) => b.stade), apres);
   g.meteo.calme = true; assert.equal(S.temps(g), 'soleil');
+});
+
+test('une partie d’une version plus récente n’est jamais remplacée, ni copiée par-dessus la copie de secours', () => {
+  const d = new Map([[S.CLE, JSON.stringify({ version: S.VERSION + 1, active: 0, fermes: [{ prenom: 'Zoé' }, null, null] })], [S.CLE_ABIMEE, 'ancienne copie']]), stock = { getItem: (k) => d.get(k) ?? null, setItem: (k, v) => d.set(k, v) }, avant = d.get(S.CLE);
+  const e = S.charger(stock); assert.ok(S.plusRecente(stock)); assert.equal(S.enregistrer(stock, e), false); assert.equal(d.get(S.CLE), avant); assert.equal(d.get(S.CLE_ABIMEE), 'ancienne copie');
+  d.set(S.CLE, '{abîmé'); assert.equal(S.plusRecente(stock), false); const v = S.charger(stock); assert.equal(d.get(S.CLE_ABIMEE), '{abîmé'); assert.ok(S.enregistrer(stock, v));
 });
