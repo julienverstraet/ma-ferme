@@ -57,10 +57,11 @@
 - 2026-12-28 : mettre en ligne la version à jour avec sa documentation, et retirer des dossiers ce qui ne sert plus.
 
 - 2027-01-01 : vingt retours sur le jeu en ligne (bugs d'abord, puis améliorations) : prix des surprises augmentés sans toucher au solde des parties en cours, enquêtes plus nombreuses et plus difficiles, missions en plus, entrer dans la maison pour jouer.
+- 2027-01-01 : « Veille à ce que le temps de latence et la fluidité soit toujours bonne, je sais que mon VPN ralentit les choses. »
 - 2027-01-01 : « Ajoute le test au lancement avec l'écran en mode portrait puis qui passe en paysage. » Sur Vivaldi (iPhone) : « Seulement un fond vert après avoir tourné. »
 
 ## En attente de Julien
-- Essayer la version 13 sur Vivaldi (iPhone), lancée debout puis couchée. « Pour les parents » montre le numéro de version.
+- Essayer la version 13.1 sur Vivaldi (iPhone), lancée debout puis couchée. « Pour les parents » montre le numéro de version.
 - Essayer la version en ligne avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts. Regarder surtout les repas du chat et du chien et les nouvelles animations.
 - Écouter les sons et la voix sur un vrai appareil : le niveau des sons a été réglé sans écoute, et la prononciation contrôlée par logiciel seulement.
 
@@ -71,6 +72,13 @@
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2027-01-01, Claude : **version 13.1**.
+  - *Hangar* : le crochet, le câble et les engins passent derrière les pneus du tracteur ; la goupille et les flexibles s'attachent à côté de la roue (`js/placements.js`, `derriere` dans `js/lieux.js`).
+  - *Paniers* : le total s'affiche aussi dans la maison et saute à chaque panier gagné (`pastillePaniers()`). « Pas de panier cette fois » quand un travail n'en donne pas ; aux champs, « Le panier viendra à la fin ». Un solde ne peut plus être en dette.
+  - *Connexion lente* : 1,2 Mo de scripts avant le premier écran au lieu de 2,3 ; le reste vient ensuite, un fichier à la fois (`js/suite.js`). La réserve hors connexion télécharge trois fichiers à la fois au lieu de huit.
+  - *Mise à jour* : une nouvelle édition se montre d'elle-même à l'accueil, sans attendre le lancement suivant.
+  - *Deux onglets* : un onglet endormi compare la sauvegarde quand on y revient (`revenir()` dans `js/jeu.js`), au lieu d'effacer ce qui a été gagné à côté.
+  - *Fluidité* : 16 écrans mesurés avec un processeur ralenti quatre fois. Les animaux articulés (étable, poney, lapins) occupent au plus un quart du temps, les autres écrans presque rien.
 - 2027-01-01, Claude : **version 13, vingt retours de Julien**.
   - *Bugs* : arrosoir et petite pelle qui agissent du premier coup ; tracteur et neige au nettoyage de la cour ; poulailler sous la neige ; queues de la vache, du poney et du veau ; ambiance de la chèvre ; veau posé au sol ; agneau qui respire sans onduler ; carottes du lapereau ; ombres du ballon ; objets livrés rangés dans la remorque ; « poney » bien prononcé ; carrés noirs des poutres effacés (`effacer_carres.py`).
   - *Ajouts* : sachets de graines illustrés en hiver ; chien et enclos vus de plus près (vue `PRES` de `js/champs.js`) ; objets à gagner et nouveaux prix (`COUTS`, prix payé gardé dans `payes`) ; dix enquêtes de plus en plus difficiles (`js/mysteres.js`, `js/enquetes-plus.js`) ; 48 missions ; la maison (`js/maison.js`) et ses quatre jeux, mémoire, puzzle, mots et trois en ligne (`js/jeux.js` calcule).
@@ -128,7 +136,8 @@
 - 2026-12-28, Claude : fin de l'étape 7. `outils/publier.ps1` envoie le jeu seul vers le dépôt public `ma-ferme`. Seau de lait détouré en entier, brassées et graines visibles dans la main, levier « Reculer » au-dessus du volant sur tablette.
 
 ## Pièges
-- Ne jamais ajouter un gros fichier de données à `index.html` : tout ce qui y est retarde le premier écran (`depart.test.js` limite à 2,6 Mo). Un lieu en 3D s'ajoute à `EN_3D` dans `js/jeu.js`.
+- Les images des animaux articulés arrivent après le premier écran : un nom d'image recopié au chargement d'un script est vide. Passer par `Suite.apres()`.
+- Ne jamais ajouter un gros fichier de données à `index.html` : tout ce qui y est retarde le premier écran (`depart.test.js` limite à 1,35 Mo). Un lieu qui attend un gros fichier s'ajoute à `BESOINS` dans `js/suite.js`.
 - `h()` passe `style` par `Object.assign` : une variable CSS (`--x`) n'y marche pas, utiliser `style.setProperty`.
 - `cour.webp` est écrit par deux scripts, `preparer_lieux.py` et `preparer_saisons.py` : le dernier lancé gagne.
 - Les compagnons sont dessinés assis. Un pivot trop marqué affine le poitrail. Contrôler ensemble le corps, la boue, les pattes, la cible de caresse et l’ombre.

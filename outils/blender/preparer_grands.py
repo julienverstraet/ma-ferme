@@ -143,20 +143,26 @@ SUITE = '''
 /* Les nouveaux animaux prennent la place des anciens dans les repères des décors, en toute saison. */
 (function () {
   const B = window.Betes, G = window.BetesGrandes, M = window.Morceaux, L = window.LieuxMorceaux;
+  /* Les images arrivent plus tard (js/suite.js) : on recopie leurs noms à ce moment-là. Les places, elles, sont connues tout de suite. */
+  const images = (fn) => (window.Suite ? window.Suite.apres('betes-grandes-images', fn) : fn());
   Object.assign(M.etable.vache, { pos: G.vache.pos, bord: G.vache.bord }); Object.assign(M.etable.boue, { pos: G.vache.pos, cases: G.vache.boue });
-  for (const n of ['tondu0', 'laine0', 'a-laine0', 'tondu0-ombre']) B[`images/pre/${n.replace('0', '2')}.webp`] = B[`images/pre/${n}.webp`];
+  const moutons = () => { for (const n of ['tondu0', 'laine0', 'a-laine0', 'tondu0-ombre']) B[`images/pre/${n.replace('0', '2')}.webp`] = B[`images/pre/${n}.webp`];
+    G.moutons.forEach((m, i) => { B[`images/pre/a-laine${i}-ombre.webp`] = B[`images/pre/p-tondu${i}-ombre.webp`] = B[`images/pre/tondu${i}-ombre.webp`]; for (const n of ['tondu', 'laine']) B[`images/pre/p-${n}${i}.webp`] = B[`images/pre/${n}${i}.webp`]; }); };
+  const copies = [moutons]; 
   G.moutons.forEach((m, i) => {
-    B[`images/pre/a-laine${i}-ombre.webp`] = B[`images/pre/p-tondu${i}-ombre.webp`] = B[`images/pre/tondu${i}-ombre.webp`]; for (const n of ['tondu', 'laine']) B[`images/pre/p-${n}${i}.webp`] = B[`images/pre/${n}${i}.webp`];
     for (const a of ['', 'p-']) { M.pre[a + 'tondu' + i] = { pos: m.pos, bord: m.bord }; M.pre[a + 'laine' + i] = { pos: m.pos, cases: m.laine }; } M.pre['a-laine' + i] = { pos: m.pos, cases: m.laine };
   });
   for (const nom of ['poney', 'chevre', 'lapins', 'oies']) for (const scene of Object.keys(L).filter((s) => s.split('-')[0] === nom)) for (const [n, g] of Object.entries(G[nom])) {
-    const s = `images/lieux/${scene}/`, d = `images/lieux/${nom}/`, P = L[scene].points; for (const f of [`bete${n}`, `bete${n}-ombre`, `bete${n}-queue`, 'boue']) if (B[`${d}${f}.webp`]) B[`${s}${f}.webp`] = B[`${d}${f}.webp`];
+    const s = `images/lieux/${scene}/`, d = `images/lieux/${nom}/`, P = L[scene].points; copies.push(() => { for (const f of [`bete${n}`, `bete${n}-ombre`, `bete${n}-queue`, 'boue']) if (B[`${d}${f}.webp`]) B[`${s}${f}.webp`] = B[`${d}${f}.webp`]; });
     L[scene].pieces['bete' + n] = { pos: g.pos, bord: g.bord }; if (g.boue) L[scene].pieces.boue = { pos: g.pos, cases: g.boue };
     for (const [p, v] of Object.entries(g.points)) P[(nom === 'lapins' ? p.replace('oreille', 'or') : p) + (n && '-' + n)] = v;
   }
+  images(() => copies.forEach((fn) => fn()));
 })();
 '''
+with open(f'{F}/js/betes-grandes-images.js', 'w') as f:      # les images à part : js/suite.js les charge après le premier écran
+    f.write("/* Les images de js/betes-grandes.js, à part : elles pèsent lourd et n'arrivent qu'après le premier écran (js/suite.js). Écrit par le même script, ne pas le modifier à la main. */\n" + 'Object.assign(window.Betes, ' + json.dumps(B, indent=0) + ');\n')
 with open(f'{F}/js/betes-grandes.js', 'w') as f:
     f.write('/* Fichier écrit par outils/blender/preparer_grands.py : la vache, les moutons, le poney, la chèvre, les lapins et les oies, d\'après les images de Codex. Ne pas le modifier à la main.\n   BetesGrandes : place, contour, repères des os et demi-largeurs (os), cases de boue ou de laine. */\n')
-    f.write('Object.assign(window.Betes, ' + json.dumps(B, indent=0) + ');\nwindow.BetesGrandes = ' + json.dumps(G) + ';' + SUITE)
+    f.write('window.BetesGrandes = ' + json.dumps(G) + ';' + SUITE)
 print({k: len(v) // 1000 for k, v in B.items()}, os.path.getsize(f'{F}/js/betes-grandes.js') // 1000, 'ko'); print(G['vache']['points'], G['chevre']['']['points']['pis'])

@@ -238,15 +238,15 @@
   const OUTILS = { charrue: ['La charrue', 'charrue', 'Elle retourne la terre', 'labourer'], semoir: ['Le semoir', 'semoir', 'Il sème les graines', 'semer'], citerne: ['La citerne', 'citerne', 'Elle arrose le champ', 'arroser'], remorque: ['La remorque', 'remorque', 'Elle transporte la paille', 'ramasser'] };
   const conseil = (f) => { const q = f.saison !== 'hiver' && f.champs.parcelles.find((p) => p.etape !== 'attendre'); return q ? Object.keys(OUTILS).find((id) => OUTILS[id][3] === q.etape) : 'charrue'; };
   definir('hangar', {
-    nom: 'Le hangar', icone: 'l-hangar', alt: 'Le hangar aux machines, avec le tracteur rouge', scene: () => 'hangar', libre: true,
+    nom: 'Le hangar', icone: 'l-hangar', alt: 'Le hangar aux machines, avec le tracteur rouge', scene: () => 'hangar', libre: true, derriere: ['charrue', 'semoir', 'citerne', 'remorque', 'goupillep', 'flexibles'],
     invite: 'Préparer le tracteur', question: (f) => { const c = conseil(f); return c ? `Quel outil veux-tu attacher ? Pour ton prochain champ, il faudra ${OUTILS[c][0].toLowerCase()}.` : 'Quel outil veux-tu attacher au tracteur ?'; },
     choix: (f) => Object.entries(OUTILS).map(([id, [nom, icone, texte]]) => ({ id, nom, icone, texte, conseil: conseil(f) === id, gain: {}, paniers: conseil(f) === id && !(f.faits['atteler-' + id] > (f.faits[OUTILS[id][3]] || 0)) ? 1 : 0, cle: 'atteler-' + id })),
     travaux: (f, c) => [
-      { id: 'reculer', nom: 'Reculer', icone: 'l-hangar', fini: 'Le tracteur est juste devant l’outil.', etapes: [{ id: 'reculer', type: 'glisser', piece: 'tracteur', de: .17, nom: 'Le tracteur : le faire reculer', dire: `Fais reculer le tracteur jusqu’à ${OUTILS[c][0].toLowerCase()}. Pousse-le vers la gauche.` }] },
+      { id: 'reculer', nom: 'Reculer', icone: 'l-hangar', fini: 'Le tracteur est juste devant l’outil.', etapes: [{ id: 'reculer', type: 'glisser', piece: 'tracteur', de: .17, nom: 'Le tracteur : le faire reculer', dire: `Fais reculer le tracteur ${{ charrue: 'jusqu’à la charrue', semoir: 'jusqu’au semoir', citerne: 'jusqu’à la citerne', remorque: 'jusqu’à la remorque' }[c]}. Pousse-le vers la gauche.` }] },
       { id: 'attacher', nom: 'Attacher', icone: 'l-goupille', avant: 'reculer', trop: 'On recule d’abord le tracteur.', fini: 'L’outil est bien attaché.', etapes: [{ id: 'attacher', type: 'poser', objet: 'goupille', cibles: ['attache'], prendre: 'Prends la goupille.', dire: 'Glisse la goupille dans l’attache. Elle empêche l’outil de partir.' }] },
       { id: 'tuyaux', nom: 'Brancher', icone: 'l-tuyau', avant: 'attacher', trop: 'On attache d’abord l’outil avec la goupille.', fini: 'Le tracteur peut faire marcher l’outil.', etapes: [{ id: 'tuyaux', type: 'toucher', cibles: ['flexibles'], n: 2, son: 'poser', content: false, dire: 'Touche les tuyaux pour les brancher.' }] }],
     objets: () => ({ goupille: { nom: 'La goupille', piece: 'goupille' } }),
-    cibles: () => ({ attache: { nom: 'L’attache', r: [.05, .06] }, flexibles: { nom: 'Les tuyaux', r: [.07, .06] } }),
+    cibles: () => ({ attache: { nom: 'L’attache', r: [.042, .055] }, flexibles: { nom: 'Les tuyaux', r: [.055, .055] } }),
     voir: (v, f, c) => ['tracteur', c, v.fini('attacher') ? 'goupillep' : '', v.fini('tuyaux') ? 'flexibles' : ''],
     fin: (f, c) => `Bravo ! ${OUTILS[c][0]} est bien attaché${c === 'semoir' ? '' : 'e'}. Tu peux aller aux champs.`,
   });

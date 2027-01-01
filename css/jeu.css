@@ -317,6 +317,7 @@ dialog .rangee { justify-content: flex-end; }
 /* Récompenses */
 .paniers { gap: calc(var(--u) * 8); }
 .gain { display: flex; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 4) calc(var(--u) * 14); background: #fff0c2; border-radius: calc(var(--u) * 14); font-size: var(--t-libelle); white-space: nowrap; }
+.gain.sans { background: none; padding-inline: 0; font-size: var(--t-petit, 16px); }
 .titre-groupe { margin: calc(var(--u) * 6) 0 calc(var(--u) * 12); font-size: var(--t-titre); line-height: 1.25; }
 .surprise { padding-bottom: calc(var(--u) * 16); }
 .surprise > .dessin { height: calc(var(--u) * 150); }
@@ -996,3 +997,8 @@ canvas.pas.pose { position: absolute; z-index: 12; }
 .manches { display: inline-flex; } .manches i { width: 26px; height: 26px; color: #cfc8b4; } .manches .oui { color: #e09b00; } .manches svg { width: 100%; height: 100%; } .manches .oui svg { fill: #ffd02e; }
 @media (prefers-reduced-motion: reduce) { .feuillet { transition: none; } .case-ligne img { animation: none; } }
 .version { margin: 0; text-align: center; opacity: .75; }
+.maj { position: absolute; z-index: 3; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; padding: 6px 16px; border-radius: 14px; background: rgba(255, 255, 255, .94); font-size: 18px; font-weight: 700; white-space: nowrap; } .maj[hidden] { display: none; }
+.paniers.gagne { animation: panier-gagne .7s ease-out .35s 2; } @keyframes panier-gagne { 40% { scale: 1.16; background: #fff1bd; } } @media (prefers-reduced-motion: reduce) { .paniers.gagne { animation: none; } }
+.scene.accueil { background: var(--vert); }
+/* Un outil en main : le geste peut partir d'à côté de l'animal ou de l'engin, sans que le navigateur le prenne pour un défilement. */
+.atelier > .decor { touch-action: none; }

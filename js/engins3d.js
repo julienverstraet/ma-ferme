@@ -166,11 +166,5 @@
     for (const b of L.sort((a, d) => d.y - a.y || a.z - d.z)) for (const [pts, jour] of b.faces) { c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fillStyle = `rgb(${b.teinte.map((v) => Math.round(v * jour))})`; c.fill(); c.stroke(); }
   }
 
-  /* Les pièces 3D pèsent 4 Mo : elles arrivent après le premier écran, dans cet ordre (le premier fichier crée EnginsDonnees). Un lieu ouvert avant les attend (ecranAtelier, dans js/jeu.js). */
-  const PIECES = ['engins', 'remorque', 'chargeur', 'construire', 'chien'], arrivees = new Set(); let attente = null;
-  const pretes = () => arrivees.size === PIECES.length;
-  const charger = () => attente || (attente = PIECES.reduce((avant, n) => avant.then(() => arrivees.has(n) || new Promise((oui, non) => {
-    const s = document.createElement('script'); s.src = `js/${n}-donnees.js`; s.onload = () => { arrivees.add(n); oui(); }; s.onerror = () => { s.remove(); non(new Error('pièces 3D : ' + n)); }; document.head.append(s);
-  })), Promise.resolve()).catch((e) => { attente = null; throw e; }));
-  window.Engins3D = { pretes, charger, creer, croquis, suite, bouger, grandir, tx, ty, tz };
+  window.Engins3D = { creer, croquis, suite, bouger, grandir, tx, ty, tz };
 })();

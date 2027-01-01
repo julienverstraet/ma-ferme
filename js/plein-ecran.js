@@ -14,6 +14,10 @@
   }
   const sortir = () => { const p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen(); if (p && p.catch) p.catch(() => {}); };
 
+  /* La mise à jour : '' rien de neuf ; 'arrive' une nouvelle version se télécharge ; 'prete' elle servira au prochain chargement. L'accueil le dit, puis recharge tout seul (js/jeu.js). */
+  let neuve = ''; const suiveurs = [], annoncer = (v) => { neuve = v; for (const fn of suiveurs) fn(v); };
+  window.MiseAJour = { etat: () => neuve, suivre(fn) { suiveurs.push(fn); } };
+
   window.PleinEcran = {
     installe, possible, ouvert, enLigne: enLigne && !dansUnCadre,
     basculer() { if (ouvert()) sortir(); else entrer(); },
@@ -75,16 +79,18 @@
     /* La réserve pour jouer sans internet se remplit en plusieurs fois si la connexion est lente : on relance tant qu'elle n'est pas complète. */
     if (navigator.serviceWorker) {
       const vus = new WeakSet(); let essais = 0;
+      /* Sans gardien au départ, c'est une première visite : la page vient déjà du site, rien à recharger. */
+      if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => annoncer('prete'));
       const suivre = (reg) => {
-        const s = reg.installing; if (!s || vus.has(s)) return; vus.add(s);
+        const s = reg.installing; if (!s || vus.has(s)) return; vus.add(s); if (navigator.serviceWorker.controller && neuve !== 'prete') annoncer('arrive');
         s.addEventListener('statechange', () => { if (s.state === 'redundant' && ++essais <= 12) setTimeout(garder, 5000 * essais); });
       };
       const garder = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
         reg.onupdatefound = () => suivre(reg); suivre(reg);
         if (essais && reg.active && !reg.installing) return reg.update();
       }).catch(() => {});
-      /* Après le premier écran et les pièces 3D : la réserve télécharge tout le jeu, et ne doit pas ralentir son arrivée. */
-      const apres = () => (window.Engins3D ? window.Engins3D.charger() : Promise.resolve()).then(garder, garder);
+      /* Après le premier écran et sa suite (js/suite.js) : la réserve télécharge tout le jeu, et ne doit pas ralentir son arrivée. */
+      const apres = () => (window.Suite ? window.Suite.charger() : Promise.resolve()).then(garder, garder);
       if (document.readyState === 'complete') apres(); else window.addEventListener('load', apres);
     }
   }

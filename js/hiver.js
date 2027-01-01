@@ -135,8 +135,8 @@
       decor.append(sachets[s]);
     }
     /* La loupe : les graines choisies, vues de tout près, et la devinette à côté. */
-    const verre = image(''), indice = h('p', {}), loupe = h('div.loupe-graines', { hidden: '' }, verre, indice);
-    const verre2 = image(''), surBol = h('div.loupe-bol', { hidden: '' }, verre2); decor.append(surBol);      // sur un téléphone, la loupe se pose sur le bol
+    const verre = h('img', { alt: '' }), indice = h('p', {}), loupe = h('div.loupe-graines', { hidden: '' }, verre, indice);
+    const verre2 = h('img', { alt: '' }), surBol = h('div.loupe-bol', { hidden: '' }, verre2); decor.append(surBol);      // sur un téléphone, la loupe se pose sur le bol
     const petit = matchMedia('(max-height: 599px), (max-width: 899px)');
     const consigne = window.Atelier.consigne(), e = h('section.ecran.scene.atelier', {}, decor, h('header.haut', {}, jeu.retour, consigne), loupe);
     const main = window.Atelier.main(decor, f.avatar, .16), lueurs = window.Atelier.lueurs(decor);

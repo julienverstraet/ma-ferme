@@ -21,7 +21,7 @@
     if (brouillon) return;
     if (modifiee && ferme()) ferme().modifiee = new Date().toISOString();
     if (!tout) relire();
-    sauvegardeOk = S.enregistrer(stock, etat);
+    sauvegardeOk = S.enregistrer(stock, etat); connu = lu();
     if (ferme()) annoncer(window.Missions.nouvelles(ferme()));
     return sauvegardeOk;
   }
@@ -40,6 +40,10 @@
     try { garde = stock && stock.getItem(S.CLE) ? S.lire(stock.getItem(S.CLE)) : null; } catch { /* sauvegarde abîmée ou refusée : on garde ce qui est en mémoire */ }
     if (garde) etat.fermes = etat.fermes.map((f, i) => (i === etat.active ? f : garde.fermes[i]));
   }
+
+  /* Ce que l'appareil a gardé, et ce que cet onglet croit qu'il a gardé. */
+  const lu = () => { try { return stock.getItem(S.CLE); } catch { return null; } };
+  let connu = lu();
 
   /* Taille des textes, choisie par les parents pour cet appareil. */
   const TAILLE = 'ferme.texte';
@@ -190,7 +194,7 @@
       h('button.pastille', { type: 'button', 'aria-label': `${titreFerme(f, etat.active)} : changer mon fermier`, onclick: () => aller('fermier') }, avatar(f.avatar, 'tete'), titreFerme(f, etat.active)),
       h('button.pastille.saison', { type: 'button', 'aria-label': `${SAISONS[f.saison]} : voir les saisons`, onclick: () => aller('saisons') }, trace(window.Saisons.INFOS[f.saison].trace), SAISONS[f.saison]),
       h('button.pastille.meteo', { type: 'button', 'aria-label': `${window.Meteo.TEMPS[window.Meteo.temps(f)].nom} : voir le temps qu’il fait`, onclick: () => aller('meteo') }, trace(window.Meteo.TEMPS[window.Meteo.temps(f)].trace)),
-      h('button.pastille.paniers', { type: 'button', 'aria-label': `${Recompenses.nombre(S.paniers(f))} : voir les surprises`, onclick: () => aller('recompenses') }, trace('panier'), h('b', {}, S.paniers(f)), h('span', {}, S.paniers(f) > 1 ? 'paniers' : 'panier'), trace('cadeau')),
+      pastillePaniers(f),
       window.Album.declencheur(f, 'ferme', enregistrer),
     ], FERME.lieux.map((l) => h('button.lieu', { type: 'button', 'data-x': l.x, 'data-y': l.y, onclick: () => aller(l.id) },
       icone(l.icone), h('span', {}, h('b', {}, l.nom), h('small', {}, l.id === 'missions' ? window.Missions.resume(f) : ATELIERS[l.id] ? resume(l.id, f) : avecNoms(l.sous || sousLieux(f)))))));
@@ -265,15 +269,15 @@
   /* En hiver, le potager et les champs dorment sous la neige : on prépare le printemps. */
   const enHiver = (id, f) => f.saison === 'hiver' && window.Hiver[id];
   const resume = (id, f) => (enHiver(id, f) ? window.Hiver[id].resume(f.hiver) : ATELIERS[id].resume(f[id], f.noms, f));
-  /* Ces lieux montrent des engins ou des animaux en 3D : leurs pièces finissent parfois d'arriver (js/engins3d.js). */
-  const EN_3D = ['champs', 'route', 'cour', 'tuyaux', 'enclos', 'chien'];
-  function ecranAttente() {
-    const texte = h('p', {}, 'On prépare le matériel…'), refaire = bouton('Recommencer', 'retourner', () => lancer(), '.principal'), e = h('section.ecran.attente', { role: 'status' }, h('div.haut', {}, but ? retour('missions', 'Ma mission') : retour()), image('images/icones/maison.png', ''), texte, h('i', {}), refaire);
-    const lancer = () => { refaire.hidden = true; texte.textContent = 'On prépare le matériel…'; window.Engins3D.charger().then(() => { if (jeu.firstChild === e) afficher(); }, () => { texte.textContent = 'Le matériel n’est pas arrivé. Vérifie la connexion.'; refaire.hidden = false; }); };
+  /* Les images des animaux et les pièces des engins finissent parfois d'arriver (js/suite.js). */
+  function ecranAttente(id) {
+    const TEXTE = ['champs', 'route', 'cour', 'tuyaux', 'enclos'].includes(id) ? 'On prépare le matériel…' : 'Les animaux arrivent…';
+    const texte = h('p', {}, TEXTE), refaire = bouton('Recommencer', 'retourner', () => lancer(), '.principal'), e = h('section.ecran.attente', { role: 'status' }, h('div.haut', {}, but ? retour('missions', 'Ma mission') : retour()), image('images/icones/maison.png', ''), texte, h('i', {}), refaire);
+    const lancer = () => { refaire.hidden = true; texte.textContent = TEXTE; window.Suite.charger(window.Suite.besoins(id)).then(() => { if (jeu.firstChild === e) afficher(); }, () => { texte.textContent = 'Il manque quelque chose. Vérifie la connexion.'; refaire.hidden = false; }); };
     lancer(); return e;
   }
   function ecranAtelier(id) {
-    if (EN_3D.includes(id) && !enHiver(id, ferme()) && !window.Engins3D.pretes()) return ecranAttente();
+    if (!enHiver(id, ferme()) && !window.Suite.prete(id)) return ecranAttente(id);
     window.Atelier.regler(ferme().aide);
     const jeuAtelier = { ferme: ferme(), but, retour: but ? retour('missions', 'Ma mission') : id === 'amenager' || window.Maison.JEUX[id] ? retour('maison', 'La maison') : S.LIEUX.includes(id) || ['route', 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes'].includes(id) ? retour('lieux', 'Les lieux') : retour(), avecNoms, portrait, enregistrer, rejouer: afficher, aller, peutAller };
     const e = (enHiver(id, ferme()) || ATELIERS[id]).ecran(jeuAtelier); window.Atelier.cadrer(e, id);
@@ -305,10 +309,16 @@
   /* ---------- Maison, fermes, fermier ---------- */
 
   /* La maison : on entre dans la pièce et on touche les objets (js/maison.js). Les quatre jeux sont sur la table. */
+  /* Le compte des paniers, en haut de la ferme et de la maison. Il saute quand un panier vient d'être gagné. */
+  let vusPaniers = null;
+  function pastillePaniers(f) {
+    const n = S.paniers(f), b = h('button.pastille.paniers', { type: 'button', 'aria-label': `${Recompenses.nombre(n)} : voir les surprises`, onclick: () => aller('recompenses') }, trace('panier'), h('b', {}, n), h('span', {}, n > 1 ? 'paniers' : 'panier'), trace('cadeau'));
+    if (vusPaniers && vusPaniers.f === f && n > vusPaniers.n) b.classList.add('gagne'); vusPaniers = { f, n }; return b;
+  }
   function ecranMaison() {
     const f = ferme(), M = window.Maison; let e = null;
     e = scene({ decor: 'images/decors/4x3/maison.webp', alt: 'La pièce à vivre de la ferme, avec quatre jeux sur la grande table', points: [], couches: [...M.couches(f, avatar(f.avatar, 'portrait')), ...M.zones(aller, () => e)] }, [
-      retour(), h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes'), h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents'),
+      retour(), h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes'), pastillePaniers(f), h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents'),
     ], M.etiquettes(aller));
     e.classList.add('vue-maison', 'panneau'); window.Atelier.cadrer(e, 'maison'); return e;
   }
@@ -329,9 +339,20 @@
         f ? h('button.bouton.grand', { type: 'button', onclick: () => continuer(derniere) }, avatar(f.avatar, 'tete'), h('span', {}, h('span.agir', {}, trace('jouer'), 'Continuer'), h('small', {}, `${titreFerme(f, derniere)} · ${SAISONS[f.saison]}`)))
           : h('button.bouton.grand', { type: 'button', onclick: () => creer(0) }, trace('jouer'), h('span.agir', {}, 'Jouer')),
         f ? h('button.pastille', { type: 'button', onclick: () => aller('fermes') }, icone('maison'), 'Mes fermes') : null));
-    const finir = window.Saisons.chute(S0, e.querySelector('.decor')); e.quitter = finir;
+    const finir = window.Saisons.chute(S0, e.querySelector('.decor')); e.quitter = finir; e.append(h('p.maj', { role: 'status', hidden: true })); mettreAJour(window.MiseAJour.etat(), e);
     return e;
   }
+  /* Une nouvelle version : on le dit à l'accueil, et là seulement on recharge. Rien n'est en cours, et la ferme est déjà enregistrée. Jamais deux fois en une minute. */
+  function mettreAJour(v, e = jeu.firstChild) {
+    const p = e && e.querySelector('.maj'); if (!v || !p) return;
+    p.textContent = v === 'prete' ? 'La nouvelle version est là !' : 'Une nouvelle version arrive…'; p.hidden = false; if (v !== 'prete') return;
+    setTimeout(() => {
+      if (!p.isConnected || document.querySelector('dialog[open]')) return;
+      try { if (Date.now() - (Number(sessionStorage.getItem('ma-ferme-maj')) || 0) < 60000) return; sessionStorage.setItem('ma-ferme-maj', String(Date.now())); } catch { return; }
+      location.reload();
+    }, 900);
+  }
+  window.MiseAJour.suivre((v) => mettreAJour(v));
 
   function ecranFermes() {
     return page('Mes fermes', h('div.corps.trois', {}, etat.fermes.map((f, i) => (f
@@ -464,18 +485,23 @@
   let dessineDebout = false;
   window.Rotation.recouche(() => { if (dessineDebout && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) afficher(); });
   /* Un autre onglet vient d'enregistrer. On garde la ferme ouverte ici ; l'écran ne change que si c'est elle qui a changé. */
-  window.addEventListener('storage', (ev) => {
-    if (ev.key !== S.CLE) return;
+  function reprendre() {
+    connu = lu();
     const ici = etat.active, avant = ici === null ? '' : JSON.stringify(etat.fermes[ici]), neuf = S.charger(stock);
     neuf.active = ici !== null && neuf.fermes[ici] ? ici : null; etat = neuf;
     if (HORS.includes(precedent) || avant !== (neuf.active === null ? '' : JSON.stringify(neuf.fermes[ici]))) afficher();
-  });
+  }
+  window.addEventListener('storage', (ev) => { if (ev.key === S.CLE) reprendre(); });
+  /* Un téléphone endort l'onglet caché, qui ne reçoit alors aucune nouvelle : on compare en revenant. Sinon, le prochain geste effacerait ce qui a été gagné à côté. */
+  const revenir = () => { const n = lu(); if (!document.hidden && sauvegardeOk && n && n !== connu) reprendre(); };
+  for (const ev of ['focus', 'pageshow']) window.addEventListener(ev, revenir);
+  document.addEventListener('visibilitychange', revenir);
   document.addEventListener('visibilitychange', () => { if (document.hidden) Voix.arreter(); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   /* Au lancement : l'accueil, puis la dernière ferme en une touche. */
   history.replaceState(null, '', '#accueil');
   afficher();
-  /* Le premier écran est là : les pièces 3D peuvent venir, sans gêner. */
-  window.addEventListener('load', () => window.Engins3D.charger().catch(() => {}));
+  /* Le premier écran est là : la suite peut venir, sans gêner. */
+  window.addEventListener('load', () => window.Suite.charger().catch(() => {}));
 })();

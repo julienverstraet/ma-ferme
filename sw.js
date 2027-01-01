@@ -3,7 +3,8 @@
    Les navigateurs coupent une installation de plus de 5 minutes. Celle-ci s'arrête donc d'elle-même avant, garde ce qu'elle a déjà,
    et js/plein-ecran.js la relance : elle reprend où elle en était. Un fichier inchangé est repris de l'ancienne édition, sans téléchargement. */
 importScripts('fichiers.js');
-const CACHE = 'ma-ferme-' + self.EDITION, DUREE = 200000, ENSEMBLE = 8;
+const CACHE = 'ma-ferme-' + self.EDITION, DUREE = 200000, ENSEMBLE = 3;      // trois à la fois : on joue pendant ce temps, et la connexion doit rester libre
+
 const empreinte = async (corps) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', corps))].slice(0, 8).map((o) => o.toString(16).padStart(2, '0')).join('');
 async function installer() {
   const fin = Date.now() + DUREE, c = await caches.open(CACHE);

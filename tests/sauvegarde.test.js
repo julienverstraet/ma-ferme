@@ -179,14 +179,20 @@ test('les prix ont augmenté : une partie commencée garde son solde et le prix 
   assert.ok(S.COUTS.poney > 4); const h = S.lire(JSON.stringify({ version: S.VERSION || 14, active: 0, fermes: [g, null, null] })).fermes[0]; assert.equal(S.paniers(h), 9, 'relire ne change rien');
 });
 
+test('un panier gagné se voit toujours, même si les surprises ont coûté plus que les paniers comptés', () => {
+  const f = S.nouvelleFerme(); f.recoltes = 10; f.recompenses = ['poney', 'chevre', 'lapins', 'oies']; delete f.payes;
+  const g = S.lire(JSON.stringify({ version: 13, active: 0, fermes: [f, null, null] })).fermes[0]; assert.equal(S.paniers(g), 0);
+  for (let n = 1; n <= 5; n++) { S.finirJeu(g, 'memoire'); assert.equal(S.paniers(g), n); }
+});
+
 test('la dernière botte donne le gain du champ, deux paniers avec la remorque', () => {
   for (const remorque of [false, true]) {
     const f = S.nouvelleFerme(); f.saison = 'ete';
-    if (remorque) { f.recompenses.push('remorque'); f.payes.remorque = S.COUTS.remorque; }
+    if (remorque) { f.recompenses.push('remorque'); f.payes.remorque = S.COUTS.remorque; f.recoltes = S.COUTS.remorque; } const avant = f.recoltes;
     f.champs.parcelles[2] = { culture: 'ble', etape: 'ramasser', stade: 'chaume', fait: '', bottes: [true, true, true, true], ou: null };
     assert.deepEqual([0, 1, 2, 2].map((n) => S.chargerBotte(f, 2, n)), [0, 0, 0, 0]);
     const gain = S.chargerBotte(f, 2, 3);
-    assert.equal(gain, remorque ? 2 : 1); assert.equal(f.recoltes, gain); assert.equal(f.ateliers, 1);
+    assert.equal(gain, remorque ? 2 : 1); assert.equal(f.recoltes, avant + gain); assert.equal(f.ateliers, 1);
     assert.equal(f.champs.parcelles[2].etape, 'attendre'); assert.equal(S.chargerBotte(f, 2, 3), 0);
     assert.deepEqual(relireFerme(f), f);
   }

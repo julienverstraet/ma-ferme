@@ -29,6 +29,11 @@
   G.etable['seau-attend'] = bouger(G.etable['seau-attend'], .205, .150);
   for (const [scene, q] of Object.entries(L)) if (scene.split('-')[0] === 'chevre') q.pieces['seau-attend'] = { ...bouger(q.pieces.seau0, .165, .225), src: `images/lieux/${q.pieces.seau0.d || scene}/seau0.webp` };
 
+  /* Le hangar : la grosse roue passe devant le timon, l'attache et les tuyaux (voir `derriere` dans js/lieux.js). Le tracteur s'arrête donc un peu plus loin,
+     pour que l'enfant voie la goupille et les tuyaux dans l'espace entre l'outil et le pneu. */
+  const H = L.hangar; H.pieces.tracteur = bouger(H.pieces.tracteur, .034, 0); H.pieces.goupillep = bouger(H.pieces.goupillep, -.012, 0); H.pieces.goupille = bouger(H.pieces.goupille, -.12, .165);
+  H.points.attache = [.572, .540]; H.points.flexibles = [.540, .527];
+
   /* Les animaux gagnés, dans le pré : chacun a son coin d'herbe. Place et taille : gauche, haut, échelle. */
   const R = window.MorceauxRecompenses.pre;
   for (const [id, x, y, t] of [['poney', .560, .200, .84], ['chevre', .838, .250, 1], ['lapins', .098, .600, .72], ['oies', .708, .372, .58]]) {

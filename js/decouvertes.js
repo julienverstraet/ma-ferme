@@ -615,11 +615,11 @@
   const melanger = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
   /* Affiche la découverte par-dessus l'atelier, puis appelle fini(). */
-  function montrer(parent, atelier, suivi, fini, gain = 0) {      // gain : paniers gagnés avec ce travail
+  function montrer(parent, atelier, suivi, fini, gain = null) {      // gain : paniers gagnés avec ce travail ; 0 : le dire ; null : rien à dire
     window.Sons.jouer('reussite');
     const serie = SERIES[atelier], d = suivante(suivi, serie);
     const numero = new Set([...suivi.vues, d.id]).size;
-    const pied = h('div.pied', {}, h('span', {}, `Découverte ${numero} sur ${serie.liste.length}`), gain ? h('b.gain', {}, trace('panier'), `+ ${gain} panier${gain > 1 ? 's' : ''}`) : null,
+    const pied = h('div.pied', {}, h('span', {}, `Découverte ${numero} sur ${serie.liste.length}`), gain ? h('b.gain', {}, trace('panier'), `+ ${gain} panier${gain > 1 ? 's' : ''}`) : gain === 0 ? h('span.gain.sans', {}, 'Pas de panier cette fois') : null,
       bouton('Ranger au carnet', 'carnet', () => { window.Voix.arreter(); ranger(suivi, d.id); boite.remove(); fini(); }));
     const corps = h('div.decouverte', { role: 'dialog', 'aria-modal': 'true', 'aria-label': d.question ? 'Devinette' : 'Le savais-tu ?', tabindex: '-1' });
     const boite = h('div.voile', {}, corps);

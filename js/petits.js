@@ -10,13 +10,17 @@
   /* --- Les décors : les accessoires sont communs, l'animal change --- */
   const communs = (nom) => ({ pieces: Object.fromEntries(Object.entries(LM[nom].pieces).map(([n, p]) => [n, { ...p, d: nom }])), points: LM[nom].points });
   const BASES = { petits: communs('petits'), chat: communs('chat') };
+  const COPIES = [];
   function monter(nom, base, q, k = 1, source = nom) {
     const [x, y, l, H] = q.pieces.bete.pos, cx = x + l / 2, cy = y + H * SOL, pt = ([a, b]) => [cx + (a - cx) * k, cy + (b - cy) * k], pos = [...pt([x, y]), l * k, H * k];
     LM[nom] = { pieces: { ...BASES[base].pieces, ...Object.fromEntries(Object.entries(q.pieces).map(([n, p]) => [n, { ...p, pos }])) }, points: { ...BASES[base].points, ...Object.fromEntries(Object.entries(q.points).map(([n, p]) => [n, pt(p)])) }, os: Object.fromEntries(Object.entries(q.os).map(([n, v]) => [n, v * k])) };
-    for (const [cle, d] of Object.entries(window.Betes)) if (cle.startsWith(`${LIEU}${source}/`)) window.Betes[cle.replace(`${LIEU}${source}/`, `${LIEU}${nom}/`)] = d;
+    COPIES.push([source, nom]);
   }
-  /* Une seule ombre pour toutes les robes. */
-  for (const [lieu, robes] of [['chat', S.PELAGES], ['niche', ['noir', 'brun', 'fauve']]]) for (const r of robes) window.Betes[`${LIEU}${lieu}/bete-${r}-ombre.webp`] = window.Betes[`${LIEU}${lieu}/bete-ombre.webp`];
+  window.Suite.apres('betes-petits-images', () => {
+    /* Une seule ombre pour toutes les robes. */
+    for (const [lieu, robes] of [['chat', S.PELAGES], ['niche', ['noir', 'brun', 'fauve']]]) for (const r of robes) window.Betes[`${LIEU}${lieu}/bete-${r}-ombre.webp`] = window.Betes[`${LIEU}${lieu}/bete-ombre.webp`];
+    for (const [source, nom] of COPIES) if (source !== nom) for (const [cle, d] of Object.entries(window.Betes)) if (cle.startsWith(`${LIEU}${source}/`)) window.Betes[cle.replace(`${LIEU}${source}/`, `${LIEU}${nom}/`)] = d;
+  });
   for (const e of Object.keys(S.ESPECES)) TAILLES.forEach((k, i) => monter(`petits-${e}-${i}`, 'petits', B['petits-' + e], k, 'petits-' + e));
   monter('chat', 'chat', B.chat); monter('niche', 'chat', B.niche);
   /* Le chien a sa boîte de croquettes et son ballon. */

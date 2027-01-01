@@ -424,7 +424,9 @@
   /* Rend toujours une ferme utilisable, même si des champs manquent ou sont faux. */
   function verifierFerme(f) {
     if (!f || typeof f !== 'object') return null;
-    const noms = {}, recoltes = Number.isInteger(f.recoltes) && f.recoltes >= 0 ? f.recoltes : 0, dues = {};
+    const acquis = [...new Set(textes(f.recompenses))].filter((id) => Object.hasOwn(COUTS, id)), payes = verifierPayes(f.payes, acquis);
+    /* Jamais de dette : si les surprises prises ont coûté plus que les paniers comptés, on repart de zéro. Sans cela, les paniers suivants rembourseraient la dette et le compteur resterait à 0. */
+    const noms = {}, recoltes = Math.max(Number.isInteger(f.recoltes) && f.recoltes >= 0 ? f.recoltes : 0, Object.values(payes).reduce((n, v) => n + v, 0)), dues = {};
     for (const lieu of ['potager', 'champs']) if (f.dues && [1, 2].includes(f.dues[lieu])) dues[lieu] = f.dues[lieu];
     for (const lieu of [...LIEUX, 'cour', 'tuyaux', 'enclos', 'remorque', 'chien', 'enquetes']) if (f.dues && Object.hasOwn(f.dues, lieu) && [0, 1, 2].includes(f.dues[lieu])) dues[lieu] = f.dues[lieu];
     for (const [id, propose] of Object.entries(NOMS_PROPOSES)) noms[id] = texte(f.noms && f.noms[id]) || propose;
@@ -436,7 +438,7 @@
       noms, connus: verifierConnus(f, textes(f.recompenses)),
       saison: SAISONS.includes(f.saison) ? f.saison : 'ete',
       recoltes, ateliers: Number.isInteger(f.ateliers) && f.ateliers >= 0 ? f.ateliers : recoltes, dues,
-      recompenses: [...new Set(textes(f.recompenses))].filter((id) => Object.hasOwn(COUTS, id)), payes: verifierPayes(f.payes, [...new Set(textes(f.recompenses))].filter((id) => Object.hasOwn(COUTS, id))),
+      recompenses: acquis, payes,
       poulailler: verifierPoulailler(f.poulailler), potager: verifierPotager(f.potager), champs: verifierChamps(f.champs), etable: verifierEtable(f.etable), pre: verifierPre(f.pre), hiver: verifierHiver(f.hiver),
       reserve: compteurs(f.reserve, PLEIN, PRODUITS), faits: compteurs(f.faits, 1e6), lieux: Object.fromEntries(LIEUX.map((id) => [id, verifierLieu(f.lieux && f.lieux[id])])), missions: verifierMissions(f.missions), cour: verifierCour(f.cour), tuyaux: verifierEau(f.tuyaux), enclos: verifierEnclos(f.enclos), remorque: verifierRemorque(f.remorque), chien: verifierChien(f.chien), petits: verifierPetits(f.petits), chat: verifierChat(f.chat), enquetes: { n: entier(f.enquetes && f.enquetes.n, 1e6), vus: f.enquetes && Array.isArray(f.enquetes.vus) ? [...new Set(f.enquetes.vus.filter((v) => typeof v === 'string' && v.length < 9))].slice(0, 6) : [], fini: Boolean(f.enquetes && f.enquetes.fini === true) }, jeux: nouveauxJeux(f.jeux), meteo: { n: entier(f.meteo && f.meteo.n, 1e6), calme: Boolean(f.meteo && f.meteo.calme === true) }, choix: verifierChoix(f.choix),
       amenagement: verifierAmenagement(f.amenagement), route: verifierRoute(f.route), album: Array.isArray(f.album) ? f.album.map(verifierPhoto).filter(Boolean).slice(0, PHOTOS) : [], souvenirs: [...new Set(textes(f.souvenirs))].filter((s) => /^[a-z]{1,12}$/.test(s)).slice(0, 40),

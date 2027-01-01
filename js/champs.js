@@ -375,7 +375,7 @@
     }
     function bilan(i, etape, paille = f.choix.paille) {
       const x = p.parcelles[i], suite = x.etape !== 'attendre', ailleurs = p.parcelles.some((y, n) => n !== i && y.etape !== 'attendre');
-      const titre = etape === 'ramasser' ? `La paille est rangée ${paille === 'etable' ? 'à l’étable' : 'au poulailler'} !` : `Champ ${NOMS[i]} ${FINIS[etape]} !`, texte = suite ? `Maintenant, tu peux ${ENSUITE[x.etape]} dans ce champ.` : repos(x, f.saison);
+      const titre = etape === 'ramasser' ? `La paille est rangée ${paille === 'etable' ? 'à l’étable' : 'au poulailler'} !` : `Champ ${NOMS[i]} ${FINIS[etape]} !`, texte = suite ? `Maintenant, tu peux ${ENSUITE[x.etape]} dans ce champ.${['semer', 'arroser', 'ramasser'].includes(x.etape) ? ' Le panier viendra à la fin.' : ''}` : repos(x, f.saison);
       ouvrir(titre, `${titre} ${texte}`, h('div.fiche', {}, h('div.dessin', {}, materiel(x)), h('div', {}, h('p.question', {}, texte), etapes(x))),
         [ferme(), ailleurs || !suite ? bouton('Autre champ', 'terre', choix, suite ? '.doux' : '.premier') : null, suite ? bouton(ICI[x.etape], 'jouer', travailler, '.premier') : null], position(i));
     }

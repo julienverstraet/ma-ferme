@@ -69,7 +69,9 @@ for n in ('boite', 'tenu-boite'):
     p = np.zeros((h * 4, l * 4), np.uint8)
     for dx, dy, rx, ry in ((0, .10, .17, .14), (-.21, -.07, .065, .085), (-.075, -.17, .065, .09), (.075, -.17, .065, .09), (.21, -.07, .065, .085)): cv2.ellipse(p, (int((cx + dx * u) * 4), int((cy + dy * u) * 4)), (int(rx * u * 4), int(ry * u * 4)), 0, 0, 360, 255, -1)
     p = cv2.resize(p, (l, h), interpolation=cv2.INTER_AREA)[..., None] / 255; a[..., :3] = (a[..., :3] * (1 - p) + np.array((120, 62, 30)) * p).astype(np.uint8); os.makedirs(f'{L}/niche', exist_ok=True); Image.fromarray(a).save(f'{L}/niche/{n}.webp', quality=88, method=5)
+with open(f'{F}/js/betes-petits-images.js', 'w') as f:      # les images à part : js/suite.js les charge après le premier écran
+    f.write("/* Les images de js/betes-petits.js, à part : elles pèsent lourd et n'arrivent qu'après le premier écran (js/suite.js). Écrit par le même script, ne pas le modifier à la main. */\n" + 'Object.assign(window.Betes, ' + json.dumps(B, indent=0) + ');\n')
 with open(f'{F}/js/betes-petits.js', 'w') as f:
     f.write('/* Fichier écrit par outils/blender/preparer_petits.py : les petits, le chat et le chien à soigner, d\'après les images de Codex. Ne pas le modifier à la main.\n   BetesPetits : place dans le décor, repères des os (cou, tête, oreille, queue) et leur demi-largeur (os). */\n')
-    f.write('Object.assign(window.Betes, ' + json.dumps(B, indent=0) + ');\nwindow.BetesPetits = ' + json.dumps(J, indent=0) + ';\n')
+    f.write('window.BetesPetits = ' + json.dumps(J, indent=0) + ';\n')
 print({k: len(v) // 1000 for k, v in B.items()}, os.path.getsize(f'{F}/js/betes-petits.js') // 1000, 'ko')

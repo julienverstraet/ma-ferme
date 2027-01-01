@@ -2,7 +2,7 @@
    Rien ne joue avant la première touche : les navigateurs l'interdisent. Le réglage reste sur l'appareil, à part des fermes. */
 (function () {
   'use strict';
-  const D = window.SonsDonnees || {}, CLE = 'ferme.sons';
+  const CLE = 'ferme.sons';
   const entre = (a, b) => a + Math.random() * (b - a);
   let actif = true;
   try { actif = localStorage.getItem(CLE) !== 'non'; } catch { /* stockage interdit : les sons restent allumés */ }
@@ -18,13 +18,20 @@
       ctx = new A(); sortie = ctx.createGain(); sortie.connect(ctx.destination);
       const n = ctx.sampleRate; souffle = ctx.createBuffer(1, n, n);
       const d = souffle.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-      for (const [nom, s] of Object.entries(D)) {
-        const brut = atob(s.d), o = new Uint8Array(brut.length); for (let i = 0; i < o.length; i++) o[i] = brut.charCodeAt(i);
-        ctx.decodeAudioData(o.buffer, (b) => { tampons[nom] = b; if (decor && s.b) ambiance(decor); }, () => {});
-      }
+      decoder();
     }
     if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
   }
+  /* Les enregistrements arrivent après le premier écran (js/suite.js) : on les prépare dès qu'ils sont là et que le son est permis. */
+  let decodes = false;
+  function decoder() {
+    if (decodes || !ctx || !window.SonsDonnees) return; decodes = true;
+      for (const [nom, s] of Object.entries(window.SonsDonnees)) {
+        const brut = atob(s.d), o = new Uint8Array(brut.length); for (let i = 0; i < o.length; i++) o[i] = brut.charCodeAt(i);
+        ctx.decodeAudioData(o.buffer, (b) => { tampons[nom] = b; if (decor && s.b) ambiance(decor); }, () => {});
+      }
+  }
+  window.Suite.apres('sons-donnees', decoder);
   /* « click » compte aussi : sur certains appareils, le seul début d'une touche ne suffit pas à autoriser le son. */
   for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(ev, demarrer, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else demarrer(); });
@@ -69,7 +76,7 @@
   /* --- Enregistrements --- */
   function lire(nom, v, vitesse, boucle) {
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tampons[nom]; s.playbackRate.value = vitesse; g.gain.value = v; s.connect(g); g.connect(sortie);
-    if (boucle) { s.loop = true; s.loopStart = .06; s.loopEnd = Math.min(tampons[nom].duration, .06 + D[nom].b); }      // un MP3 ajoute un petit silence au début
+    if (boucle) { s.loop = true; s.loopStart = .06; s.loopEnd = Math.min(tampons[nom].duration, .06 + window.SonsDonnees[nom].b); }      // un MP3 ajoute un petit silence au début
     s.start(0, boucle ? .06 : 0);
     return { s, g };
   }

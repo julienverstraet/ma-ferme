@@ -34,7 +34,7 @@ Jeu calme pour un enfant de 6 ans qui lit déjà. Répondre à Julien en frança
 - Extensions : la cour et sa fourche (`js/fourche.js` calcule, `js/cour.js` dessine, engin 3D dans `js/chargeur-donnees.js`), les constructions sur quadrillage (`js/reseau.js` calcule, `js/construire.js` dessine, pièces 3D dans `js/construire-donnees.js`), la météo (`js/meteo.js`, ordre du temps dans `CIELS` de `js/sauvegarde.js`). Les fichiers `*-donnees.js` sont écrits par Blender : ne pas les modifier à la main.
 - Autres extensions : remorque (`js/remorque.js`, règles dans `js/reseau.js`), chien (`js/troupeau.js` calcule, `js/chien.js` dessine), enquêtes (`js/enquetes.js`), album (`js/album.js`), aménagement (`js/terrain.js` calcule, `js/amenager.js` dessine, images dans `js/amenagement-morceaux.js`), panneaux et trajet automatique dans `js/route.js`.
 - Petits (`js/petits.js`), noms (`js/noms.js`) : un animal se nomme à la première rencontre, jamais à l'accueil. Naissance, croissance et passage chez les grands : fonctions pures de `js/sauvegarde.js`. Pas de chiot ni de chaton. Chat et niche : `compagnon()` dans `js/petits.js`. Leur repas : `js/repas.js`, images `images/petits/repas-*` écrites par `preparer_repas.py`.
-- Animaux articulés des ateliers : images et os dans `js/betes-grandes.js` et `js/betes-petits.js`, écrits par `preparer_grands.py` et `preparer_petits.py` ; ne pas les modifier à la main.
+- Animaux articulés des ateliers : images et os dans `js/betes-grandes.js` et `js/betes-petits.js`, images copiées dans `js/betes-grandes-images.js` et `js/betes-petits-images.js`, écrits par `preparer_grands.py` et `preparer_petits.py` ; ne pas les modifier à la main.
 - Cartes illustrées : `images/cartes/<id>.webp`, 420 × 280, nommées par l'identifiant stable de la mission, de la famille ou du lieu. Un nouvel identifiant demande son image.
 - Places des objets autour des animaux : `js/placements.js`, chargé après les morceaux ; il corrige les positions sans toucher aux fichiers écrits par les scripts. Cadre de chaque atelier : `CADRES` dans `js/atelier.js`, à compléter pour un nouvel atelier.
 - Animaux qui se déplacent : `js/chemins.js` (fonctions pures, testées) donne un trajet qui contourne les objets. Lui donner ce qui est posé à cet instant, jamais une liste fixe.
@@ -46,7 +46,8 @@ Jeu calme pour un enfant de 6 ans qui lit déjà. Répondre à Julien en frança
 - Un travail suit toujours le même ordre : la consigne nomme l'objet, il brille, l'enfant le prend, la cible brille, l'enfant agit. Un atelier fini passe par `finirAtelier()` et se repose (`REPOS`) ; le potager, les champs et l'hiver passent par `gagner()`, puis `solder()` après la découverte. Le message de fin passe par `repos()` : court, à fermer, et l'enfant peut rester regarder.
 - Maison : `js/jeux.js` calcule les quatre jeux (fonctions pures, testées), `js/maison.js` dessine la pièce et les jeux. Un jeu fini passe par `finirJeu()` et donne un panier.
 - Enquêtes : règles et indices dans `js/mysteres.js`, outils (grille des suspects, loupe, comptage) dans `js/enquetes-plus.js`.
-- Lancement : `index.html` montre « La ferme arrive… » jusqu'au premier `afficher()`. Pièces 3D chargées ensuite par `Engins3D.charger()` ; les lieux de `EN_3D` (`js/jeu.js`) les attendent. Ne jamais laisser `#jeu` vide.
+- Lancement : `index.html` montre « La ferme arrive… » jusqu'au premier `afficher()`. Les gros fichiers (pièces 3D, images des animaux, sons) arrivent ensuite, un par un, par `js/suite.js` : un lieu qui en a besoin est noté dans `BESOINS` et montre un écran d'attente. Un nouveau gros fichier va dans cette liste, jamais dans `index.html` : les scripts du premier écran restent sous 1,35 Mo (`tests/depart.test.js`). Ne jamais laisser `#jeu` vide.
+- Mise à jour : `window.MiseAJour` (`js/plein-ecran.js`) suit la nouvelle édition ; `mettreAJour()` (`js/jeu.js`) recharge le jeu à l'accueil seulement, jamais pendant un travail.
 - Prix des surprises : `COUTS`. En changer un : mettre l'ancien dans `ANCIENS_COUTS`, pour que le solde des parties en cours ne bouge pas.
 - Version : `VERSION` dans `js/donnees.js`, à changer avant chaque mise en ligne ; elle s'affiche dans « Pour les parents ».
 - Réserve et missions : tout ce qui est ramassé compte au geste, par `ranger()` ou `ramasser()` (`js/sauvegarde.js`), jamais à la fin de l'atelier.
@@ -116,4 +117,4 @@ python outils/blender/jeu_poulailler.py rendus 1600 56 fond       # le décor du
 ```
 Animaux dans `animaux.py`, tracteur et moissonneuse dans `engins.py`, le reste dans `ferme_lib.py`.
 Scènes : ferme, traite, poulailler, potager, labour, moisson. Saisons : printemps, ete, automne, hiver.
-L'étable et le poulailler gardent le même décor toute l'année.
+L'étable garde le même décor toute l'année. Le poulailler a le sien en hiver (`poulailler-hiver.webp`).
