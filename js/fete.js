@@ -7,7 +7,8 @@
 
   /* Sur « Mes projets » : elle revient quand de nouvelles réalisations donnent quelque chose à montrer. */
   function invitation(f, jeu) {
-    if (!P.feteOuverte(f)) return '';
+    /* Pas encore de fête : on dit comment l'avoir. */
+    if (!P.feteOuverte(f)) { const n = P.avantFete(f), dit = !f.projets.fete ? 'Termine un projet, et tu pourras faire la fête avec le village !' : n > 1 ? `Termine encore ${n} projets, et le village reviendra faire la fête !` : 'Termine encore un projet, et le village reviendra faire la fête !'; return h('p.promesse-fete', {}, icone('guirlande'), h('span', {}, dit), ecouter(dit, 'la phrase')); }
     const texte = 'La fête de la ferme. Le village veut voir ce que tu as fait !';
     return h('div.carte.invitation-fete', {}, icone('guirlande'), h('div', {}, h('h2', {}, 'La fête de la ferme'), h('p', {}, 'Le village veut voir ce que tu as fait !')), ecouter(texte, 'l’invitation'), bouton('J’y vais', 'jouer', () => { window.Voix.arreter(); jeu.aller('fete'); }, '.premier'));
   }

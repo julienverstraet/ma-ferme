@@ -65,7 +65,7 @@
 - 2027-01-01 : « Ajoute le test au lancement avec l'écran en mode portrait puis qui passe en paysage. » Sur Vivaldi (iPhone) : « Seulement un fond vert après avoir tourné. »
 
 ## En attente de Julien
-- Essayer la version 15.1 sur Vivaldi (iPhone), lancée debout puis couchée. Regarder surtout « Mes projets » (tableau des missions), le chien et le chat qui se lèvent, et la conduite : rien de tout cela n'a été vu sur un appareil physique. « Pour les parents » montre le numéro de version.
+- Essayer la version 15.2 sur Vivaldi (iPhone), lancée debout puis couchée. Regarder surtout « Mes projets » (tableau des missions), le chien et le chat qui se lèvent, et la conduite : rien de tout cela n'a été vu sur un appareil physique. « Pour les parents » montre le numéro de version.
 - Essayer la version en ligne avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts. Regarder surtout les repas du chat et du chien et les nouvelles animations.
 - Écouter les sons et la voix sur un vrai appareil : le niveau des sons a été réglé sans écoute, et la prononciation contrôlée par logiciel seulement.
 
@@ -78,6 +78,7 @@
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2027-01-02, Claude : **version 15.2**. Puzzle : les pièces qui attendent ne se couvrent plus. Elles sont réduites s'il le faut (`p.k` dans `js/maison.js`) et reprennent leur taille quand on les déplace. Le doigt prend la pièce dont il touche le contour (`sous`), plus celle dont la toile passe au-dessus. « Mes projets » dit qu'une fête sera possible quand un projet est fini, et combien il en reste avant la suivante (demande de Julien).
 - 2027-01-02, Claude : **version 15.1**. Retour de Julien : au puzzle, un cadre blanc entourait la pièce tenue et cachait sa place. Le style des tenues de la fête (`.tenue`, version 14) s'appliquait aussi à toute pièce « tenue » en main ; il est maintenant limité à `.tenues .tenue`. Les caisses du marché avaient le même défaut. Deux consignes raccourcies (marché, album).
 - 2027-01-02, Claude : **version 15**, suite de l'[audit de la 14](AUDIT-14-RECOMMANDATIONS-CLAUDE.md) (R8, R9, R11, R12).
   - *Marché sur mesure (R8)* : après une première livraison, « Composer ma commande ». Un habitant donne deux souhaits, l'enfant cherche un produit pour chacun. Plusieurs réponses sont bonnes, et toutes se font vraiment ce jour-là (`surMesure` dans `js/projets.js`). Toute la commande tient dans son nom, `sur-<premier>-<second>-<élément>-<demande>`, lu par `idee(id)` : rien de neuf dans la sauvegarde. L'habitant demande aussi une place libre et vient par ce côté.

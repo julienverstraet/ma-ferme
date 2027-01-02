@@ -238,6 +238,8 @@
   /* Ce que l'on a terminé, tous projets confondus. La fête invite à la première réalisation, puis toutes les trois : elle ne demande jamais un projet en particulier. */
   const realisations = (f) => f.projets.village.faits + (f.faits['mon-bonnet'] || 0) + f.projets.album.n;      // bonnet.n ne compte pas : c'est le numéro du prochain motif, même abandonné
   const feteOuverte = (f) => { const n = realisations(f), vu = f.projets.fete; return vu ? n >= vu + 3 : n > 0; };
+  /* Combien de projets à finir avant la prochaine fête ; 0 : elle est prête. */
+  const avantFete = (f) => (feteOuverte(f) ? 0 : f.projets.fete ? f.projets.fete + 3 - realisations(f) : 1);
   function avancement(f, famille) {
     const p = f.projets, v = p.village.cours, b = p.bonnet.cours, a = p.album.cours;
     if (famille === 'village' && v) return { commence: true, nom: idee(v.id).nom, geste: { preparer: Object.keys(manquants(f, idee(v.id).besoin)).length ? 'Préparer les produits' : 'Charger la remorque', charger: 'Charger la remorque', route: 'Aller au village', installer: 'Installer l’étal', servi: 'Voir ton étal' }[v.etape] };
@@ -248,6 +250,6 @@
   const actifs = (f) => FAMILLES.filter((k) => avancement(f, k).commence);
   function reprendre(f) { const L = actifs(f), famille = L.includes(f.projets.vu) ? f.projets.vu : L[0]; if (!famille) return null; const q = avancement(f, famille); return { famille, court: q.nom, geste: q.geste, autres: L.length - 1 }; }
 
-  const api = { idee, composer, surMesure, DEMANDES, PORTIONS, legume, legumesSoupe, possibles, laineEntiere, realisations, feteOuverte, FAMILLES, RECETTES, LEGUMES, IDEES, ETAL, NIVEAUX, ELEMENTS, PLACES, ENVIES, LAINES, COULEURS, FORMES, REGLES, BRINS, TOURS, FAVORIS, BANDES, SUJETS, PAIRES, PLANS, differencesCoin, differencesEtal, defaire, source, chemin, prochain, manquants, jugerPlan, plansBons, envie, articles, jugerPoses, possede, offres, plusTard, signature, motif, bandesDepart, aCorriger, complet, modele, pareils, nouveaux, verifier, verifierModele, avancement, actifs, reprendre };
+  const api = { idee, composer, surMesure, DEMANDES, PORTIONS, legume, legumesSoupe, possibles, laineEntiere, realisations, feteOuverte, avantFete, FAMILLES, RECETTES, LEGUMES, IDEES, ETAL, NIVEAUX, ELEMENTS, PLACES, ENVIES, LAINES, COULEURS, FORMES, REGLES, BRINS, TOURS, FAVORIS, BANDES, SUJETS, PAIRES, PLANS, differencesCoin, differencesEtal, defaire, source, chemin, prochain, manquants, jugerPlan, plansBons, envie, articles, jugerPoses, possede, offres, plusTard, signature, motif, bandesDepart, aCorriger, complet, modele, pareils, nouveaux, verifier, verifierModele, avancement, actifs, reprendre };
   racine.Projets = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

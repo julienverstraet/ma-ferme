@@ -1,5 +1,5 @@
 /* Écrit par outils/fichiers.py : ne pas modifier à la main. */
-self.EDITION = '82aae276ca08';
+self.EDITION = '09af2f3c01df';
 self.FICHIERS = [
 "css/jeu.css",
 "images/amenagement/arche.webp",
@@ -1397,7 +1397,7 @@ self.FICHIERS = [
 "manifest.webmanifest"
 ];
 self.EMPREINTES = [
-"e1a18868258231e5",
+"5fce398f48d27027",
 "7345bef93577ce73",
 "bd6561d0c0c8c69f",
 "f6f14921781a4e39",
@@ -2731,13 +2731,13 @@ self.EMPREINTES = [
 "af41bcdc0d9aae9f",
 "2db97e4211623a36",
 "a904bf0d1e3ccb18",
-"ec369e89e299b85a",
+"8ffe1ed685692698",
 "658b9e4788dbe081",
 "a7f9e91cf27a678b",
 "57aff61c11d1163a",
 "0dfa033858bbc028",
 "a8fafe7b49c3ddc5",
-"f50e3845737b1e6f",
+"aee2e0ad82896a01",
 "9c28a5f7ac786e6f",
 "f13ed24ed1a2524d",
 "05e3cd77bf0b710f",
@@ -2745,7 +2745,7 @@ self.EMPREINTES = [
 "44a0978808cc8f5f",
 "ec4340fb42d866cf",
 "f93bd5b042e454ec",
-"9b6e5f6a1d8e375f",
+"ec830122c612a584",
 "a93ccaae9b61609c",
 "09530aadc7f3b556",
 "fcf7222ced2425c0",
@@ -2765,7 +2765,7 @@ self.EMPREINTES = [
 "97731e72d69c6fd6",
 "c09c279ec5622bc3",
 "92cfff89526d3c6c",
-"2afc4c90c1bc0654",
+"3e0aa54645a825b6",
 "d59c82ef00a47dd4",
 "260b656b77ebcd79",
 "b3d8eb56f09805ab",

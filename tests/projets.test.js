@@ -145,3 +145,4 @@ test('sur mesure : une seule dépense, aucun gain en double, et les idées conse
   }
   const f = avec({ jus: 1, pain: 1 }); assert.equal(S.commander(f, P.composer('jus', 'pain', 'nappe', 1)), false, 'un élément jamais gagné');
 });
+test('la promesse de fête compte juste', () => { const f = avec(); assert.equal(P.avantFete(f), 1); f.projets.village.faits = 1; assert.equal(P.avantFete(f), 0); f.projets.fete = 1; assert.equal(P.avantFete(f), 3); f.projets.village.faits = 3; assert.equal(P.avantFete(f), 1); f.projets.village.faits = 4; assert.equal(P.avantFete(f), 0); assert.ok(P.feteOuverte(f)); });

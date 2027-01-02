@@ -71,7 +71,7 @@
   }
 
   /* --- Le puzzle --- Chaque pièce est une toile découpée avec ses bosses et ses creux. On la glisse à sa place, ou on la touche et elle se range (clavier : Entrée). */
-  const BOSSE = .22;
+  const BOSSE = .22, PLACE = 1.34;      // PLACE : la largeur d'une pièce qui attend, avec ses bosses
   function bord(c, x0, y0, x1, y1, s) {      // un côté, de (x0, y0) à (x1, y1) ; s : 1 bosse vers l'extérieur, -1 creux
     if (!s) { c.lineTo(x1, y1); return; } const dx = x1 - x0, dy = y1 - y0, nx = dy * s, ny = -dx * s, p = (u, v) => [x0 + dx * u + nx * v, y0 + dy * u + ny * v], b = (q, r, t) => c.bezierCurveTo(...p(...q), ...p(...r), ...p(...t));
     b([.20, 0], [.45, -.03], [.40, .06]); b([.36, .13], [.36, BOSSE], [.50, BOSSE]); b([.64, BOSSE], [.64, .13], [.60, .06]); b([.55, -.03], [.80, 0], [1, 0]);
@@ -80,9 +80,10 @@
   function puzzle(L) {
     const P = J.puzzle(L.n); if (L.autre) Object.assign(P, L.modele); const cadre = h('div.cadre-puzzle', {}), src = `images/decors/4x3/${P.decor}.webp`, modele = P.toile || image(src, `Le tableau à refaire : ${P.nom}`), traits = h('canvas.traits', { 'aria-hidden': 'true' }); modele.className = 'modele'; cadre.append(modele, traits); L.plan.append(cadre);
     if (L.f.aide === 'expert') cadre.classList.add('sans-modele'); const photo = P.toile || new Image(); let pret = false, W = 0, H = 0, z = 10, poses = 0, l = 0, t = 0, ox = 0, oy = 0, m = 0;
-    const pieces = P.ordre.map((i, rang) => ({ ...P.pieces[i], rang, fixe: false, px: 0, py: 0, e: null }));
+    const pieces = P.ordre.map((i, rang) => ({ ...P.pieces[i], rang, fixe: false, px: 0, py: 0, k: 1, e: null }));
     for (const p of pieces) { p.e = h('canvas.piece-puzzle', { tabindex: '0', role: 'button', 'aria-label': 'Une pièce du puzzle. Entrée pour la ranger.' }); L.plan.append(p.e); saisir(p); }
-    function poser(p) { p.e.style.transform = `translate(${p.px - m}px, ${p.py - m}px)`; }
+    /* p.k : une pièce qui attend est un peu réduite s'il le faut, pour ne pas couvrir ses voisines ; elle reprend sa taille dès qu'on la tient. */
+    function poser(p) { p.e.style.transform = `translate(${p.px - m}px, ${p.py - m}px) scale(${p.k})`; }
     /* Les pièces attendent dans la place libre : à droite du cadre, ou de chaque côté quand l'écran est très large. */
     function disposer() {
       const r = L.plan.getBoundingClientRect(); if (!r.width || !pret) return; const avant = [W, H, ox, oy, l]; W = r.width; H = r.height; const tab = tiroirs ? Math.max(40, H * .07) : 0, large = W / H > 1.95, part = large ? .50 : .55, ch = Math.min((H - tab) * .97, W * part * .75), cl = ch * 4 / 3; ox = large ? (W - cl) / 2 : 4; oy = tab + (H - tab - ch) / 2; if (tiroirs) Object.assign(rang.style, { left: ox + 'px', width: cl + 'px' }); l = cl / P.l; t = ch / P.c; m = Math.max(l, t) * (BOSSE + .05);
@@ -92,24 +93,35 @@
       for (const p of pieces) {
         p.e.width = (l + 2 * m) * d; p.e.height = (t + 2 * m) * d; p.e.style.width = l + 2 * m + 'px'; p.e.style.height = t + 2 * m + 'px'; const c = p.e.getContext('2d'); c.scale(d, d); tailler(c, m, m, l, t, p.bords); c.save(); c.shadowColor = 'rgba(30, 18, 6, .55)'; c.shadowBlur = 5 * d; c.shadowOffsetY = 2 * d; c.fillStyle = '#a98a62'; c.fill(); c.restore(); c.save(); c.clip(); c.drawImage(photo, m - p.x * l, m - p.y * t, cl, ch); c.restore();
         c.lineWidth = 1.4; c.strokeStyle = 'rgba(255, 255, 255, .55)'; c.stroke(); c.lineWidth = .7; c.strokeStyle = 'rgba(40, 26, 10, .6)'; c.stroke();
-        if (p.fixe) { p.px = ox + p.x * l; p.py = oy + p.y * t; } else if (avant[4] && p.bouge) { p.px = borner(ox + (p.px - avant[2]) * l / avant[4], 0, W - l); p.py = borner(oy + (p.py - avant[3]) * l / avant[4], 0, H - t); }
-        else if (!libres.includes(p)) { poser(p); continue; } else { const k = libres.indexOf(p), q = Math.floor(k / parZone), [a, b] = zonesL[Math.min(q, zonesL.length - 1)], nb = Math.min(parZone, libres.length - q * parZone), col = Math.max(1, Math.min(3, Math.round((b - a) / (l * 1.05)) || 1)), rg = Math.ceil(nb / col), i = k - q * parZone; p.px = a + (col > 1 ? (b - a - l) * ((i % col) / (col - 1)) : Math.max(0, (b - a - l) / 2)); const marge = t * .16; p.py = rg > 1 ? marge + (H - t - 2 * marge) * (Math.floor(i / col) / (rg - 1)) : (H - t) / 2; p.px = borner(p.px, 0, W - l); }
+        p.k = 1; if (p.fixe) { p.px = ox + p.x * l; p.py = oy + p.y * t; } else if (avant[4] && p.bouge) { p.px = borner(ox + (p.px - avant[2]) * l / avant[4], 0, W - l); p.py = borner(oy + (p.py - avant[3]) * l / avant[4], 0, H - t); }
+        else if (!libres.includes(p)) { poser(p); continue; } else { const k = libres.indexOf(p), q = Math.floor(k / parZone), [a, b] = zonesL[Math.min(q, zonesL.length - 1)], nb = Math.min(parZone, libres.length - q * parZone), i = k - q * parZone;
+          /* Une, deux ou trois colonnes : celles qui laissent les pièces les plus grandes, bosses comprises. */
+          const [col, taille] = [1, 2, 3].map((c1) => [c1, Math.min(1, (b - a) / (c1 * l * PLACE), H / (Math.ceil(parZone / c1) * t * PLACE))]).reduce((x, y) => (y[1] > x[1] + .02 ? y : x)), rg = Math.ceil(nb / col), lig = Math.floor(i / col), dans = lig === rg - 1 ? nb - lig * col : col;
+          p.k = Math.max(.45, taille); p.px = a + (b - a) * ((i % col) + .5) / dans - l / 2; p.py = H * (lig + .5) / rg - t / 2; }
         poser(p);
       }
     }
-    function ranger(p) { p.fixe = true; p.px = ox + p.x * l; p.py = oy + p.y * t; p.e.style.zIndex = 2; p.e.classList.add('fixe'); p.e.tabIndex = -1; poser(p); poses++; window.Sons.jouer('poser'); if (poses === pieces.length) { cadre.classList.add('fini'); L.dire(`${P.nom} : le puzzle est fini !`); L.gagner('Le puzzle est fini !', `Tu as rangé les ${pieces.length} pièces. C’est bien ${P.nom[0].toLowerCase() + P.nom.slice(1)} !`); } else { dire(); if (tiroirs && !pieces.some((q) => !q.fixe && dansTiroir(q))) disposer(); } }
+    function ranger(p) { p.fixe = true; p.k = 1; p.px = ox + p.x * l; p.py = oy + p.y * t; p.e.style.zIndex = 2; p.e.classList.add('fixe'); p.e.tabIndex = -1; poser(p); poses++; window.Sons.jouer('poser'); if (poses === pieces.length) { cadre.classList.add('fini'); L.dire(`${P.nom} : le puzzle est fini !`); L.gagner('Le puzzle est fini !', `Tu as rangé les ${pieces.length} pièces. C’est bien ${P.nom[0].toLowerCase() + P.nom.slice(1)} !`); } else { dire(); if (tiroirs && !pieces.some((q) => !q.fixe && dansTiroir(q))) disposer(); } }
+    /* La pièce sous le doigt : celle dont le contour est touché, la plus haute d'abord ; sinon la plus proche, à un doigt près. Sa toile est un rectangle plus grand qu'elle, qui couvre parfois une voisine. */
+    const essai = document.createElement('canvas').getContext('2d');
+    function sous(ev) {
+      const r = L.plan.getBoundingClientRect(), X = ev.clientX - r.left, Y = ev.clientY - r.top, la = pieces.filter((p) => !p.fixe && !p.e.hidden).sort((a, b) => (+b.e.style.zIndex || 5) - (+a.e.style.zIndex || 5) || pieces.indexOf(b) - pieces.indexOf(a));
+      const touche = la.find((p) => { tailler(essai, 0, 0, l, t, p.bords); return essai.isPointInPath((X - p.px - l / 2) / p.k + l / 2, (Y - p.py - t / 2) / p.k + t / 2); }); if (touche) return touche;
+      const loin = (p) => Math.hypot(Math.max(0, Math.abs(X - p.px - l / 2) - l * p.k / 2), Math.max(0, Math.abs(Y - p.py - t / 2) - t * p.k / 2)), pres = la.map((p) => [loin(p), p]).sort((a, b) => a[0] - b[0])[0]; return pres && pres[0] < 14 ? pres[1] : null;
+    }
     function saisir(p) {
       let prise = null; const e = p.e;
-      e.addEventListener('pointerdown', (ev) => { if (p.fixe || ev.button || L.fini) return; ev.preventDefault(); prise = [ev.clientX - p.px, ev.clientY - p.py, ev.clientX, ev.clientY]; e.setPointerCapture(ev.pointerId); e.style.zIndex = ++z; e.classList.add('tenue'); window.Sons.jouer('prendre', .5); });
-      e.addEventListener('pointermove', (ev) => { if (!prise) return; p.bouge = true; p.px = borner(ev.clientX - prise[0], -l * .3, W - l * .7); p.py = borner(ev.clientY - prise[1], -t * .3, H - t * .7); poser(p); });
-      const lacher = (ev) => { if (!prise) return; const touche = ev && Math.hypot(ev.clientX - prise[2], ev.clientY - prise[3]) < 10; prise = null; e.classList.remove('tenue'); if (p.fixe) return; if (Math.hypot(p.px - ox - p.x * l, p.py - oy - p.y * t) < Math.min(l, t) * (L.v > 2 ? .30 : .42)) { ranger(p); return; } if (touche) viser(choisie === p ? null : p); }; e.addEventListener('pointerup', lacher); e.addEventListener('pointercancel', lacher);
+      e.addEventListener('pointerdown', (ev) => { if (ev.button || L.fini) return; const q = sous(ev); if (q) q.prendre(ev); });
+      p.prendre = (ev) => { if (p.fixe) return; ev.preventDefault(); prise = [ev.clientX - p.px, ev.clientY - p.py, ev.clientX, ev.clientY, p.px, p.py]; e.setPointerCapture(ev.pointerId); e.style.zIndex = ++z; e.classList.add('tenue'); window.Sons.jouer('prendre', .5); };
+      e.addEventListener('pointermove', (ev) => { if (!prise || (!p.bouge && Math.hypot(ev.clientX - prise[2], ev.clientY - prise[3]) < 5)) return; p.bouge = true; p.k = 1; p.px = borner(ev.clientX - prise[0], -l * .3, W - l * .7); p.py = borner(ev.clientY - prise[1], -t * .3, H - t * .7); poser(p); });
+      const lacher = (ev) => { if (!prise) return; const touche = ev && Math.hypot(ev.clientX - prise[2], ev.clientY - prise[3]) < 10; if (touche && p.k < 1) { [p.px, p.py] = prise.slice(4); poser(p); } prise = null; e.classList.remove('tenue'); if (p.fixe) return; if (Math.hypot(p.px - ox - p.x * l, p.py - oy - p.y * t) < Math.min(l, t) * (L.v > 2 ? .30 : .42)) { ranger(p); return; } if (touche) viser(choisie === p ? null : p); }; e.addEventListener('pointerup', lacher); e.addEventListener('pointercancel', lacher);
       e.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !p.fixe && !L.fini) { ev.preventDefault(); ranger(p); } });
     }
     /* On peut aussi poser en deux touches : la pièce, puis sa place. */
     let choisie = null;
     function viser(p) { if (choisie) choisie.e.classList.remove('choisie'); choisie = p; cadre.classList.toggle('attend', Boolean(p)); if (p) { p.e.classList.add('choisie'); L.dire('Touche sa place sur le tableau.'); } else dire(); }
     L.plan.addEventListener('click', (ev) => {
-      if (!choisie || L.fini || (ev.target.classList.contains('piece-puzzle') && !ev.target.classList.contains('fixe'))) return; const r = L.plan.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - ox) / l), y = Math.floor((ev.clientY - r.top - oy) / t), p = choisie;
+      if (!choisie || L.fini || (ev.target.classList.contains('piece-puzzle') && !ev.target.classList.contains('fixe') && sous(ev))) return; const r = L.plan.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - ox) / l), y = Math.floor((ev.clientY - r.top - oy) / t), p = choisie;
       if (x < 0 || y < 0 || x >= P.l || y >= P.c) return; if (x === p.x && y === p.y) { viser(null); ranger(p); } else { window.Sons.jouer('prendre', .4); L.dire('Pas ici. Regarde les couleurs et les bords de ta pièce.'); }
     });
     /* Beaucoup de pièces : deux tiroirs. Les bords d'abord, le milieu ensuite ; on change quand on veut. */
@@ -118,7 +130,7 @@
     const onglets = tiroirs ? [['bords', 'Les bords'], ['milieu', 'Le milieu']].map(([id, nom]) => h('button.tiroir', { type: 'button', 'aria-pressed': 'false', onclick: () => { ouvert = id; viser(null); disposer(); } }, nom)) : [];
     const rang = h('div.tiroirs', { role: 'group', 'aria-label': 'Tiroirs de pièces' }, onglets); if (tiroirs) L.plan.append(rang);
     const dire = () => L.dire(poses ? `${poses} pièce${poses > 1 ? 's' : ''} sur ${pieces.length}. Continue !` : 'Glisse chaque pièce à sa place.');
-    if (P.toile) pret = true; else { photo.onload = () => { pret = true; disposer(); }; photo.src = src; } const o = new ResizeObserver(disposer); o.observe(L.plan); L.quitter = () => o.disconnect(); L.pieces = pieces; L.ranger = ranger; L.mesure = () => ({ ox, oy, l, t }); dire();
+    if (P.toile) pret = true; else { photo.onload = () => { pret = true; disposer(); }; photo.src = src; } const o = new ResizeObserver(disposer); o.observe(L.plan); L.quitter = () => o.disconnect(); L.pieces = pieces; L.ranger = ranger; L.mesure = () => ({ ox, oy, l, t, sous }); dire();
   }
 
   /* Le puzzle de sa propre ferme, ou de son étal : la vue est dessinée une fois au départ. Changer la ferme ensuite ne change pas le modèle. */
