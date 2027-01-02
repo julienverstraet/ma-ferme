@@ -4,6 +4,7 @@ Usage : python jeu_etable2.py <dossier des rendus> [largeur] [échantillons] [et
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ferme_lib import *
+import mathutils
 from scenes import traite, pre, SAISON, MOUTONS, ETANG
 from bpy_extras.object_utils import world_to_camera_view
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=True)
@@ -202,10 +203,12 @@ def outils_potager():
     from scenes import potager
     reset(SP, W, H); potager('ete', True); J = {}
     bpy.data.objects.remove(bpy.data.objects['cagette'], do_unlink=True)      # sinon la découpe de la première cagette sort noire
-    objets('potager', J, {'arrosoir': ((-2.45, -2.25, .05), 2.8, 1.35), 'sachets': ((2.72, -2.3, .05), -.1, 1.15), 'rateau': ((3.02, 2.55, .04), 0, 1.15, (-.12, .06, .25))})
+    objets('potager', J, {'arrosoir': ((-2.45, -2.25, .05), 2.8, 1.35), 'sachets': ((2.72, -2.3, .05), -.1, 1.15), 'rateau': ((4.24, -.42, .115), 0, 1.3)})
+    o = J['rateau'][0]; o.rotation_euler = (mathutils.Matrix.Rotation(-.16, 3, 'Z') @ mathutils.Matrix.Rotation(-math.pi / 2 - .02, 3, 'X') @ mathutils.Matrix.Rotation(math.pi, 3, 'Z')).to_euler()      # couché sur le gravier, dents vers nous : debout, sa barre et ses dents rentraient dans le sol
     for i, x in enumerate(CX): J[f'cagette{i}'] = [cagette((x, -2.25, .04))]
     decouper(J, 'objets-potager', [(f'g-{n}', (n,), G) for n in J], {f'cagette{i}{k}': (x + a, -2.25 + b, .04 + z) for i, x in enumerate(CX) for k, a, b, z in (('g', -.37, -.24, .235), ('d', .37, -.24, .235), ('fg', -.37, .20, .04), ('fd', .37, .20, .04))}, decor=False)
     # mauvaise herbe : un pissenlit, vu comme les plantes du potager
+    if SEULES: return
     from jeu_potager_herbe import pissenlit
     pissenlit(OUT, W, SP)
 for q in QUOI:

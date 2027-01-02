@@ -7,9 +7,7 @@
   const { calme, entre, borner, place } = window.Atelier;
   const IMG = 'images/potager/';
 
-  /* Le râteau est planté dans le gravier, à droite, là où on le voit aussi sur un téléphone. */
-  const DECALE = [.165, .16], RATEAU_ICI = (([x, y, l, k]) => [x + DECALE[0], y + DECALE[1], l, k])(window.Morceaux.potager.rateau.pos);
-  const M = { ...window.Morceaux.potager, rateau: { pos: RATEAU_ICI, bord: window.Morceaux.potager.rateau.bord.replace(/(\d+) (\d+)/g, (_, x, y) => `${Math.round(+x + DECALE[0] * 1000)} ${Math.round(+y + DECALE[1] * 750)}`) } }, P = window.Morceaux.potagerPoints;
+  const M = window.Morceaux.potager, P = window.Morceaux.potagerPoints;
   const OUTILS = [['preparer', 'Ratisser', 'rateau'], ['semer', 'Semer', 'sachets'], ['arroser', 'Arroser', 'arrosoir'], ['desherber', 'Désherber', 'herbe'], ['recolter', 'Récolter', 'carotte']];
   const OBJET = { preparer: 'rateau', semer: 'sachets', arroser: 'arrosoir' };
   const HERBES = [[.14, .55], [.52, .38], [.87, .62]];      // place des mauvaises herbes dans un bac

@@ -94,6 +94,7 @@ svg { flex: none; width: calc(var(--u) * 34); height: calc(var(--u) * 34); fill:
 .bouton.doux { background: var(--pale); }
 
 .quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) { .corps.quatre { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .quatre .ferme > div:not(.dessin) { padding-inline: calc(var(--u) * 18); }
 .quatre .ferme .bouton { margin-inline: calc(var(--u) * 16); padding-inline: calc(var(--u) * 12); }
 .trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }

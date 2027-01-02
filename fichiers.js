@@ -1,5 +1,5 @@
 /* Écrit par outils/fichiers.py : ne pas modifier à la main. */
-self.EDITION = '6523fe5410bb';
+self.EDITION = '92986c3ca525';
 self.FICHIERS = [
 "css/jeu.css",
 "images/amenagement/arche.webp",
@@ -1396,14 +1396,14 @@ self.FICHIERS = [
 "js/village-morceaux.js",
 "js/village.js",
 "js/voix.js",
+"polices/LICENCE-OFL.txt",
 "polices/andika-latin-400-normal.woff2",
 "polices/andika-latin-700-normal.woff2",
-"polices/LICENCE-OFL.txt",
 "index.html",
 "manifest.webmanifest"
 ];
 self.EMPREINTES = [
-"589752c28e47df9c",
+"736481ea22ad5140",
 "7345bef93577ce73",
 "bd6561d0c0c8c69f",
 "f6f14921781a4e39",
@@ -2593,7 +2593,7 @@ self.EMPREINTES = [
 "ec026f4b38b690e8",
 "320f7131f50b081e",
 "4561c325d6017e11",
-"d70557eed9eb8f5b",
+"b84bd105f0ff7b1d",
 "84ca34d3e82144e1",
 "6f923bbb94a1b55a",
 "1ab3b293aefbee03",
@@ -2743,7 +2743,7 @@ self.EMPREINTES = [
 "af41bcdc0d9aae9f",
 "2db97e4211623a36",
 "a904bf0d1e3ccb18",
-"98994553c0ec5e8e",
+"ec70b1c378a6bc12",
 "658b9e4788dbe081",
 "a7f9e91cf27a678b",
 "57aff61c11d1163a",
@@ -2766,7 +2766,7 @@ self.EMPREINTES = [
 "e5a34be9cc57aba7",
 "cc8cb9704a23eb35",
 "72459d24172478d5",
-"77e36bba1beb3c4b",
+"039563d687a6a26b",
 "8c0918843da8ab81",
 "391f6024a5aa98cb",
 "efc35268ef75bdf3",
@@ -2774,7 +2774,7 @@ self.EMPREINTES = [
 "497b038bad5ca7c5",
 "d9f1b337030dddcb",
 "694c4dad888d0a52",
-"97731e72d69c6fd6",
+"ede6659ee4f7b167",
 "c09c279ec5622bc3",
 "92cfff89526d3c6c",
 "3e0aa54645a825b6",
@@ -2798,9 +2798,9 @@ self.EMPREINTES = [
 "205fdd7fe59449bd",
 "acd2cb33b0b7f3c8",
 "bca3e3fbdc209d24",
+"854a86b0716d0615",
 "6841287ac74f1e1b",
 "66a3166b4b4cab3b",
-"854a86b0716d0615",
 "982dd8e36e71738d",
 "5750151a5c5b1d1a"
 ];
