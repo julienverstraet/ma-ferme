@@ -334,7 +334,7 @@
   const sansDecouverte = () => Object.fromEntries(ATELIERS.map((a) => [a, { vues: [], tour: [] }]));
 
   function nouvelleFerme() {
-    return { direct: true, avatar: 1, prenom: '', aide: 'apprenti', noms: { ...NOMS_PROPOSES }, connus: [], saison: 'printemps', recoltes: 0, recompenses: [], payes: {}, poulailler: nouveauPoulailler(), potager: nouveauPotager(), champs: nouveauxChamps(), etable: nouvelleEtable(), pre: nouveauPre(), hiver: nouvelHiver(), decouvertes: sansDecouverte(), ateliers: 0, dues: {}, reserve: { ble: 3, paille: 3, lait: 2 }, faits: {}, lieux: Object.fromEntries(LIEUX.map((id) => [id, nouveauLieu()])), missions: nouvellesMissions(), cour: nouvelleCour(), tuyaux: R.nouvelleEau(), enclos: R.nouvelEnclos(), remorque: R.nouvelleRemorque(), chien: nouveauChien(), petits: sansPetits(), chat: nouveauChat(), enquetes: { n: 0, vus: [], fini: false }, jeux: nouveauxJeux(), meteo: { n: 0, calme: false }, album: [], souvenirs: [], amenagement: verifierAmenagement(null), route: null, projets: P.nouveaux(), choix: verifierChoix(null), modifiee: new Date().toISOString() };
+    return { direct: true, avatar: 1, prenom: '', aide: 'apprenti', noms: { ...NOMS_PROPOSES }, connus: [], touches: [], saison: 'printemps', recoltes: 0, recompenses: [], payes: {}, poulailler: nouveauPoulailler(), potager: nouveauPotager(), champs: nouveauxChamps(), etable: nouvelleEtable(), pre: nouveauPre(), hiver: nouvelHiver(), decouvertes: sansDecouverte(), ateliers: 0, dues: {}, reserve: { ble: 3, paille: 3, lait: 2 }, faits: {}, lieux: Object.fromEntries(LIEUX.map((id) => [id, nouveauLieu()])), missions: nouvellesMissions(), cour: nouvelleCour(), tuyaux: R.nouvelleEau(), enclos: R.nouvelEnclos(), remorque: R.nouvelleRemorque(), chien: nouveauChien(), petits: sansPetits(), chat: nouveauChat(), enquetes: { n: 0, vus: [], fini: false }, jeux: nouveauxJeux(), meteo: { n: 0, calme: false }, album: [], souvenirs: [], amenagement: verifierAmenagement(null), route: null, projets: P.nouveaux(), choix: verifierChoix(null), modifiee: new Date().toISOString() };
   }
 
   /* Passe à la saison suivante. Rien ne se perd : un travail en retard attend, une plante qui n'a pas été arrosée pousse avec la pluie. */
@@ -514,7 +514,7 @@
       avatar: [1, 2, 3, 4].includes(f.avatar) ? f.avatar : 1,
       prenom: texte(f.prenom),
       aide: ['apprenti', 'fermier', 'expert'].includes(f.aide) ? f.aide : 'apprenti',
-      noms, connus: verifierConnus(f, textes(f.recompenses)),
+      noms, connus: verifierConnus(f, textes(f.recompenses)), touches: [...new Set(textes(f.touches))].filter((id) => /^[a-z0-9-]{1,40}$/.test(id)).slice(0, 40),
       saison: SAISONS.includes(f.saison) ? f.saison : 'ete',
       recoltes, ateliers: Number.isInteger(f.ateliers) && f.ateliers >= 0 ? f.ateliers : recoltes, dues,
       recompenses: acquis, payes,

@@ -8,7 +8,7 @@
 
   /* À changer à chaque mise en ligne : c'est ce que montre « Pour les parents », pour savoir quelle version a l'appareil. */
   window.Donnees = {
-    VERSION: '15.2, du 2 janvier 2027',
+    VERSION: '15.3, du 2 janvier 2027',
     ANIMAUX: [
       { id: 'marguerite', espece: 'La vache noire et blanche' },
       { id: 'caramel', espece: 'La poule rousse' },
@@ -38,7 +38,7 @@
         { id: 'lieux', nom: 'Autres lieux', icone: 'l-moulin', x: .82, y: .765 },
         { id: 'missions', nom: 'Missions', icone: 'l-missions', x: .125, y: .80 },
       ],
-      points: [{ x: .5575, y: .694, r: .160, h: .142, titre: 'L’étang', phrase: 'Les canards nagent, puis ils remontent se reposer sur la berge.', icone: 'canard', bruit: 'canard' }],
+      points: [{ cle: 'etang', x: .5575, y: .694, r: .160, h: .142, titre: 'L’étang', phrase: 'Les canards nagent, puis ils remontent se reposer sur la berge.', icone: 'canard', bruit: 'canard' }],
     },
   };
 })();

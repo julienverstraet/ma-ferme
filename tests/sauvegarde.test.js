@@ -238,3 +238,10 @@ test('une partie d’une version plus récente n’est jamais remplacée, ni cop
   const e = S.charger(stock); assert.ok(S.plusRecente(stock)); assert.equal(S.enregistrer(stock, e), false); assert.equal(d.get(S.CLE), avant); assert.equal(d.get(S.CLE_ABIMEE), 'ancienne copie');
   d.set(S.CLE, '{abîmé'); assert.equal(S.plusRecente(stock), false); const v = S.charger(stock); assert.equal(d.get(S.CLE_ABIMEE), '{abîmé'); assert.ok(S.enregistrer(stock, v));
 });
+
+test('ce qui a déjà été touché sur la ferme ne brille plus, et la sauvegarde s’en souvient', () => {
+  const s = stock(), etat = S.vide(); etat.fermes[0] = S.nouvelleFerme(); assert.deepEqual(etat.fermes[0].touches, []);
+  etat.fermes[0].touches = ['etang', 'etang', 'ferme-chien', 7, '<b>']; S.enregistrer(s, etat);
+  assert.deepEqual(S.charger(s).fermes[0].touches, ['etang', 'ferme-chien']);
+  delete etat.fermes[0].touches; S.enregistrer(s, etat); assert.deepEqual(S.charger(s).fermes[0].touches, [], 'une ancienne sauvegarde');
+});

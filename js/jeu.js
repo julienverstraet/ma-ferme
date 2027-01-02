@@ -162,13 +162,16 @@
       const nom = p.animal ? ferme().noms[p.animal] : p.titre;
       /* Un animal brille sur son propre contour, un lieu s'entoure d'un trait lumineux. */
       const forme = p.forme && decor.querySelector(`[data-nom="${p.forme}"]`);
+      /* Une fois touché, il ne brille plus, même quand on revient sur la ferme (f.touches, dans la sauvegarde). */
+      const cle = p.cle || p.forme, deja = Boolean(cle) && ferme().touches.includes(cle);
       if (forme) forme.classList.add('brille');
-      const point = h('button.point' + (forme || p.hote ? '.sans-trait' : ''), {
+      if (forme && deja) forme.classList.add('vu');
+      const point = h('button.point' + (forme || p.hote ? '.sans-trait' : '') + (deja ? '.vu' : ''), {
         type: 'button', 'aria-label': nom, 'aria-expanded': 'false',
         style: p.hote ? {} : { left: p.x * 100 + '%', top: p.y * 100 + '%', width: p.r * 100 + '%', ...(p.h && { height: p.h * 100 + '%', aspectRatio: 'auto' }) },
         onclick: (ev) => zones.get(proche(ev))(),
       });
-      zones.set(point, () => { if (forme) forme.classList.add('vu'); ouvrir(p, point); }); (p.hote || decor).append(point);
+      zones.set(point, () => { if (forme) forme.classList.add('vu'); ouvrir(p, point); if (cle && !ferme().touches.includes(cle)) { ferme().touches.push(cle); enregistrer(); } }); (p.hote || decor).append(point);
     }
     decor.firstChild.addEventListener('click', fermerBulle);
     e.append(decor, h('header.haut', {}, haut), ...lieux);
@@ -223,7 +226,7 @@
 
   function ecranFerme() {
     const f = ferme();
-    let points = f.saison === 'hiver' ? FERME.points.map((p) => ({ ...p, phrase: 'L’étang est gelé, mais les canards gardent un petit trou d’eau pour nager.' })) : FERME.points;
+    let points = f.saison === 'hiver' ? FERME.points.map((p) => ({ ...p, cle: 'etang-gele', phrase: 'L’étang est gelé, mais les canards gardent un petit trou d’eau pour nager.' })) : FERME.points;
     points = [...points, ...Recompenses.points(f), ...(f.chien.robe && f.chien.avec ? [{ x: CHIEN[0] + CHIEN[2] / 2, y: CHIEN[1] + CHIEN[3] / 2, r: .045, animal: 'chien', forme: 'ferme-chien', dire: () => { window.Sons.jouer('chien', .6); return SUIT[tourChien++ % SUIT.length]; } }] : [])];
     points.push(...window.Petits.points(f)); const chat = window.Petits.chat(f);
     if (chat) points.push({ hote: chat.e, animal: 'chat', dire: () => { chat.parler(); return Recompenses.parler('chat'); } });

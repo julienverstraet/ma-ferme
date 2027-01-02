@@ -68,9 +68,8 @@ svg { flex: none; width: calc(var(--u) * 34); height: calc(var(--u) * 34); fill:
 .point { position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 60px; display: grid; place-items: center; border-radius: 30%; }
 .point:active { transform: translate(-50%, -50%) scale(.94); }
 .point::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: calc(var(--u) * 3.5) solid #ffe27a; box-shadow: 0 0 calc(var(--u) * 9) calc(var(--u) * 2) rgba(255, 208, 46, .75), inset 0 0 calc(var(--u) * 7) rgba(255, 208, 46, .6); }
-.point.vu::after { opacity: .45; }
+.point.vu::after { content: none; }
 .point.sans-trait::after { content: none; }
-.point[aria-expanded="true"]::after { opacity: 1; }
 .brille { filter: drop-shadow(0 0 1px #fff3b0) drop-shadow(0 0 1.5px #ffd02e) drop-shadow(0 0 2.5px #ffd02e); }
 .brille.vu { filter: none; }
 
