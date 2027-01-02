@@ -134,7 +134,7 @@
       caisses.forEach((b, i) => { const n = chez(i), sol = C.points['sol' + i]; poserA(i, n >= 0 ? point(O[n]) : sol, n >= 0 ? (O[n] === 'dessus' ? 12 : 10) : 20, n >= 0 ? 1 : C.sol); b.classList.toggle('choisie', tenue === i); b.classList.toggle('brille', tenue === null && n < 0); b.setAttribute('aria-pressed', String(tenue === i)); });
       [...niveaux.children].forEach((b, i) => b.setAttribute('aria-checked', String(i === c.niveau)));
       const plein = !c.plan.includes(null); pret.hidden = !plein; pret.classList.toggle('appel', plein); const premier = q.caisses[q.premier].nom;
-      L.consigne.dire(tenue !== null ? `C’est ${q.caisses[tenue].nom}. Touche sa place.` : plein ? 'Tout est chargé. En route !' : c.niveau === 0 ? 'Pose chaque caisse sur son dessin.' : c.niveau === 1 ? `On décharge d’abord ${premier}. Où la mettre ?` : 'Deux caisses en bas, une légère au-dessus.');
+      L.consigne.dire(tenue !== null ? `C’est ${q.caisses[tenue].nom}. Touche sa place.` : plein ? 'Tout est chargé. En route !' : c.niveau === 0 ? 'Pose chaque caisse sur son dessin.' : c.niveau === 1 ? `On décharge d’abord ${premier}. Où mettre sa caisse ?` : 'Deux caisses en bas, une légère au-dessus.');
       const i = [0, 1, 2].find((k) => !dansPlan(k)); if (i === undefined || tenue !== null) { L.main.montrer(null); return; } const bon = P.plansBons(c.id, c.niveau)[0], [x, y] = C.points['sol' + i], [a, b] = centre(bon.indexOf(i)); L.main.montrer([{ x, y: y - .06, pose: 'ouverte', objet: null, duree: 600 }, { x: a, y: b, duree: 900 }]);
     }
     /* Qui conduit ? La route classique n'est pas touchée : celle du village est gardée à part. */

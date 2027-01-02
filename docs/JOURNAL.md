@@ -65,7 +65,7 @@
 - 2027-01-01 : « Ajoute le test au lancement avec l'écran en mode portrait puis qui passe en paysage. » Sur Vivaldi (iPhone) : « Seulement un fond vert après avoir tourné. »
 
 ## En attente de Julien
-- Essayer la version 15 sur Vivaldi (iPhone), lancée debout puis couchée. Regarder surtout « Mes projets » (tableau des missions), le chien et le chat qui se lèvent, et la conduite : rien de tout cela n'a été vu sur un appareil physique. « Pour les parents » montre le numéro de version.
+- Essayer la version 15.1 sur Vivaldi (iPhone), lancée debout puis couchée. Regarder surtout « Mes projets » (tableau des missions), le chien et le chat qui se lèvent, et la conduite : rien de tout cela n'a été vu sur un appareil physique. « Pour les parents » montre le numéro de version.
 - Essayer la version en ligne avec l'enfant sur PC, iPad et iPhone, puis donner la liste des défauts. Regarder surtout les repas du chat et du chien et les nouvelles animations.
 - Écouter les sons et la voix sur un vrai appareil : le niveau des sons a été réglé sans écoute, et la prononciation contrôlée par logiciel seulement.
 
@@ -78,6 +78,7 @@
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2027-01-02, Claude : **version 15.1**. Retour de Julien : au puzzle, un cadre blanc entourait la pièce tenue et cachait sa place. Le style des tenues de la fête (`.tenue`, version 14) s'appliquait aussi à toute pièce « tenue » en main ; il est maintenant limité à `.tenues .tenue`. Les caisses du marché avaient le même défaut. Deux consignes raccourcies (marché, album).
 - 2027-01-02, Claude : **version 15**, suite de l'[audit de la 14](AUDIT-14-RECOMMANDATIONS-CLAUDE.md) (R8, R9, R11, R12).
   - *Marché sur mesure (R8)* : après une première livraison, « Composer ma commande ». Un habitant donne deux souhaits, l'enfant cherche un produit pour chacun. Plusieurs réponses sont bonnes, et toutes se font vraiment ce jour-là (`surMesure` dans `js/projets.js`). Toute la commande tient dans son nom, `sur-<premier>-<second>-<élément>-<demande>`, lu par `idee(id)` : rien de neuf dans la sauvegarde. L'habitant demande aussi une place libre et vient par ce côté.
   - *Fête (R8)* : trois au choix, selon ce qui existe : « Le goûter », « Les créations » (les voisins portent les bonnets de l'enfant), « Les souvenirs » (une paire de l'album).
@@ -241,3 +242,4 @@
 - Gamelle et bol du chat et du chien : si le décor `chat.webp` change, reprendre `DECOUPES` et `POSES` dans `js/repas.js`.
 - 14.1 — `bonnet.n` est le numéro du prochain motif : il avance même si le bonnet est abandonné. Pour compter les bonnets finis, lire `faits['mon-bonnet']`.
 - 15 — Ne plus lire `IDEES[id]` pour une commande en cours : passer par `idee(id)`, sinon une commande composée par l'enfant fait tout casser. Un nouvel atelier de `AUTRES` qui se sert d'un autre dès son chargement doit être inscrit dans `SUIT`.
+- 15.1 — `.tenue`, `.choisie`, `.fixe`, `.fini` sont des états partagés par plusieurs jeux : ne jamais leur donner un style seuls, toujours avec leur objet (`.piece-puzzle.tenue`).
