@@ -40,3 +40,8 @@ test('« Où jouer ? » : il y a toujours au moins une bonne case, et elle est l
   for (let n = 0; n < 60; n++) for (let k = 0; k < 4; k++) { const p = J.position(n, k); assert.ok(p.bons.length); for (const i of p.bons) { assert.strictEqual(p.g[i], null); const g = [...p.g]; g[i] = p.genre === 'gagner' ? 'moi' : 'lui'; assert.ok(J.gagnant(g)); } }
 });
 test('un objet en main ne prend jamais le style d’un autre écran', () => { const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../css/jeu.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); for (const [, L] of css.matchAll(/([^{}]+)\{/g)) for (const q of L.split(',')) assert.ok(!/^\.(tenue|choisie|fixe|fini)(?![\w-])/.test(q.trim()), q.trim()); });
+
+test('au puzzle, une pièce déjà rangée ne compte pas une seconde fois', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/maison.js'), 'utf8'), ranger = source.match(/function ranger\(p\) \{[^\n]*/)[0];
+  assert.match(ranger, /^function ranger\(p\) \{ if \(p\.fixe \|\| L\.fini\) return;/); assert.ok(!ranger.includes('poses++'), 'le compte vient des pièces en place');
+});

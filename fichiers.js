@@ -1,5 +1,5 @@
 /* Écrit par outils/fichiers.py : ne pas modifier à la main. */
-self.EDITION = '92986c3ca525';
+self.EDITION = '8da5c7ed7dea';
 self.FICHIERS = [
 "css/jeu.css",
 "images/amenagement/arche.webp",
@@ -2743,7 +2743,7 @@ self.EMPREINTES = [
 "af41bcdc0d9aae9f",
 "2db97e4211623a36",
 "a904bf0d1e3ccb18",
-"ec70b1c378a6bc12",
+"b79a0b8245e32aa7",
 "658b9e4788dbe081",
 "a7f9e91cf27a678b",
 "57aff61c11d1163a",
@@ -2757,7 +2757,7 @@ self.EMPREINTES = [
 "44a0978808cc8f5f",
 "ec4340fb42d866cf",
 "f93bd5b042e454ec",
-"ec830122c612a584",
+"99c9ffcf38665b8e",
 "a93ccaae9b61609c",
 "09530aadc7f3b556",
 "fcf7222ced2425c0",

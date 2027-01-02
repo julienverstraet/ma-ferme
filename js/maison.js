@@ -101,7 +101,8 @@
         poser(p);
       }
     }
-    function ranger(p) { p.fixe = true; p.k = 1; p.px = ox + p.x * l; p.py = oy + p.y * t; p.e.style.zIndex = 2; p.e.classList.add('fixe'); p.e.tabIndex = -1; poser(p); poses++; window.Sons.jouer('poser'); if (poses === pieces.length) { cadre.classList.add('fini'); L.dire(`${P.nom} : le puzzle est fini !`); L.gagner('Le puzzle est fini !', `Tu as rangé les ${pieces.length} pièces. C’est bien ${P.nom[0].toLowerCase() + P.nom.slice(1)} !`); } else { dire(); if (tiroirs && !pieces.some((q) => !q.fixe && dansTiroir(q))) disposer(); } }
+    /* Une pièce ne se range qu'une fois : choisie d'une touche puis glissée à sa place, elle recevait aussi la touche, et comptait double. */
+    function ranger(p) { if (p.fixe || L.fini) return; if (choisie) viser(null); p.fixe = true; p.k = 1; p.px = ox + p.x * l; p.py = oy + p.y * t; p.e.style.zIndex = 2; p.e.classList.add('fixe'); p.e.tabIndex = -1; poser(p); poses = pieces.filter((q) => q.fixe).length; window.Sons.jouer('poser'); if (poses === pieces.length) { cadre.classList.add('fini'); L.dire(`${P.nom} : le puzzle est fini !`); L.gagner('Le puzzle est fini !', `Tu as rangé les ${pieces.length} pièces. C’est bien ${P.nom[0].toLowerCase() + P.nom.slice(1)} !`); } else { dire(); if (tiroirs && !pieces.some((q) => !q.fixe && dansTiroir(q))) disposer(); } }
     /* La pièce sous le doigt : celle dont le contour est touché, la plus haute d'abord ; sinon la plus proche, à un doigt près. Sa toile est un rectangle plus grand qu'elle, qui couvre parfois une voisine. */
     const essai = document.createElement('canvas').getContext('2d');
     function sous(ev) {
@@ -113,7 +114,7 @@
       let prise = null; const e = p.e;
       e.addEventListener('pointerdown', (ev) => { if (ev.button || L.fini) return; const q = sous(ev); if (q) q.prendre(ev); });
       p.prendre = (ev) => { if (p.fixe) return; ev.preventDefault(); prise = [ev.clientX - p.px, ev.clientY - p.py, ev.clientX, ev.clientY, p.px, p.py]; e.setPointerCapture(ev.pointerId); e.style.zIndex = ++z; e.classList.add('tenue'); window.Sons.jouer('prendre', .5); };
-      e.addEventListener('pointermove', (ev) => { if (!prise || (!p.bouge && Math.hypot(ev.clientX - prise[2], ev.clientY - prise[3]) < 5)) return; p.bouge = true; p.k = 1; p.px = borner(ev.clientX - prise[0], -l * .3, W - l * .7); p.py = borner(ev.clientY - prise[1], -t * .3, H - t * .7); poser(p); });
+      e.addEventListener('pointermove', (ev) => { if (!prise || (!p.bouge && Math.hypot(ev.clientX - prise[2], ev.clientY - prise[3]) < 5)) return; if (choisie) viser(null); p.bouge = true; p.k = 1; p.px = borner(ev.clientX - prise[0], -l * .3, W - l * .7); p.py = borner(ev.clientY - prise[1], -t * .3, H - t * .7); poser(p); });
       const lacher = (ev) => { if (!prise) return; const touche = ev && Math.hypot(ev.clientX - prise[2], ev.clientY - prise[3]) < 10; if (touche && p.k < 1) { [p.px, p.py] = prise.slice(4); poser(p); } prise = null; e.classList.remove('tenue'); if (p.fixe) return; if (Math.hypot(p.px - ox - p.x * l, p.py - oy - p.y * t) < Math.min(l, t) * (L.v > 2 ? .30 : .42)) { ranger(p); return; } if (touche) viser(choisie === p ? null : p); }; e.addEventListener('pointerup', lacher); e.addEventListener('pointercancel', lacher);
       e.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !p.fixe && !L.fini) { ev.preventDefault(); ranger(p); } });
     }
@@ -122,7 +123,7 @@
     function viser(p) { if (choisie) choisie.e.classList.remove('choisie'); choisie = p; cadre.classList.toggle('attend', Boolean(p)); if (p) { p.e.classList.add('choisie'); L.dire('Touche sa place sur le tableau.'); } else dire(); }
     L.plan.addEventListener('click', (ev) => {
       if (!choisie || L.fini || (ev.target.classList.contains('piece-puzzle') && !ev.target.classList.contains('fixe') && sous(ev))) return; const r = L.plan.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - ox) / l), y = Math.floor((ev.clientY - r.top - oy) / t), p = choisie;
-      if (x < 0 || y < 0 || x >= P.l || y >= P.c) return; if (x === p.x && y === p.y) { viser(null); ranger(p); } else { window.Sons.jouer('prendre', .4); L.dire('Pas ici. Regarde les couleurs et les bords de ta pièce.'); }
+      if (x < 0 || y < 0 || x >= P.l || y >= P.c) return; if (x === p.x && y === p.y) { ranger(p); } else { window.Sons.jouer('prendre', .4); L.dire('Pas ici. Regarde les couleurs et les bords de ta pièce.'); }
     });
     /* Beaucoup de pièces : deux tiroirs. Les bords d'abord, le milieu ensuite ; on change quand on veut. */
     const auBord = (p) => p.bords.some((b) => !b), tiroirs = pieces.length >= 20; let ouvert = 'bords';
