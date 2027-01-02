@@ -1,6 +1,25 @@
 """Images des objets à poser (js/amenager.js) : retire le voile d'ombre, met à la bonne taille, repeint la grange, écrit js/amenagement-morceaux.js.
-Usage : python3 preparer_amenagement.py <dossier des rendus> <dossier du jeu>"""
+Usage : python3 preparer_amenagement.py <dossier des rendus> <dossier du jeu>
+        python3 preparer_amenagement.py --ecureuil <dossier du jeu> pour actualiser le placement seul."""
 import sys, os, json, glob
+from pathlib import Path
+
+def ecrire(fichier, scene):
+    # Illustration indépendante des rendus Blender. Garder les deux WebP (vignette et arbre).
+    # 182 × 216 px à 1,5 fois la taille du décor, pied entre les racines.
+    cadre = [.3763, .55459, .07583, .12]
+    scene['objets']['ecureuil'] = dict(pos=cadre, pied=[.4113, .66709], corps=cadre)
+    debut = """/* Fichier écrit par outils/blender/preparer_amenagement.py : ne pas le modifier à la main.
+   pos [x, y, largeur, hauteur], pied et corps en fraction du décor, à l'endroit où l'objet a été calculé. */
+window.MorceauxAmenagement = """
+    fichier.write_text(debut + json.dumps(scene, separators=(',', ':')) + ';\n', encoding='utf-8', newline='\n')
+
+if sys.argv[1] == '--ecureuil':
+    fichier = Path(sys.argv[2]) / 'js/amenagement-morceaux.js'
+    donnees = fichier.read_text(encoding='utf-8').split('window.MorceauxAmenagement = ')[1]
+    ecrire(fichier, json.loads(donnees.strip().removesuffix(';')))
+    sys.exit()
+
 import numpy as np
 from PIL import Image, ImageFilter
 S, F = (os.path.abspath(p) for p in sys.argv[1:3]); O = f'{F}/images/amenagement'; os.makedirs(O, exist_ok=True); P = json.load(open(f'{S}/amenagement.json')); J = {}
@@ -23,5 +42,5 @@ for s in ('printemps', 'ete', 'automne', 'hiver'):
     for nom, (t, st, vt) in TEINTES.items():
         v = np.clip(mx * vt, 0, 1); q = np.clip(sat * st, 0, 1); c = np.array(colorsys.hsv_to_rgb(t, 1, 1)); rgb = v[..., None] * (1 - q[..., None] * (1 - c)); im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).convert('RGBA'); im.putalpha(m); im.save(f'{O}/grange-{nom}-{s}.webp', quality=88, method=5)
 v = Image.open(f'{F}/images/decors/4x3/ferme.webp').convert('RGB').crop((534, 318, 864, 520)); v.thumbnail((180, 120), Image.LANCZOS); v.save(f'{O}/grange-choix.webp', quality=88)
-open(f'{F}/js/amenagement-morceaux.js', 'w').write('/* Fichier écrit par outils/blender/preparer_amenagement.py : ne pas le modifier à la main.\n   pos [x, y, largeur, hauteur], pied et corps en fraction du décor, à l\'endroit où l\'objet a été calculé. */\nwindow.MorceauxAmenagement = ' + json.dumps(dict(grange=[X0 / W, Y0 / H, (X1 - X0) / W, (Y1 - Y0) / H], objets=J), separators=(',', ':')) + ';\n')
+ecrire(Path(F) / 'js/amenagement-morceaux.js', dict(grange=[X0 / W, Y0 / H, (X1 - X0) / W, (Y1 - Y0) / H], objets=J))
 print(len(J), 'objets')

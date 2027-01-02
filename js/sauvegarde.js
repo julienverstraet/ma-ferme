@@ -27,7 +27,7 @@
     lapins: 5, oies: 5, chat: 6, chevre: 6, poney: 8,
     radis: 2, fraise: 3, pois: 3, tournesol: 3,
     'grand-arrosoir': 4, 'tracteur-bleu': 5, remorque: 6, 'grande-charrue': 6,
-    fanions: 3, arche: 4, piquenique: 4, charrette: 5, tipi: 6, balancoire: 6, bassin: 7, pigeonnier: 8, fontaine: 8, eolienne: 9, kiosque: 10, cabane: 12, montgolfiere: 15,
+    fanions: 3, arche: 4, piquenique: 4, charrette: 5, tipi: 6, balancoire: 6, bassin: 7, ecureuil: 7, pigeonnier: 8, fontaine: 8, eolienne: 9, kiosque: 10, cabane: 12, montgolfiere: 15,
   };
   /* Prix d'avant la version 14. Les surprises déjà prises gardent leur prix : changer COUTS n'enlève jamais un panier à une partie commencée. */
   const ANCIENS_COUTS = { fleurs: 1, nichoir: 1, guirlande: 2, girouette: 2, lapins: 3, oies: 3, chat: 3, chevre: 3, poney: 4, radis: 1, fraise: 2, pois: 2, tournesol: 2, 'grand-arrosoir': 2, 'tracteur-bleu': 2, remorque: 3, 'grande-charrue': 3 };
@@ -323,7 +323,7 @@
     return { lieu: p.lieu, saison: p.saison, temps: typeof p.temps === 'string' && /^[a-z]{1,12}$/.test(p.temps) ? p.temps : 'soleil', cadre: p.cadre, fond: p.fond, couches, ...(p.souvenir === true ? { souvenir: true } : {}) };
   }
   /* L'aménagement : la couleur de la grange et les objets posés sur l'herbe (js/amenager.js), pied en fraction du décor. */
-  const POSES = 24, GAGNES = ['fanions', 'arche', 'piquenique', 'charrette', 'tipi', 'balancoire', 'bassin', 'pigeonnier', 'fontaine', 'eolienne', 'kiosque', 'cabane', 'montgolfiere'];      // GAGNES : objets à gagner avec des paniers, puis à poser
+  const POSES = 24, GAGNES = ['fanions', 'arche', 'piquenique', 'charrette', 'tipi', 'balancoire', 'bassin', 'ecureuil', 'pigeonnier', 'fontaine', 'eolienne', 'kiosque', 'cabane', 'montgolfiere'];      // GAGNES : objets à gagner avec des paniers, puis à poser
   const OBJETS = ['pommier', 'sapin', 'buisson', 'fleurs', 'barriere', 'dalles', 'banc', 'puits', 'epouvantail', 'meule', 'lanterne', 'bain', ...GAGNES];
   const verifierAmenagement = (a) => ({ grange: a && ['rouge', 'bleu', 'vert', 'jaune'].includes(a.grange) ? a.grange : 'rouge', objets: a && Array.isArray(a.objets) ? a.objets.filter((o) => o && OBJETS.includes(o.id) && o.x >= 0 && o.x <= 1 && o.y >= .3 && o.y <= .85).slice(0, POSES).map(({ id, x, y, miroir }) => ({ id, x, y, miroir: miroir === true })) : [] });
   /* La livraison en cours (js/route.js) : destination, étape, caisses déjà chargées ou déchargées, place du tracteur [x, y, cap, cap de la remorque]. */

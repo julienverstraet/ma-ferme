@@ -1,6 +1,7 @@
 # Journal partagé
 
 ## Décisions de Julien
+- 2027-01-02 — Ajouter un petit écureuil dans un arbre parmi les récompenses à gagner avec les paniers.
 - 2027-01-02 — Julien valide l'épouvantail dans le champ avec « Ma ferme » sous le dessin, le visage seul pour les favoris et un vert un peu plus soutenu au lancement. Le ciel devient bleu. Publication demandée après mise à jour des notes.
 - 2027-01-01 — Julien demande une nouvelle revue locale de la version de Claude et des recommandations détaillées à reprendre dans le dossier documentaire, sans modifier le jeu.
 - 2027-01-01 — « GPT a rédigé un cahier des charges à ton attention, prends-le en compte et applique tous les changements proposés sauf si cela va à l'encontre d'une demande directe de ma part. » Puis : « Envoie quand c'est prêt. »
@@ -79,6 +80,7 @@
 - Corriger ce que Julien aura relevé. Les [extensions](Ma-ferme-Extensions-Claude-Code.md) ont toutes un premier morceau jouable ; leurs suites (autres engins, circuits du pain et de la laine, autres enquêtes, mission de référence des trois moutons) restent à choisir.
 
 ## Fait
+- 2027-01-02, Codex — **L’arbre de l’écureuil**, en local. Prix choisi de 7 paniers, comme le bassin. Décoration fixe à poser, retourner, déplacer ou ranger en toute saison. Deux WebP transparents dans `images/amenagement/`, placement dans `preparer_amenagement.py` (option `--ecureuil .` depuis la racine du jeu). Manifeste hors connexion régénéré, 50 342 octets supplémentaires en tout. Aucun changement de format de sauvegarde. Les 175 tests actifs passent. Les 15 échecs de la recherche globale proviennent des archives dans `outils/versions/`. Achat, retournement, rangement, nouvelle pose et rechargement vérifiés dans Brave avec une partie de test, une saison par format (1440 × 810, 1024 × 768, 844 × 390 et 568 × 320). À publier lors de la prochaine mise en ligne demandée, avec changement de version.
 - 2027-01-02, Codex — **Version 15.4**. Icône complète avec ciel bleu, cadrage adapté aux masques ronds, icône Apple et favoris en 16, 32 et 64 px. L'enseigne, le chargement et l'invitation à tourner l'écran reprennent l'épouvantail. Le manifeste hors connexion passe de 56 098 104 à 56 101 190 octets de ressources. Les sauvegardes ne changent pas. Accueil vérifié sous Brave aux formats PC, tablette, téléphone, petite fenêtre et portrait. Reste à observer le renouvellement des raccourcis sur appareil physique.
 - 2027-01-02, Claude : **version 15.3**. L'étang restait entouré d'un trait lumineux même après avoir été touché (retour de Julien). Ce que l'enfant a touché sur la ferme (étang, chien, oies, petits) ne brille plus, même après être sorti du jeu : `f.touches` dans la sauvegarde, lu par `scene` dans `js/jeu.js`. L'étang gelé compte à part (`etang-gele`), car sa phrase change. Tout reste touchable.
 - 2027-01-02, Claude : **version 15.2**. Puzzle : les pièces qui attendent ne se couvrent plus. Elles sont réduites s'il le faut (`p.k` dans `js/maison.js`) et reprennent leur taille quand on les déplace. Le doigt prend la pièce dont il touche le contour (`sous`), plus celle dont la toile passe au-dessus. « Mes projets » dit qu'une fête sera possible quand un projet est fini, et combien il en reste avant la suivante (demande de Julien).
@@ -179,6 +181,7 @@
 - 2026-12-28, Claude : fin de l'étape 7. `outils/publier.ps1` envoie le jeu seul vers le dépôt public `ma-ferme`. Seau de lait détouré en entier, brassées et graines visibles dans la main, levier « Reculer » au-dessus du volant sur tablette.
 
 ## Pièges
+- À 568 × 320, une phrase sur deux lignes peut pousser « Le poser » sous le bas de la fiche. La consigne de l’écureuil tient sur une ligne.
 - Les icônes de l'application sont indépendantes de la maison et des récompenses. Pour les exporter à nouveau, utiliser `node outils/blender/preparer_logo.cjs dossier-des-originaux` avec Sharp et les trois images carrées `logo.png`, `visage.png`, `adaptatif.png` conservées localement. Seuls les sept petits fichiers exportés sont embarqués. Le cadrage adaptatif protège le titre en cas de découpe ronde. Garder les anciennes installations et leurs données si l'icône met du temps à se renouveler.
 - 14 — Pour vérifier la soupe en automne, vider aussi les six bacs de la ferme d'essai. La ferme neuve contient déjà des tomates et des citrouilles. Pour la fête, distinguer le numéro des motifs essayés et les bonnets réellement achevés.
 - Projets proposés après la 13.1 — `commencer` abandonne la recette précédente avant le retrait des ingrédients. À la reprise, lire la recette engagée. Garder la remise au village indépendante de `finirMission` pour éviter un double débit et une récompense de livraison.

@@ -21,6 +21,7 @@
       { id: 'tipi', nom: 'Un tipi', dire: 'Un tipi pour jouer et se reposer ! Trouve-lui un coin d’herbe.' },
       { id: 'balancoire', nom: 'Des balançoires', dire: 'Deux balançoires pour toi et tes amis ! Où vas-tu les installer ?' },
       { id: 'bassin', nom: 'Un bassin aux nénuphars', dire: 'Une petite grenouille s’est déjà installée dans ton bassin ! Choisis où le mettre.' },
+      { id: 'ecureuil', nom: 'L’arbre de l’écureuil', dire: 'Où veux-tu poser son arbre ?' },
       { id: 'pigeonnier', nom: 'Un pigeonnier', dire: 'Les pigeons ont enfin leur maison ! Pose-la où tu veux.' },
       { id: 'fontaine', nom: 'Une fontaine', dire: 'L’eau coule déjà dans la fontaine ! Choisis sa place.' },
       { id: 'eolienne', nom: 'Une éolienne de ferme', dire: 'Quand le vent tourne cette roue, elle fait monter l’eau du puits. Où vas-tu la mettre ?' },

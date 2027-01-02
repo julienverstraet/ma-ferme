@@ -7,6 +7,25 @@ const S = require('../js/sauvegarde.js');
 const texte = fs.readFileSync(path.join(__dirname, '../js/amenagement-morceaux.js'), 'utf8'), M = JSON.parse(texte.slice(texte.indexOf('= ') + 2).replace(/;\s*$/, '')).objets;
 const D = Object.fromEntries(S.OBJETS.map((id) => [id, M[id] || M[id + '-ete']]));
 
+test('l’arbre de l’écureuil se gagne une fois et garde sa place après relecture', () => {
+  const f = S.nouvelleFerme(), etat = S.vide(), id = 'ecureuil';
+  etat.fermes[0] = f;
+  f.recoltes = S.COUTS.bassin + 6;
+  assert.ok(S.obtenir(f, 'bassin'));
+  assert.equal(S.obtenir(f, id), false);
+  f.recoltes++;
+  assert.ok(S.obtenir(f, id));
+  assert.equal(S.paniers(f), 0);
+  const [x, y] = T.libre(D, id, []);
+  f.amenagement.objets.push({ id, x, y, miroir: true });
+  const g = S.lire(S.ecrire(etat)).fermes[0];
+  assert.deepEqual(g.amenagement, f.amenagement);
+  assert.deepEqual(g.recompenses, ['bassin', id]);
+  g.recoltes += 7;
+  assert.equal(S.obtenir(g, id), false);
+  assert.equal(S.paniers(g), 7);
+});
+
 test('chaque objet a son image et une première place libre dans une ferme vide', () => { for (const id of S.OBJETS) { assert.ok(D[id], id); assert.ok(T.libre(D, id, []), id); } });
 test('on ne bloque ni un chemin, ni l’étang, ni le potager, ni un champ', () => {
   for (const [x, y, r] of [[.27, .5, 'chemin'], [.24, .70, 'chemin'], [.64, .62, 'chemin'], [.55, .70, 'etang'], [.36, .68, 'potager'], [.46, .5, 'enclos'], [.8, .5, 'champ'], [.14, .36, 'batiment']]) assert.equal(T.raison(D, 'banc', x, y), r, `${x} ${y}`);

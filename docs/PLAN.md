@@ -160,6 +160,7 @@ Chaque découverte est vérifiée avec une source avant d’entrer dans le jeu.
 Chaque récolte remplit des paniers, et l’enfant choisit dans la maison ce qu’il débloque avec eux. Rien ne se perd et rien n’est réservé à une date.
 
 - **Décorations** : fleurs, nichoir, girouette, guirlande pour la grange
+- **L’arbre de l’écureuil** se débloque pour 7 paniers dans « Les surprises ». L’enfant choisit où le poser et peut le déplacer, le retourner ou le ranger. Le petit écureuil reste perché sur sa branche en toute saison.
 - **Matériel** : arrosoir plus grand, charrue plus large, remorque, nouvelle couleur de tracteur
 - **Légumes** : fraises, radis, petits pois, tournesols
 - **Animaux** : oies pour l’étang, lapins, chèvre, poney
