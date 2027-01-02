@@ -22,6 +22,8 @@ Les consignes et les devinettes peuvent être écoutées, avec la voix français
 
 ## Jouer
 
+Sur l'écran d'accueil, cherche l'épouvantail souriant dans le champ de blé, avec « Ma ferme » sous le dessin. Dans les favoris du navigateur, tu reconnaîtras son chapeau de paille et son sourire.
+
 - **En ligne** : <https://julienverstraet.github.io/ma-ferme/>
 - **Sur un ordinateur** : télécharger le dossier complet, puis ouvrir `index.html` d'un double-clic. Il n'y a rien à installer.
 - **Sur iPhone ou iPad** : ouvrir l'adresse en ligne dans Safari, puis choisir « Partager » et « Sur l'écran d'accueil ». Le jeu s'ouvre alors en plein écran, et il fonctionne sans connexion une fois chargé : la première fois, laisser le jeu ouvert quelques minutes en Wi-Fi (environ 55 Mo).

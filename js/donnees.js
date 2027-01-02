@@ -8,7 +8,7 @@
 
   /* À changer à chaque mise en ligne : c'est ce que montre « Pour les parents », pour savoir quelle version a l'appareil. */
   window.Donnees = {
-    VERSION: '15.3, du 2 janvier 2027',
+    VERSION: '15.4, du 2 janvier 2027',
     ANIMAUX: [
       { id: 'marguerite', espece: 'La vache noire et blanche' },
       { id: 'caramel', espece: 'La poule rousse' },

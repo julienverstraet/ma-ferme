@@ -37,8 +37,5 @@ for x, y in ((256 - c.width - 2, 20), (2, 236 - c.height)): o.alpha_composite(c,
 o.save(f'{IM}/icones/grande-charrue.png')
 # Arrosoir de cuivre
 a = Image.open(f'{IM}/icones/arrosoir.png'); teinter(a, lambda t, s, v: np.ones_like(t), lambda t, s, v: (.058, .62 + .15 * (1 - v), np.clip(v * 1.12 + .06, 0, 1))).save(f'{IM}/icones/grand-arrosoir.png')
-# Icônes de l'application : la grange du jeu, sur fond d'herbe, sans transparence.
-m = Image.open(f'{IM}/icones/maison.png').convert('RGBA')
-for t in (180, 192, 512):
-    f = Image.new('RGBA', (t, t), (185, 213, 143, 255)); i = m.resize((round(t * .74),) * 2, Image.LANCZOS); f.alpha_composite(i, (round(t * .13), round(t * .12))); f.convert('RGB').save(f'{IM}/icones/application-{t}.png')
+# Les icônes de l'application sont exportées séparément par preparer_logo.cjs.
 open(f'{J}/js/morceaux-recompenses.js', 'w').write('/* Place des récompenses dans les décors, en fraction du décor. Écrit par outils/blender/preparer_recompenses.py : ne pas modifier à la main. */\nwindow.MorceauxRecompenses = ' + json.dumps(M, separators=(', ', ': ')) + ';\n')

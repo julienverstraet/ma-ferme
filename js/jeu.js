@@ -399,7 +399,7 @@
   function copier() { const nom = `ma-ferme-${new Date().toLocaleDateString('fr-CA')}.json`, url = URL.createObjectURL(new Blob([lu()], { type: 'application/json' })), a = h('a', { href: url, download: nom }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
   function ecranRecente() {
     const t = 'Ta ferme est bien gardée. Elle a été ouverte avec un jeu plus récent. Recharge le jeu pour la retrouver.';
-    return h('section.ecran.scene.accueil', {}, h('div.decor', {}, image(window.Saisons.decor('printemps'), 'La ferme vue d’en haut')), h('header.haut', {}, h('h1.enseigne', {}, icone('maison'), 'Ma ferme')),
+    return h('section.ecran.scene.accueil', {}, h('div.decor', {}, image(window.Saisons.decor('printemps'), 'La ferme vue d’en haut')), h('header.haut', {}, h('h1.enseigne', {}, icone('favori-64'), 'Ma ferme')),
       h('div.entree', {}, h('p.message', { role: 'alert' }, t, ' ', ecouter(t, 'la phrase')), h('button.bouton.grand', { type: 'button', onclick: () => location.reload() }, trace('retourner'), h('span.agir', {}, 'Recharger')), window.self !== window.top ? null : h('button.pastille', { type: 'button', onclick: copier }, trace('sortir'), 'Garder une copie (parents)')));
   }
   /* Accueil : la ferme elle-même, et un seul grand bouton. */
@@ -407,7 +407,7 @@
     if (S.plusRecente(stock)) return ecranRecente();
     const derniere = etat.active !== null && etat.fermes[etat.active] ? etat.active : etat.fermes.findIndex(Boolean), f = etat.fermes[derniere], S0 = f ? f.saison : 'printemps', projet = f && window.Projets.reprendre(f);
     const e = h('section.ecran.scene.accueil', {}, h('div.decor', {}, image(window.Saisons.decor(S0), 'La ferme vue d’en haut')),
-      h('header.haut', {}, h('h1.enseigne', {}, icone('maison'), 'Ma ferme'), h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents')),
+      h('header.haut', {}, h('h1.enseigne', {}, icone('favori-64'), 'Ma ferme'), h('button.pastille', { type: 'button', onclick: () => aller('parents') }, trace('cle'), 'Parents')),
       h('div.entree', {},
         sauvegardeOk ? null : h('p.message', { role: 'alert' }, 'Cet appareil refuse d’enregistrer la partie. Demande à un parent.'),
         f ? h('button.bouton.grand', { type: 'button', onclick: () => continuer(derniere) }, avatar(f.avatar, 'tete', f), h('span', {}, h('span.agir', {}, trace('jouer'), 'Continuer'), h('small', {}, `${titreFerme(f, derniere)} · ${SAISONS[f.saison]}`)))

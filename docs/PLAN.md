@@ -4,6 +4,8 @@ Version du 28 décembre 2026. En cas d'écart avec `docs/JOURNAL.md`, la décisi
 
 ## Vue d’ensemble
 
+Depuis la version 15.4, l'icône du jeu montre l'épouvantail souriant dans un champ sous un ciel bleu, avec « Ma ferme » en dessous. Les favoris et l'enseigne de l'accueil reprennent son visage. La maison reste le repère du bâtiment dans le jeu.
+
 Toute la ferme tient sur un seul écran : l’enfant touche un lieu pour y entrer, puis revient à la vue d’ensemble avec un gros bouton « La ferme ».
 
 ![Vue d'ensemble de la ferme au printemps, avec les cinq lieux à toucher](planches/01-ferme.jpg)

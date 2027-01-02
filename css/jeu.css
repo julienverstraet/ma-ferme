@@ -145,6 +145,8 @@ dialog .rangee { justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { .attente > i { animation: none; } }
 #tourne { display: none; position: fixed; z-index: 9; inset: 0; padding: 32px; background: var(--vert); flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; font-size: 26px; font-weight: 700; }
 #tourne img { width: 160px; }
+.attente.depart, #tourne { background: #98bf70; }
+.depart > img, #tourne img { aspect-ratio: 1; border-radius: 18%; box-shadow: var(--ombre); }
 /* data-sens est posé par js/plein-ecran.js, qui suit la rotation mieux que la règle seule. */
 @media (orientation: portrait) and (pointer: coarse) { :root:not([data-sens]) #tourne { display: flex; } }
 :root[data-sens="debout"] #tourne { display: flex; }
@@ -453,7 +455,7 @@ dialog .rangee { justify-content: flex-end; }
 /* Accueil, maison et carnet */
 .accueil .decor::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(20, 40, 15, .62)); }
 .enseigne { padding: 0 calc(var(--u) * 26) 0 calc(var(--u) * 14); min-height: max(var(--doigt), calc(var(--u) * 74)); display: flex; align-items: center; gap: calc(var(--u) * 12); background: #fff; border-radius: calc(var(--u) * 22); box-shadow: var(--ombre); font-size: calc(var(--t-titre) * 1.25); }
-.enseigne img { width: calc(var(--u) * 58); height: calc(var(--u) * 58); object-fit: contain; }
+.enseigne img { width: calc(var(--u) * 58); height: calc(var(--u) * 58); object-fit: contain; border-radius: 50%; }
 .entree { position: absolute; z-index: 2; inset: auto var(--d) max(calc(var(--u) * 56), env(safe-area-inset-bottom)) var(--g); display: grid; justify-items: center; gap: calc(var(--u) * 20); }
 .bouton.grand { padding: calc(var(--u) * 12) calc(var(--u) * 44) calc(var(--u) * 12) calc(var(--u) * 20); gap: calc(var(--u) * 22); border-radius: calc(var(--u) * 32); text-align: left; }
 .bouton.grand > svg { width: calc(var(--u) * 60); height: calc(var(--u) * 60); margin-left: calc(var(--u) * 20); }

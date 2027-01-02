@@ -7,10 +7,11 @@
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
-  "background_color": "#b9d58f",
+  "background_color": "#98bf70",
   "theme_color": "#1d3a1a",
   "icons": [
-    { "src": "images/icones/application-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "images/icones/application-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "images/icones/ma-ferme-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/icones/ma-ferme-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any" },
+    { "src": "images/icones/ma-ferme-adaptatif-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable" }
   ]
 }
